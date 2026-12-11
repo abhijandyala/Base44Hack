@@ -1,0 +1,38 @@
+{
+  "name": "MarketRecord",
+  "type": "object",
+  "description": "One marketplace record (brand, creator, campaign, application, submission, conversation, message or video) stored as JSON. Server-only.",
+  "properties": {
+    "collection": {
+      "type": "string",
+      "enum": [
+        "brands",
+        "creators",
+        "campaigns",
+        "applications",
+        "submissions",
+        "conversations",
+        "messages",
+        "videos"
+      ]
+    },
+    "record_id": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string",
+      "description": "The record as JSON, in the frontend's field names"
+    }
+  },
+  "required": [
+    "collection",
+    "record_id",
+    "payload"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Product",
+  "type": "object",
+  "description": "A product variant a retailer sells. Unique per (retailer_id, product_key, variant_key).",
+  "properties": {
+    "retailer_id": {
+      "type": "string",
+      "description": "Owning Retailer.id"
+    },
+    "product_key": {
+      "type": "string",
+      "description": "Stable model key, e.g. atlas-field-camera-backpack"
+    },
+    "variant_key": {
+      "type": "string",
+      "description": "Exact variant key, e.g. 22l-standard-insert"
+    },
+    "display_name": {
+      "type": "string",
+      "description": "Name shown to people"
+    },
+    "setup_notes": {
+      "type": "string",
+      "description": "The exact configuration this variant is sold or tested in"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "retailer_id",
+    "product_key",
+    "variant_key",
+    "display_name"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

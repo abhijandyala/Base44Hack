@@ -1,0 +1,79 @@
+{
+  "name": "Evidence",
+  "type": "object",
+  "description": "One submitted revision of a clip for a task. Earlier revisions are kept.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "description": "1, 2, 3 ... per task"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "revision_requested",
+        "approved"
+      ],
+      "default": "submitted"
+    },
+    "video_ref": {
+      "type": "string",
+      "description": "Private file_uri of the clip in Base44 private storage; never returned to any caller"
+    },
+    "uploaded_by_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "observed_result": {
+      "type": "string",
+      "enum": [
+        "fit",
+        "does_not_fit",
+        "inconclusive"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "conditions": {
+      "type": "string",
+      "description": "Conditions the result holds under"
+    },
+    "confirmed_setup": {
+      "type": "boolean",
+      "description": "Contributor confirms the exact setup was filmed"
+    },
+    "consent_to_publish": {
+      "type": "boolean"
+    },
+    "reviewer_note": {
+      "type": "string"
+    },
+    "operation_id": {
+      "type": "string"
+    },
+    "upload_id": {
+      "type": "string",
+      "description": "EvidenceUpload.id this revision's video came from (what the API calls video_ref)"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "task_id",
+    "revision",
+    "video_ref",
+    "observed_result"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

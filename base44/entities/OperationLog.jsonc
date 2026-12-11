@@ -1,0 +1,58 @@
+{
+  "name": "OperationLog",
+  "type": "object",
+  "properties": {
+    "retailer_id": {
+      "type": "string",
+      "description": "Retailer the operation acted for, when known"
+    },
+    "actor_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Lowercased email of the caller"
+    },
+    "function_name": {
+      "type": "string",
+      "description": "Backend function that ran it, e.g. review_group"
+    },
+    "operation_id": {
+      "type": "string",
+      "description": "Client-generated id, reused on retries"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "completed",
+        "failed",
+        "superseded"
+      ],
+      "default": "pending",
+      "description": "pending while running; superseded when a parallel claim won the race"
+    },
+    "result_json": {
+      "type": "string",
+      "description": "JSON of the success data, set when completed"
+    },
+    "error_code": {
+      "type": "string",
+      "description": "Contract error code, set when failed"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "actor_email",
+    "function_name",
+    "operation_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

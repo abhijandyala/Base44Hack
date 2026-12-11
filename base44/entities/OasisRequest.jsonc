@@ -1,0 +1,98 @@
+{
+  "name": "OasisRequest",
+  "type": "object",
+  "description": "One request to the Oasis planning teammate. Saved before it is sent.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "operation_id": {
+      "type": "string"
+    },
+    "correlation_token": {
+      "type": "string",
+      "description": "Unique token tying the room reply to this request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "succeeded",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "source_question_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "attempts": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "last_valid_group_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Groups from the last valid reply, kept when a later reply is malformed"
+    },
+    "retry_of_request_id": {
+      "type": "string"
+    },
+    "oasis_message_id": {
+      "type": "string",
+      "description": "Provider id of the sent message (private)"
+    },
+    "question_id_map": {
+      "type": "string",
+      "description": "JSON object: opaque id sent to Oasis (q1, q2...) -> Question.id"
+    },
+    "request_message_id": {
+      "type": "string",
+      "description": "Oasis message id of the request"
+    },
+    "reply_message_id": {
+      "type": "string",
+      "description": "Oasis message id of the reply that was applied"
+    },
+    "polls": {
+      "type": "integer",
+      "default": 0
+    },
+    "deadline_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "After this the request fails with a timeout"
+    },
+    "group_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Groups created from this request's valid reply"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "product_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

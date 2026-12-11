@@ -1,0 +1,55 @@
+{
+  "name": "EvidenceUpload",
+  "type": "object",
+  "description": "One private MP4 upload, bound to a task and the contributor who uploaded it. Its id is the API's video_ref.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "uploaded_by_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI from UploadPrivateFile; never returned"
+    },
+    "content_type": {
+      "type": "string"
+    },
+    "size_bytes": {
+      "type": "integer"
+    },
+    "original_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "uploaded",
+        "attached"
+      ],
+      "default": "uploaded",
+      "description": "attached once a submitted revision uses it"
+    },
+    "operation_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "task_id",
+    "uploaded_by_email",
+    "file_uri",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

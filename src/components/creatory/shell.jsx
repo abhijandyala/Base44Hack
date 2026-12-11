@@ -1,0 +1,342 @@
+// Layouts shared by every Creatory screen:
+//  - PublicShell: the marketplace (base view) top bar with the two sign-in paths.
+//  - AppShell: signed-in sidebar layout for brands and creators.
+//  - AppPage: the page header row inside AppShell (title, search, bell, avatar).
+//  - RequireRole: route guard (presentation only; the backend enforces access).
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  BarChart3,
+  Bell,
+  Briefcase,
+  ChevronDown,
+  Compass,
+  Film,
+  Home,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  PanelLeft,
+  Search,
+  Settings,
+  Sparkles,
+  Store,
+  UserRound,
+  Users,
+  X,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
+import { API_MODE, resetDemoData } from '@/lib/creatory/api'
+import { homeFor, useSession } from '@/lib/creatory/session'
+import { Avatar, Button, IconButton, Pill, Spinner } from './ui'
+
+// Wordmark inside a black box (reference style), with room on both sides so it never truncates.
+export function Logo({ className, to = '/', compact = false }) {
+  return (
+    <Link
+      to={to}
+      aria-label="Creatory home"
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-neutral-950 font-semibold tracking-tight text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)] transition hover:bg-neutral-800',
+        compact ? 'h-11 px-3.5 text-[13px]' : 'h-11 px-5 text-[17px]',
+        className,
+      )}
+    >
+      Creatory
+    </Link>
+  )
+}
+
+// ---------- Public marketplace shell ----------
+export function PublicShell() {
+  const { user, ready } = useSession()
+  return (
+    <div className="creatory-bg min-h-screen text-neutral-900">
+      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/50 backdrop-blur-xl">
+        <div className="mx-auto flex h-20 w-full max-w-[1760px] items-center gap-8 px-6 lg:px-10">
+          <Logo />
+          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+            <Link to="/" className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-white/70 hover:text-neutral-950" activeOptions={{ exact: true }} activeProps={{ className: 'bg-white/80 text-neutral-950 shadow-sm' }}>
+              Marketplace
+            </Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            {!ready ? (
+              <Spinner />
+            ) : user ? (
+              <Link to={homeFor(user)}>
+                <Button variant="black" size="sm">
+                  Go to {user.role === 'brand' ? 'brand' : 'creator'} dashboard
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link to="/sign-in" search={{ role: 'creator' }}>
+                  <Button variant="outline" size="sm">
+                    Earn as a creator
+                  </Button>
+                </Link>
+                <Link to="/sign-in" search={{ role: 'brand' }}>
+                  <Button variant="black" size="sm">
+                    Hire creators
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <main id="main">
+        <Outlet />
+      </main>
+      <FixtureFooter />
+    </div>
+  )
+}
+
+// ---------- Signed-in shell ----------
+export const BRAND_NAV = [
+  { group: 'Overview', items: [
+    { to: '/brand', label: 'Home', icon: Home, exact: true },
+    { to: '/brand/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'messages' },
+    { to: '/brand/discover', label: 'Discover', icon: Compass },
+    { to: '/brand/oasis', label: 'Oasis', icon: Sparkles },
+  ] },
+  { group: 'Manage', items: [
+    { to: '/brand/campaigns', label: 'Campaigns', icon: Megaphone },
+    { to: '/brand/applicants', label: 'Applicants', icon: Users, badgeKey: 'applicants' },
+    { to: '/brand/submissions', label: 'Submissions', icon: Film, badgeKey: 'submissions' },
+  ] },
+  { group: 'Business', items: [
+    { to: '/brand/analytics', label: 'Analytics', icon: BarChart3 },
+    { to: '/brand/settings', label: 'Settings', icon: Settings },
+  ] },
+]
+
+export const CREATOR_NAV = [
+  { group: 'Overview', items: [
+    { to: '/creator', label: 'Home', icon: Home, exact: true },
+    { to: '/creator/marketplace', label: 'Marketplace', icon: Store },
+    { to: '/creator/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'messages' },
+  ] },
+  { group: 'Work', items: [
+    { to: '/creator/jobs', label: 'My jobs', icon: Briefcase },
+  ] },
+  { group: 'Account', items: [
+    { to: '/creator/profile', label: 'Profile', icon: UserRound },
+  ] },
+]
+
+function NavItems({ nav, collapsed, badges = {}, onNavigate, rail = false }) {
+  if (rail) {
+    return (
+      <nav aria-label="Sidebar" className="flex flex-1 flex-col items-center gap-2 overflow-y-auto py-4">
+        {nav.flatMap((section) => section.items).map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            activeOptions={{ exact: !!item.exact }}
+            className="group relative flex w-[92px] flex-col items-center gap-1.5 rounded-2xl py-2.5 text-[11.5px] font-medium text-neutral-400 transition hover:text-neutral-800"
+            activeProps={{ className: 'is-active bg-white/70 text-neutral-950 shadow-sm' }}
+          >
+            <span className="relative">
+              <item.icon className="size-6" strokeWidth={1.7} aria-hidden />
+              {badges[item.badgeKey] > 0 && (
+                <span className="absolute -right-3 -top-2 grid min-w-[18px] place-items-center rounded-full bg-blue-600 px-1 text-[10px] font-bold leading-[18px] text-white">{badges[item.badgeKey]}</span>
+              )}
+            </span>
+            <span className="max-w-full px-1 text-center leading-tight">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+    )
+  }
+  return (
+    <nav aria-label="Sidebar" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+      {nav.map((section) => (
+        <div key={section.group}>
+          {!collapsed && <p className="mb-1.5 px-3 text-xs font-medium text-neutral-500">{section.group}</p>}
+          <ul className="space-y-1">
+            {section.items.map((item) => (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  onClick={onNavigate}
+                  activeOptions={{ exact: !!item.exact }}
+                  className="group flex h-11 items-center gap-3 rounded-full px-4 text-[15px] text-neutral-700 transition hover:bg-white/70"
+                  activeProps={{ className: 'bg-white font-medium text-neutral-950 shadow-sm hover:bg-white' }}
+                >
+                  <item.icon className="size-5 shrink-0" strokeWidth={1.7} aria-hidden />
+                  <span className="flex-1">{item.label}</span>
+                  {badges[item.badgeKey] > 0 && (
+                    <span className="grid min-w-[22px] place-items-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold leading-[22px] text-white">{badges[item.badgeKey]}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+function AccountMenu({ collapsed }) {
+  const { user, signOut } = useSession()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  if (!user) return null
+  return (
+    <div className={cn('relative p-3', collapsed && 'flex justify-center')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Account menu" className={cn('flex items-center gap-2.5 rounded-full p-1.5 text-left hover:bg-white/70', collapsed ? '' : 'w-full')}>
+        <Avatar name={user.name} size={30} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} />
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs capitalize text-neutral-500">{user.role}</span>
+            </span>
+            <ChevronDown className="size-4 text-neutral-500" aria-hidden />
+          </>
+        )}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} className="absolute bottom-full left-3 z-20 mb-1 w-56 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
+            <Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-zinc-100">
+              <Store className="size-4" aria-hidden /> Public marketplace
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                signOut()
+                navigate({ to: '/' })
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+            >
+              <LogOut className="size-4" aria-hidden /> Sign out
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function AppShell({ nav, badges }) {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => setMobileOpen(false), [pathname])
+
+  return (
+    <div className="creatory-bg flex min-h-screen text-neutral-900">
+      <aside className="sticky top-0 hidden h-screen w-[112px] shrink-0 flex-col items-center border-r border-white/60 lg:flex">
+        <div className="flex h-[88px] items-center justify-center">
+          <Logo to={nav === BRAND_NAV ? '/brand' : '/creator'} compact />
+        </div>
+        <NavItems nav={nav} badges={badges} rail />
+        <AccountMenu collapsed />
+      </aside>
+
+      {/* Mobile sidebar */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.button type="button" aria-label="Close menu" className="fixed inset-0 z-40 bg-black/30 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileOpen(false)} />
+            <motion.aside className="creatory-bg fixed inset-y-0 left-0 z-50 flex w-72 flex-col lg:hidden" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', stiffness: 400, damping: 40 }}>
+              <div className="flex h-16 items-center justify-between px-5">
+                <Logo />
+                <IconButton icon={X} label="Close menu" onClick={() => setMobileOpen(false)} className="size-9" />
+              </div>
+              <NavItems nav={nav} badges={badges} />
+              <AccountMenu />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-16 items-center gap-3 border-b border-white/60 bg-white/50 px-4 backdrop-blur-xl lg:hidden">
+          <IconButton icon={Menu} label="Open menu" onClick={() => setMobileOpen(true)} className="size-9" />
+          <Logo />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <Outlet />
+        </div>
+        <FixtureFooter compact />
+      </div>
+    </div>
+  )
+}
+
+// Page header row + scrollable content. Every signed-in page renders inside one of these.
+export function AppPage({ title, subtitle, actions, children, contentClassName }) {
+  const { user } = useSession()
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 pb-2 pt-8 sm:px-10 lg:pl-16 lg:pr-12">
+        <div className="min-w-0 max-w-3xl flex-1 basis-72">
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight text-neutral-950 sm:text-[32px]">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-[15px] leading-relaxed text-neutral-500">{subtitle}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {actions}
+          <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
+          {user && (
+            <span className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/70 py-1 pl-1 pr-4 shadow-sm backdrop-blur sm:flex">
+              <Avatar name={user.name} size={32} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} />
+              <span className="max-w-[140px] truncate text-sm font-medium">{user.name.split(' ')[0]}</span>
+            </span>
+          )}
+        </div>
+      </header>
+      <div className={cn('flex-1 px-6 py-6 sm:px-10 lg:pl-16 lg:pr-12', contentClassName)}>{children}</div>
+    </div>
+  )
+}
+
+// ---------- Guards ----------
+export function RequireRole({ role, requireOnboarded = true, children }) {
+  const { user, ready } = useSession()
+  const navigate = useNavigate()
+  const allowed = ready && user && user.role === role && (!requireOnboarded || user.onboarded)
+
+  useEffect(() => {
+    if (!ready) return
+    if (!user) navigate({ to: '/sign-in', search: { role }, replace: true })
+    else if (user.role !== role) navigate({ to: homeFor(user), replace: true })
+    else if (requireOnboarded && !user.onboarded) navigate({ to: homeFor(user), replace: true })
+  }, [ready, user, role, requireOnboarded, navigate])
+
+  if (!allowed) {
+    return (
+      <div className="creatory-bg grid min-h-screen place-items-center">
+        <Spinner className="size-6" />
+      </div>
+    )
+  }
+  return children
+}
+
+// Fixture-only tools. Hidden in live mode.
+function FixtureFooter({ compact }) {
+  if (API_MODE !== 'fixtures') return null
+  return (
+    <div className={cn('flex items-center justify-center gap-2 text-[11px] text-neutral-400', compact ? 'py-1.5' : 'py-6')}>
+      <Pill tone="purple">Demo data</Pill>
+      <button
+        type="button"
+        className="underline hover:text-neutral-600"
+        onClick={() => {
+          resetDemoData()
+          window.location.reload()
+        }}
+      >
+        Reset demo data
+      </button>
+    </div>
+  )
+}

@@ -1,0 +1,95 @@
+{
+  "name": "PublishedAnswer",
+  "type": "object",
+  "description": "The public answer for one product variant and question group, at a stable slug.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "evidence_id": {
+      "type": "string"
+    },
+    "group_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "description": "Stable public id"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "published",
+        "withdrawn"
+      ],
+      "default": "published"
+    },
+    "product_key": {
+      "type": "string"
+    },
+    "variant_key": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string",
+      "description": "The representative question answered"
+    },
+    "observed_result": {
+      "type": "string",
+      "enum": [
+        "fit",
+        "does_not_fit",
+        "inconclusive"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "conditions": {
+      "type": "string"
+    },
+    "public_video_ref": {
+      "type": "string",
+      "description": "Reference to the approved, publicly playable copy of the clip"
+    },
+    "video_url": {
+      "type": "string",
+      "description": "Public playback URL",
+      "format": "uri"
+    },
+    "video_description": {
+      "type": "string",
+      "description": "Text equivalent of the clip"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "withdrawn_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "task_id",
+    "evidence_id",
+    "slug",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

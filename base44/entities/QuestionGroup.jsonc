@@ -1,0 +1,107 @@
+{
+  "name": "QuestionGroup",
+  "type": "object",
+  "description": "Questions one clip can answer, drafted by Oasis (or a fixture) and reviewed by brand staff.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "suggested",
+        "reviewed",
+        "resolved_existing",
+        "rejected",
+        "task_approved"
+      ],
+      "default": "suggested"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "oasis",
+        "fixture"
+      ]
+    },
+    "representative_question": {
+      "type": "string"
+    },
+    "member_question_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Question ids; a question belongs to one active group"
+    },
+    "question_count": {
+      "type": "integer",
+      "description": "Distinct accepted member questions"
+    },
+    "known_shopper_count": {
+      "type": "integer",
+      "description": "Distinct hashed shopper refs among members"
+    },
+    "unknown_identity_count": {
+      "type": "integer",
+      "description": "Members with no shopper ref"
+    },
+    "brief": {
+      "type": "string",
+      "description": "What the clip must show"
+    },
+    "shot_outline": {
+      "type": "string",
+      "description": "10-20 second shot plan"
+    },
+    "setup": {
+      "type": "string",
+      "description": "Exact product setup to film"
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "Why Oasis grouped these, or flags such as underspecified setup"
+    },
+    "review_note": {
+      "type": "string",
+      "description": "Brand staff note"
+    },
+    "oasis_request_id": {
+      "type": "string"
+    },
+    "visual_action": {
+      "type": "string",
+      "description": "What the clip physically shows (from Oasis)"
+    },
+    "price_cents": {
+      "type": "integer",
+      "description": "Suggested clip price; the demo reward stays 1500, simulated"
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Oasis flags: underspecified_setup, answerable_from_spec"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "product_id",
+    "status",
+    "origin",
+    "member_question_ids"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

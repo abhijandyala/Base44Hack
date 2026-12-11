@@ -1,0 +1,55 @@
+{
+  "name": "ImportBatch",
+  "type": "object",
+  "description": "One import of shopper questions (sample fixtures or a CSV).",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "Product the batch was imported for, when one was chosen"
+    },
+    "source_name": {
+      "type": "string",
+      "description": "Where the questions came from, e.g. Zendesk export"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "sample",
+        "csv"
+      ]
+    },
+    "is_demo": {
+      "type": "boolean",
+      "default": false
+    },
+    "accepted_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "duplicate_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "rejected_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "operation_id": {
+      "type": "string",
+      "description": "The import's retry key"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "mode"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
