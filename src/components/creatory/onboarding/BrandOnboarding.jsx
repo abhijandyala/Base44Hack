@@ -1,5 +1,6 @@
 // /brand/onboarding — the 7-step "Your first campaign" wizard for a brand that just signed up.
-// Left rail (close + stepper) and a big rounded gradient panel; steps slide up with a blur.
+// Lavender canvas with a left rail (close + round step dots); each step puts its title on the canvas
+// and its controls in frosted glass panels. Steps slide up with a blur.
 // Progress lives in localStorage (see store.js), so a reload resumes on the same step.
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -10,8 +11,6 @@ import { Spinner } from '../ui'
 import { CloseButton, OnboardingStepper, Splash, stepMotion, useLeaveSetup } from './common'
 import { firstName, loadProgress, METRICS, planFor, saveProgress, STEPS } from './store'
 import { ExperienceStep, GoalStep, ManualStep, PlanStep, ResearchLoader, ReviewStep, TargetStep, WebsiteStep } from './WizardSteps'
-
-const PANEL_BG = 'radial-gradient(ellipse 60% 40% at 50% 100%, rgba(59,130,246,0.07), transparent 70%), linear-gradient(180deg, #FFFFFF 0%, #F3F4F7 55%, #ECEFF3 100%)'
 
 export default function BrandOnboarding() {
   const { user, updateUser } = useSession()
@@ -72,7 +71,7 @@ export default function BrandOnboarding() {
 
   if (resumeTo) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#F2F2F2]">
+      <div className="creatory-bg grid min-h-screen place-items-center">
         <Spinner className="size-6" />
       </div>
     )
@@ -80,7 +79,7 @@ export default function BrandOnboarding() {
 
   if (step === 6) {
     return (
-      <div className="min-h-screen bg-[#F2F2F2]">
+      <div className="creatory-bg min-h-screen">
         <div className="fixed left-4 top-4 z-10 sm:left-6 sm:top-6">
           <CloseButton onClick={leave.ask} />
         </div>
@@ -133,37 +132,34 @@ export default function BrandOnboarding() {
   const jump = (i) => go(i, i <= 3 ? { research: state.profile ? 'review' : 'idle' } : {})
 
   return (
-    <div className="min-h-screen bg-[#EEEEEE] lg:flex">
+    <div className="creatory-bg min-h-screen lg:flex">
       <AnimatePresence>{splash && <Splash key="splash" />}</AnimatePresence>
 
       {/* Rail (desktop) */}
-      <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 flex-col px-6 py-6 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col px-6 py-6 lg:flex">
         <CloseButton onClick={leave.ask} />
-        <OnboardingStepper className="mt-7" steps={STEPS} current={step} onSelect={canJump ? jump : undefined} />
+        <OnboardingStepper className="mt-8" steps={STEPS} current={step} onSelect={canJump ? jump : undefined} />
       </aside>
 
       {/* Top bar (mobile) */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-[#EEEEEE]/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/60 bg-white/40 px-4 py-3 backdrop-blur-xl lg:hidden">
         <CloseButton onClick={leave.ask} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-neutral-500">
             Step {step + 1} of {STEPS.length} · <span className="text-neutral-900">{STEPS[step]}</span>
           </p>
-          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-zinc-300">
+          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-900/10">
             <motion.div className="h-full rounded-full bg-neutral-900" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
           </div>
         </div>
       </header>
 
-      <main
-        className="relative min-h-[calc(100vh-64px)] flex-1 overflow-x-clip shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_8px_30px_rgba(0,0,0,0.05)] lg:my-2 lg:min-h-[calc(100vh-16px)] lg:rounded-l-[24px]"
-        style={{ background: PANEL_BG }}
-      >
+      <main className="relative min-h-[calc(100vh-64px)] flex-1 overflow-x-clip lg:min-h-screen">
         <motion.div
           initial={{ opacity: 0.3 }}
           animate={{ opacity: splash ? 0 : 1 }}
           transition={{ duration: 0.5 }}
-          className={wide ? 'mx-auto max-w-[980px] px-5 pb-24 pt-10 sm:px-8 lg:pt-[14vh]' : 'mx-auto max-w-[760px] px-5 pb-24 pt-10 sm:px-8 lg:pt-[18vh]'}
+          className={wide ? 'mx-auto max-w-[880px] px-5 pb-24 pt-10 sm:px-8 lg:pt-[11vh]' : 'mx-auto max-w-[720px] px-5 pb-24 pt-10 sm:px-8 lg:pt-[13vh]'}
         >
           <AnimatePresence mode="wait" initial={false}>
             {!splash && (

@@ -32,8 +32,8 @@ export function SelectPill({ label, value, onChange, options, className }) {
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
         className={cn(
-          'h-9 w-full cursor-pointer appearance-none rounded-full border pl-3.5 pr-9 text-[13px] font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/15',
-          active ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-zinc-200 bg-white text-neutral-800 hover:border-zinc-300',
+          'h-9 w-full cursor-pointer appearance-none rounded-full border pl-4 pr-9 text-[13px] font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/10',
+          active ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300/70 bg-white/60 text-neutral-800 backdrop-blur hover:border-neutral-400 hover:bg-white',
         )}
       >
         {options.map((o) => (
@@ -47,30 +47,37 @@ export function SelectPill({ label, value, onChange, options, className }) {
   )
 }
 
-// Skeleton shaped like CampaignCard.
+// Skeleton shaped like CampaignCard (glass card, photo, title, footer row).
 export function CampaignCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
-      <Skeleton className="h-36 rounded-none" />
-      <div className="space-y-3 p-4">
-        <Skeleton className="h-5 w-4/5" />
-        <Skeleton className="h-4 w-3/5" />
-        <div className="flex gap-1.5 pt-1">
-          <Skeleton className="h-5 w-16 rounded-full" />
-          <Skeleton className="h-5 w-14 rounded-full" />
-          <Skeleton className="ml-auto h-5 w-16 rounded-full" />
+    <div className="rounded-[28px] border border-white/80 bg-white/60 p-2 backdrop-blur-xl">
+      <Skeleton className="h-44 rounded-[22px] bg-white/70" />
+      <div className="space-y-2.5 px-3 pb-3 pt-3.5">
+        <Skeleton className="h-5 w-4/5 bg-white/70" />
+        <Skeleton className="h-4 w-2/5 bg-white/70" />
+        <div className="flex items-center justify-between pt-2">
+          <Skeleton className="h-7 w-14 rounded-full bg-white/70" />
+          <Skeleton className="h-7 w-20 rounded-full bg-white/70" />
         </div>
       </div>
     </div>
   )
 }
 
-// Small section heading used on detail pages.
-export function SectionTitle({ children, aside, className }) {
+// Heading used inside glass panels on detail pages (one size for every in-panel heading).
+export function SectionTitle({ children, aside, className, id }) {
   return (
     <div className={cn('mb-3 flex items-baseline gap-2', className)}>
-      <h2 className="text-[15px] font-semibold text-neutral-950">{children}</h2>
-      {aside && <span className="text-sm text-neutral-400">{aside}</span>}
+      <h2 id={id} className="text-lg font-medium tracking-tight text-neutral-950">
+        {children}
+      </h2>
+      {aside != null && <span className="text-sm text-neutral-400">{aside}</span>}
     </div>
   )
 }
+
+// Hairline-divided section stack for the inside of one glass panel.
+export const panelSections = 'divide-y divide-neutral-900/5 [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
+
+// Outline pill used over photos (white text on a dark gradient).
+export const photoPill = 'inline-flex items-center gap-1.5 rounded-full border border-white/50 px-3 py-1 text-xs font-medium text-white backdrop-blur'

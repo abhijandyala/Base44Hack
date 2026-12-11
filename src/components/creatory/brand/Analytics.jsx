@@ -12,12 +12,12 @@ import { formatCompact, formatPercent, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
 import { Avatar, Button, ErrorState, Pill, SegmentedControl, Skeleton, VideoThumb } from '@/components/creatory/ui'
-import { ActivityHeatmap, CountryBars, FadeIn, halfDelta, MetricsChart, MetricTile, MiniEmpty, rangeLabel, RowsSkeleton, SectionHeader } from './core/widgets'
+import { ActivityHeatmap, CountryBars, FadeIn, halfDelta, IconDot, MetricsChart, MetricTile, MiniEmpty, PANEL, rangeLabel, RowsSkeleton, WidgetCard } from './core/widgets'
 
 const CHART_METRICS = [
-  { key: 'views', label: 'Views', color: '#3B82F6' },
-  { key: 'engagement', label: 'Engagement', color: '#F97316' },
-  { key: 'videos', label: 'Videos', color: '#8B5CF6' },
+  { key: 'views', label: 'Views', color: '#2563EB' },
+  { key: 'engagement', label: 'Engagement', color: '#171717' },
+  { key: 'videos', label: 'Videos', color: '#171717', dash: true },
 ]
 
 export default function BrandAnalytics() {
@@ -59,12 +59,12 @@ export default function BrandAnalytics() {
   }
 
   const kpis = [
-    { icon: Eye, label: 'Views', tone: 'blue', value: formatCompact(d?.totals.views ?? 0), delta: halfDelta(series, 'views') },
-    { icon: TrendingUp, label: 'Engagement', tone: 'orange', value: formatCompact(d?.totals.engagement ?? 0), delta: halfDelta(series, 'engagement') },
-    { icon: Film, label: 'Videos submitted', tone: 'violet', value: submissions.length },
-    { icon: CheckCircle2, label: 'Approved videos', tone: 'green', value: approved.length },
-    { icon: Users, label: 'Active creators', tone: 'amber', value: accepted.length },
-    { icon: UserPlus, label: 'Applicants waiting', tone: 'red', value: pending.length },
+    { icon: Eye, label: 'Views', value: formatCompact(d?.totals.views ?? 0), delta: halfDelta(series, 'views') },
+    { icon: TrendingUp, label: 'Engagement', value: formatCompact(d?.totals.engagement ?? 0), delta: halfDelta(series, 'engagement') },
+    { icon: Film, label: 'Videos submitted', value: submissions.length },
+    { icon: CheckCircle2, label: 'Approved videos', value: approved.length },
+    { icon: Users, label: 'Active creators', value: accepted.length },
+    { icon: UserPlus, label: 'Applicants waiting', value: pending.length },
   ]
 
   const side = [
@@ -79,10 +79,10 @@ export default function BrandAnalytics() {
   const error = dashboard.error || subs.error || apps.error
 
   return (
-    <AppPage title="Analytics" subtitle="How your campaigns, creators and videos are performing">
+    <AppPage title="Analytics" subtitle="Views, videos and creators across your campaigns — no ad spend required.">
       <div className="mx-auto max-w-[1240px]">
-        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-100 pb-5">
-          <Button variant="black" leftIcon={Download} onClick={exportCsv} disabled={!series.length}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" leftIcon={Download} onClick={exportCsv} disabled={!series.length}>
             Export
           </Button>
           <Link to="/brand/campaigns">
@@ -90,7 +90,7 @@ export default function BrandAnalytics() {
               Campaigns
             </Button>
           </Link>
-          <span className="ml-auto inline-flex h-10 items-center gap-2 rounded-[10px] border border-zinc-200 bg-white px-3.5 text-sm font-medium text-neutral-800">
+          <span className="ml-auto inline-flex h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 text-sm font-medium text-neutral-800 shadow-sm backdrop-blur">
             <CalendarDays className="size-4 text-neutral-500" aria-hidden />
             {d ? rangeLabel(d.series) : 'Last 30 days'}
           </span>
@@ -108,10 +108,9 @@ export default function BrandAnalytics() {
             />
           </div>
         ) : (
-          <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-10">
-              <section>
-                <SectionHeader title="Performance" sub="Last 30 days · all campaigns" />
+          <div className="mt-6 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-3">
+              <section className="space-y-3" aria-label="Performance">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {kpis.map((k, i) => (
                     <FadeIn key={k.label} delay={loadingKpi ? 0 : i * 0.04}>
@@ -119,7 +118,7 @@ export default function BrandAnalytics() {
                     </FadeIn>
                   ))}
                 </div>
-                <MetricsChart className="mt-4" data={series} metrics={CHART_METRICS} loading={dashboard.isLoading || subs.isLoading} height={300} />
+                <MetricsChart title="Performance" sub="Last 30 days · all campaigns" data={series} metrics={CHART_METRICS} loading={dashboard.isLoading || subs.isLoading} height={300} />
               </section>
 
               <TopPosts loading={subs.isLoading} approved={approved} />
@@ -127,44 +126,38 @@ export default function BrandAnalytics() {
               <Audience loading={apps.isLoading} applications={applications} />
             </div>
 
-            <aside className="space-y-4 xl:sticky xl:top-0 xl:self-start">
-              <div className="grid grid-cols-2 gap-3">
-                {side.map((s, i) => (
-                  <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03}>
-                    <div className="flex h-full items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-zinc-200 text-neutral-700">
-                        <s.icon className="size-4" aria-hidden />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[11px] text-neutral-500">{s.label}</p>
-                        {loadingKpi ? <Skeleton className="mt-1 h-5 w-10 rounded" /> : <p className="text-lg font-bold leading-tight tabular-nums">{s.value}</p>}
-                      </div>
-                    </div>
-                  </FadeIn>
-                ))}
-              </div>
-              <section className="rounded-2xl border border-zinc-200 bg-white p-4">
-                <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
+            <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start">
+              <WidgetCard title="Summary" bodyClassName="px-5 pb-3 pt-1">
+                <dl className="divide-y divide-neutral-900/5">
+                  {side.map((s, i) => (
+                    <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03} className="flex items-center gap-3 py-2.5">
+                      <IconDot icon={s.icon} size="sm" />
+                      <dt className="min-w-0 flex-1 text-sm text-neutral-600">{s.label}</dt>
+                      {loadingKpi ? <Skeleton className="h-5 w-10 rounded bg-white/80" /> : <dd className="text-lg font-medium tabular-nums text-neutral-950">{s.value}</dd>}
+                    </FadeIn>
+                  ))}
+                </dl>
+              </WidgetCard>
+              <section className={cn(PANEL, 'p-5')}>
+                <h3 className="mb-3 flex items-center gap-1.5 text-lg font-medium tracking-tight">
                   Post activity
                   <span title="Videos submitted per day across your campaigns." className="text-neutral-400">
                     <Info className="size-4" aria-label="Videos submitted per day across your campaigns." />
                   </span>
                 </h3>
-                {subs.isLoading ? <Skeleton className="h-28 w-full" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
+                {subs.isLoading ? <Skeleton className="h-28 w-full bg-white/80" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
                 <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-neutral-500">
                   Fewer
-                  {['bg-zinc-100', 'bg-blue-200', 'bg-blue-400', 'bg-blue-600'].map((c) => (
+                  {['bg-neutral-900/[0.06]', 'bg-blue-200', 'bg-blue-400', 'bg-blue-600'].map((c) => (
                     <span key={c} className={cn('size-2.5 rounded-[3px]', c)} aria-hidden />
                   ))}
                   More
                 </div>
               </section>
-              <section className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4">
-                <span className="grid size-9 place-items-center rounded-full bg-green-50 text-green-600">
-                  <CheckCircle2 className="size-4" aria-hidden />
-                </span>
+              <section className={cn(PANEL, 'flex items-center gap-3 p-5')}>
+                <IconDot icon={CheckCircle2} />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">Data is up to date</p>
+                  <p className="text-sm font-medium">Data is up to date</p>
                   <p className="text-xs text-neutral-500">{dashboard.dataUpdatedAt ? `Refreshed ${timeAgo(new Date(dashboard.dataUpdatedAt).toISOString())}` : 'Refreshing…'}</p>
                 </div>
               </section>
@@ -180,11 +173,11 @@ function TopPosts({ loading, approved }) {
   const [order, setOrder] = useState('newest')
   const items = [...approved].sort((a, b) => (order === 'newest' ? b.created_at.localeCompare(a.created_at) : a.created_at.localeCompare(b.created_at)))
   return (
-    <section>
-      <SectionHeader
-        title="Top posts"
-        sub="Approved videos from your creators"
-        actions={
+    <WidgetCard
+      title="Top posts"
+      sub="Approved videos from your creators"
+      bodyClassName="p-5 pt-3"
+      action={
           <SegmentedControl
             size="sm"
             value={order}
@@ -195,12 +188,11 @@ function TopPosts({ loading, approved }) {
             ]}
           />
         }
-      />
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+    >
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="aspect-[9/16]" />
+              <Skeleton key={i} className="aspect-[9/16] rounded-2xl bg-white/80" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -210,16 +202,15 @@ function TopPosts({ loading, approved }) {
             <AnimatePresence>
               {items.map((s) => (
                 <motion.li key={s.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-w-0">
-                  <VideoThumb seed={s.id} src={s.video_url} title={s.caption} />
-                  <p className="mt-1.5 truncate text-xs font-semibold text-neutral-800">{s.creator?.name}</p>
+                  <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-2xl" />
+                  <p className="mt-1.5 truncate text-xs font-medium text-neutral-800">{s.creator?.name}</p>
                   <p className="truncate text-[11px] text-neutral-500">{s.campaign?.title}</p>
                 </motion.li>
               ))}
             </AnimatePresence>
           </motion.ul>
         )}
-      </div>
-    </section>
+    </WidgetCard>
   )
 }
 
@@ -249,18 +240,16 @@ function TopCreators({ loading, applications, submissions }) {
   const toggle = (key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))
 
   return (
-    <section>
-      <SectionHeader title="Top creators" sub="Creators working on or applying to your campaigns" />
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+    <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="px-2 pb-3 pt-2">
         {loading ? (
-          <RowsSkeleton rows={4} className="p-4" />
+          <RowsSkeleton rows={4} className="p-3" />
         ) : rows.length === 0 ? (
           <MiniEmpty icon={Users} title="No creators yet" description="Creator performance shows up once creators apply to your campaigns." action={<Link to="/brand/discover"><Button variant="outline" size="sm">Find creators</Button></Link>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-zinc-100 text-left text-xs text-neutral-500">
+                <tr className="border-b border-neutral-900/5 text-left text-xs text-neutral-500">
                   <th scope="col" className="w-14 px-4 py-3 font-medium">Rank</th>
                   <th scope="col" className="px-4 py-3 font-medium">Creator</th>
                   {COLS.map((c) => {
@@ -268,7 +257,7 @@ function TopCreators({ loading, applications, submissions }) {
                     const Arrow = active && sort.dir === 'asc' ? ArrowUp : ArrowDown
                     return (
                       <th key={c.key} scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-4 py-3 text-right font-medium">
-                        <button type="button" onClick={() => toggle(c.key)} className={cn('inline-flex items-center gap-1 hover:text-neutral-900', active && 'font-semibold text-neutral-900')}>
+                        <button type="button" onClick={() => toggle(c.key)} className={cn('inline-flex items-center gap-1 hover:text-neutral-900', active && 'text-neutral-900')}>
                           {c.label}
                           <Arrow className={cn('size-3.5', !active && 'opacity-30')} aria-hidden />
                         </button>
@@ -279,19 +268,19 @@ function TopCreators({ loading, applications, submissions }) {
               </thead>
               <tbody>
                 {sorted.map((r, i) => (
-                  <motion.tr key={r.creator.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50">
-                    <td className="px-4 py-3 font-semibold text-neutral-500">#{i + 1}</td>
+                  <motion.tr key={r.creator.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="border-b border-neutral-900/5 last:border-0 hover:bg-white/60">
+                    <td className="px-4 py-3 font-medium text-neutral-500">#{i + 1}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <Avatar name={r.creator.name} color={r.creator.avatar_color} size={32} />
+                        <Avatar name={r.creator.name} color={r.creator.avatar_color} src={r.creator.cover_url} size={36} />
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-neutral-950">{r.creator.name}</p>
+                          <p className="truncate font-medium text-neutral-950">{r.creator.name}</p>
                           <p className="truncate text-xs text-neutral-500">@{r.creator.handle}</p>
                         </div>
-                        <Pill tone={r.status === 'accepted' ? 'green' : 'blue'}>{r.status === 'accepted' ? 'Active' : 'Applied'}</Pill>
+                        <Pill tone={r.status === 'accepted' ? 'dark' : 'neutral'}>{r.status === 'accepted' ? 'Active' : 'Applied'}</Pill>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatCompact(r.views)}</td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums">{formatCompact(r.views)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{formatPercent(r.engagement)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{r.videos}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{r.approved}</td>
@@ -301,8 +290,7 @@ function TopCreators({ loading, applications, submissions }) {
             </table>
           </div>
         )}
-      </div>
-    </section>
+    </WidgetCard>
   )
 }
 
@@ -330,9 +318,7 @@ function Audience({ loading, applications }) {
   }, [applications])
 
   return (
-    <section>
-      <SectionHeader title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'} />
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+    <WidgetCard title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'} bodyClassName="p-5 pt-3">
         {loading ? (
           <RowsSkeleton rows={3} />
         ) : rows.length === 0 ? (
@@ -340,10 +326,9 @@ function Audience({ loading, applications }) {
         ) : (
           <>
             <CountryBars rows={rows} />
-            <p className="mt-4 border-t border-zinc-100 pt-3 text-xs text-neutral-500">{rows.length} countries tracked</p>
+            <p className="mt-4 border-t border-neutral-900/5 pt-3 text-xs text-neutral-500">{rows.length} countries tracked</p>
           </>
         )}
-      </div>
-    </section>
+    </WidgetCard>
   )
 }

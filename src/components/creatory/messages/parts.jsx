@@ -35,7 +35,7 @@ export function fromBrand(b, id) {
   }
 }
 
-// online (green) / away (orange) / offline (grey). Creators: last activity. Anyone: a recent message.
+// online (green) / away (amber) / offline (grey). Creators: last activity. Anyone: a recent message.
 export function presenceOf(party, lastOtherMessageAt) {
   const now = Date.now()
   const recent = lastOtherMessageAt && now - new Date(lastOtherMessageAt).getTime() < 15 * 60 * 1000
@@ -48,7 +48,7 @@ export function presenceOf(party, lastOtherMessageAt) {
   return 'offline'
 }
 
-const DOT = { online: 'bg-green-500', away: 'bg-orange-400', offline: 'bg-zinc-300' }
+const DOT = { online: 'bg-green-500', away: 'bg-amber-400', offline: 'bg-zinc-300' }
 const DOT_LABEL = { online: 'Online', away: 'Away', offline: 'Offline' }
 
 export function PartyAvatar({ party, size = 32, presence, className }) {

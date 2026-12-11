@@ -1,6 +1,6 @@
 // Creator filters drawer for Discover: category, platform, tier, min engagement, location.
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Gem, LayoutGrid, MapPin, MonitorPlay, TrendingUp } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { CATEGORIES, PLATFORMS } from '@/lib/creatory/fixtures'
 import { platformLabel } from '@/lib/creatory/format'
@@ -33,14 +33,13 @@ export function applyFilters(creators, f) {
 
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
-function Section({ icon: Icon, title, children, defaultOpen = true }) {
+function Section({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <section className="border-b border-zinc-100 py-4 last:border-0">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 text-left text-[15px] font-semibold text-neutral-950">
-        <Icon className="size-4 text-neutral-500" aria-hidden />
+    <section className="border-b border-neutral-900/5 py-5 last:border-0">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 text-left text-lg font-medium tracking-tight text-neutral-950">
         <span className="flex-1">{title}</span>
-        <ChevronDown className={`size-4 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+        <ChevronDown className={`size-5 shrink-0 text-neutral-900 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.7} aria-hidden />
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -74,9 +73,9 @@ export function DiscoverFilters({ open, onClose, filters, onChange, resultCount 
       }
     >
       <p className="-mt-1 text-sm text-neutral-500" aria-live="polite">
-        {applied} applied
+        {applied ? `${applied} applied` : 'No filters yet. Narrow by topic, platform, tier or place.'}
       </p>
-      <Section icon={LayoutGrid} title="Category">
+      <Section title="Category">
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => (
             <Chip key={c} selected={filters.categories.includes(c)} onClick={() => set({ categories: toggle(filters.categories, c) })}>
@@ -85,17 +84,17 @@ export function DiscoverFilters({ open, onClose, filters, onChange, resultCount 
           ))}
         </div>
       </Section>
-      <Section icon={MonitorPlay} title="Platform">
+      <Section title="Platform">
         <div className="flex flex-wrap gap-2">
           {PLATFORMS.map((p) => (
             <Chip key={p} selected={filters.platforms.includes(p)} onClick={() => set({ platforms: toggle(filters.platforms, p) })}>
-              <PlatformIcon platform={p} size={16} className="ring-0" />
+              <PlatformIcon platform={p} size={20} interactive={false} className="-ml-2 border-0" />
               {platformLabel(p)}
             </Chip>
           ))}
         </div>
       </Section>
-      <Section icon={Gem} title="Tier">
+      <Section title="Tier">
         <div className="flex flex-wrap gap-2">
           {TIERS.map((t) => (
             <Chip key={t.value} selected={filters.tiers.includes(t.value)} onClick={() => set({ tiers: toggle(filters.tiers, t.value) })}>
@@ -104,23 +103,23 @@ export function DiscoverFilters({ open, onClose, filters, onChange, resultCount 
           ))}
         </div>
       </Section>
-      <Section icon={TrendingUp} title="Engagement">
+      <Section title="Engagement">
         <label className="block">
           <span className="flex items-center justify-between text-sm text-neutral-600">
             Minimum engagement rate
-            <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[13px] font-semibold tabular-nums text-neutral-900">{filters.minEngagement > 0 ? `${filters.minEngagement}%+` : 'Any'}</span>
+            <span className="rounded-full bg-neutral-950 px-3 py-0.5 text-[13px] font-medium tabular-nums text-white">{filters.minEngagement > 0 ? `${filters.minEngagement}%+` : 'Any'}</span>
           </span>
-          <input type="range" min={0} max={15} step={0.5} value={filters.minEngagement} onChange={(e) => set({ minEngagement: Number(e.target.value) })} className="mt-3 w-full accent-blue-500" />
+          <input type="range" min={0} max={15} step={0.5} value={filters.minEngagement} onChange={(e) => set({ minEngagement: Number(e.target.value) })} className="mt-3 w-full accent-neutral-950" />
         </label>
         <div className="mt-1 flex justify-between text-[11px] text-neutral-400">
           <span>Any</span>
           <span>15%</span>
         </div>
       </Section>
-      <Section icon={MapPin} title="Location">
+      <Section title="Location">
         <label className="block">
           <span className="sr-only">City or state</span>
-          <input value={filters.location} onChange={(e) => set({ location: e.target.value })} placeholder="City or state, e.g. Austin or CA" className={inputClass} />
+          <input value={filters.location} onChange={(e) => set({ location: e.target.value })} placeholder="City or state, e.g. Austin or CA" className={`${inputClass} rounded-full`} />
         </label>
       </Section>
     </Drawer>

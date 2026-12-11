@@ -56,7 +56,7 @@ export function useLeaveSetup() {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Keep going
           </Button>
-          <Button variant="black" onClick={() => navigate({ to: '/' })}>
+          <Button variant="dark" onClick={() => navigate({ to: '/' })}>
             Leave setup
           </Button>
         </>
@@ -76,7 +76,7 @@ export function CloseButton({ onClick, plain = false, className }) {
       onClick={onClick}
       className={cn(
         'grid place-items-center text-neutral-600 transition hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-        plain ? 'size-10 rounded-full hover:bg-black/5' : 'size-10 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)]',
+        plain ? 'size-10 rounded-2xl hover:bg-white/70' : 'size-10 rounded-2xl border border-white/80 bg-white/70 shadow-sm backdrop-blur hover:bg-white',
         className,
       )}
     >
@@ -86,32 +86,33 @@ export function CloseButton({ onClick, plain = false, className }) {
 }
 
 // ---------- Stepper rail ----------
+// Square step markers on the rail: current = black, done = glass with a check.
 export function OnboardingStepper({ steps, current, onSelect, className }) {
   return (
-    <ol className={cn('relative', className)} aria-label="Setup progress">
+    <ol className={cn('relative space-y-1.5', className)} aria-label="Setup progress">
       {steps.map((label, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo'
         const clickable = state === 'done' && onSelect
         const Tag = clickable ? 'button' : 'div'
         return (
           <li key={label} className="relative" aria-current={state === 'current' ? 'step' : undefined}>
-            {i < steps.length - 1 && <span className="absolute left-[10px] top-[33px] h-[22px] w-px bg-zinc-300" aria-hidden />}
+            {i < steps.length - 1 && <span className="absolute left-[19px] top-[44px] h-[10px] w-px bg-neutral-900/10" aria-hidden />}
             <Tag
               {...(clickable ? { type: 'button', onClick: () => onSelect(i) } : {})}
-              className={cn('flex h-11 w-full items-center gap-3 rounded-lg text-left', clickable && 'hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500')}
+              className={cn('group flex w-full items-center gap-3 rounded-xl text-left', clickable && 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500')}
             >
               <motion.span
                 layout
                 className={cn(
-                  'grid size-[21px] shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-300',
-                  state === 'done' && 'bg-green-100 text-green-600',
-                  state === 'current' && 'bg-neutral-900 text-white',
-                  state === 'todo' && 'border border-zinc-300 bg-white text-neutral-400',
+                  'grid size-10 shrink-0 place-items-center rounded-xl text-[13px] font-medium transition-all duration-300',
+                  state === 'done' && 'border border-white/80 bg-white/70 text-neutral-900 shadow-sm backdrop-blur group-hover:bg-white',
+                  state === 'current' && 'bg-neutral-950 text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)]',
+                  state === 'todo' && 'border border-white/60 bg-white/30 text-neutral-400',
                 )}
               >
-                {state === 'done' ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : i + 1}
+                {state === 'done' ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : i + 1}
               </motion.span>
-              <span className={cn('text-[16px] font-medium transition-colors duration-300', state === 'done' && 'text-green-600', state === 'current' && 'text-neutral-950', state === 'todo' && 'text-neutral-400')}>
+              <span className={cn('text-[15px] font-medium transition-colors duration-300', state === 'done' && 'text-neutral-700 group-hover:text-neutral-950', state === 'current' && 'text-neutral-950', state === 'todo' && 'text-neutral-400')}>
                 {label}
                 {state === 'done' && <span className="sr-only"> (done)</span>}
               </span>
@@ -120,6 +121,16 @@ export function OnboardingStepper({ steps, current, onSelect, className }) {
         )
       })}
     </ol>
+  )
+}
+
+// Frosted content panel (reference glass card). Never nest another card inside it.
+export const panelClass = 'rounded-[30px] border border-white/80 bg-white/65 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.14)] backdrop-blur-xl'
+export function Panel({ className, children, ...props }) {
+  return (
+    <div className={cn(panelClass, 'p-5 sm:p-6', className)} {...props}>
+      {children}
+    </div>
   )
 }
 
@@ -133,18 +144,18 @@ export function FieldLabel({ children, hint, info, htmlFor, upper = false, class
     <div className={cn('mb-3', className)}>
       <div className="flex items-center gap-1.5">
         {htmlFor ? (
-          <label htmlFor={htmlFor} className={upper ? 'text-[12px] font-semibold uppercase tracking-[0.1em] text-neutral-500' : 'text-[15px] font-semibold text-neutral-950'}>
+          <label htmlFor={htmlFor} className={upper ? 'text-[12px] font-semibold uppercase tracking-[0.1em] text-neutral-500' : 'text-[15px] font-medium text-neutral-950'}>
             {children}
           </label>
         ) : (
-          <span className={upper ? 'text-[12px] font-semibold uppercase tracking-[0.1em] text-neutral-500' : 'text-[15px] font-semibold text-neutral-950'}>{children}</span>
+          <span className={upper ? 'text-[12px] font-semibold uppercase tracking-[0.1em] text-neutral-500' : 'text-[15px] font-medium text-neutral-950'}>{children}</span>
         )}
         <span className="text-red-500" aria-hidden>
           *
         </span>
         {info && (
           <span className="group relative inline-flex">
-            <button type="button" aria-label={info} className="rounded-full text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <button type="button" aria-label={info} className="rounded-md text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               <Info className="size-3.5" aria-hidden />
             </button>
             <span
@@ -182,18 +193,16 @@ export function ShimmerText({ children, className, active = true }) {
 export function AiTile({ done = false, size = 52 }) {
   return (
     <div className="relative grid place-items-center" style={{ width: size + 20, height: size + 20 }}>
-      {!done && (
-        <motion.span
-          className="absolute inset-0 rounded-[20px] bg-blue-100"
-          animate={{ scale: [0.86, 1.05, 0.86], opacity: [0.9, 0.35, 0.9] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-          aria-hidden
-        />
-      )}
-      <span className="relative grid place-items-center rounded-[14px] bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30" style={{ width: size, height: size }}>
+      <span className="relative grid place-items-center text-neutral-900" style={{ width: size, height: size }}>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={done ? 'done' : 'busy'} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ duration: 0.25 }}>
-            {done ? <Check className="size-6" strokeWidth={2.5} aria-hidden /> : <Sparkles className="size-6" aria-hidden />}
+          <motion.span
+            key={done ? 'done' : 'busy'}
+            initial={{ scale: 0.4, opacity: 0 }}
+            animate={done ? { scale: 1, opacity: 1 } : { scale: [0.92, 1.06, 0.92], opacity: [1, 0.55, 1] }}
+            exit={{ scale: 0.4, opacity: 0 }}
+            transition={done ? { duration: 0.25 } : { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            {done ? <Check className="size-9" strokeWidth={1.9} aria-hidden /> : <Sparkles className="size-9" strokeWidth={1.7} aria-hidden />}
           </motion.span>
         </AnimatePresence>
       </span>
@@ -207,7 +216,7 @@ export function LoaderRow({ index, title, status, children }) {
     <motion.li
       layout
       transition={{ layout: { duration: 0.35, ease: EASE } }}
-      className={cn('rounded-[14px] px-4 py-4 transition-colors duration-300 sm:px-5', status === 'todo' ? 'bg-white/45' : 'bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]')}
+      className="px-1 py-4 first:pt-1 last:pb-1"
     >
       <motion.div layout="position" className="flex items-center gap-4">
         <span className="relative grid size-7 shrink-0 place-items-center">
@@ -215,10 +224,10 @@ export function LoaderRow({ index, title, status, children }) {
             {status === 'done' ? (
               <motion.span
                 key="done"
-                initial={{ scale: 0.5, backgroundColor: '#BFDBFE' }}
-                animate={{ scale: 1, backgroundColor: '#3B82F6' }}
+                initial={{ scale: 0.5, backgroundColor: '#a3a3a3' }}
+                animate={{ scale: 1, backgroundColor: '#0a0a0a' }}
                 transition={{ duration: 0.25 }}
-                className="absolute inset-0 grid place-items-center rounded-full text-white"
+                className="absolute inset-0 grid place-items-center rounded-lg text-white"
               >
                 <Check className="size-4" strokeWidth={3} aria-hidden />
               </motion.span>
@@ -226,7 +235,7 @@ export function LoaderRow({ index, title, status, children }) {
               <motion.span
                 key="num"
                 exit={{ opacity: 0 }}
-                className={cn('absolute inset-0 grid place-items-center rounded-full border bg-white text-xs font-semibold', status === 'active' ? 'border-zinc-300 text-neutral-700' : 'border-zinc-200 text-neutral-300')}
+                className={cn('absolute inset-0 grid place-items-center rounded-lg border text-xs font-medium', status === 'active' ? 'border-neutral-900/20 bg-white text-neutral-800' : 'border-neutral-900/10 bg-white/40 text-neutral-300')}
               >
                 {index + 1}
               </motion.span>
@@ -237,7 +246,7 @@ export function LoaderRow({ index, title, status, children }) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em]">
             {status === 'active' ? <ShimmerText>In progress</ShimmerText> : <span className={status === 'done' ? 'text-neutral-500' : 'text-neutral-300'}>{status === 'done' ? 'Completed' : 'Up next'}</span>}
           </p>
-          <p className={cn('truncate text-[15px] font-semibold', status === 'todo' ? 'text-neutral-400' : 'text-neutral-950')}>{title}</p>
+          <p className={cn('text-[15px] font-medium', status === 'todo' ? 'text-neutral-400' : 'text-neutral-950')}>{title}</p>
         </div>
       </motion.div>
       <AnimatePresence initial={false}>
@@ -252,7 +261,7 @@ export function LoaderRow({ index, title, status, children }) {
 }
 
 // ---------- Confetti ----------
-const CONFETTI_COLORS = ['#3B82F6', '#22C55E', '#F59E0B', '#EC4899', '#8B5CF6', '#06B6D4', '#EF4444']
+const CONFETTI_COLORS = ['#2563EB', '#0a0a0a', '#60A5FA', '#a3a3a3', '#1D4ED8', '#d4d4d4']
 export function Confetti({ count = 46, className }) {
   const pieces = useMemo(
     () =>
@@ -307,13 +316,13 @@ export function Confetti({ count = 46, className }) {
 // ---------- Splash ----------
 export function Splash() {
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-gradient-to-b from-[#F7F9FC] to-[#EAF1FB]" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }}>
+    <motion.div className="creatory-bg fixed inset-0 z-50 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }}>
       <div className="flex items-center gap-2.5" role="status" aria-label="Loading">
-        <motion.span className="grid size-10 place-items-center rounded-xl bg-neutral-950 text-white" initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-          <Sparkles className="size-5" aria-hidden />
+        <motion.span className="grid place-items-center text-neutral-900" initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+          <Sparkles className="size-7" strokeWidth={1.7} aria-hidden />
         </motion.span>
         <motion.span
-          className="bg-clip-text text-[26px] font-bold tracking-tight text-transparent"
+          className="bg-clip-text text-[26px] font-medium tracking-tight text-transparent"
           style={{
             backgroundImage: 'linear-gradient(90deg, #0a0a0a 0%, #0a0a0a 35%, #c7c7cc 50%, #0a0a0a 65%, #0a0a0a 100%)',
             backgroundSize: '220% 100%',
@@ -331,17 +340,17 @@ export function Splash() {
 // ---------- Ambient blurred blobs (launch + live screens) ----------
 export function AmbientBackground() {
   const blobs = [
-    { c: 'bg-blue-300/40', cls: '-left-24 top-24 size-[420px]', d: 14 },
-    { c: 'bg-violet-300/30', cls: 'right-[-80px] top-1/3 size-[380px]', d: 18 },
+    { c: 'bg-blue-200/40', cls: '-left-24 top-24 size-[420px]', d: 14 },
+    { c: 'bg-neutral-300/30', cls: 'right-[-80px] top-1/3 size-[380px]', d: 18 },
     {
-      c: 'bg-pink-200/40',
+      c: 'bg-blue-100/50',
       cls: 'bottom-[-120px] left-1/3 size-[460px]',
       d: 16,
     },
-    { c: 'bg-zinc-400/20', cls: 'left-[12%] top-[45%] size-[180px]', d: 12 },
+    { c: 'bg-white/50', cls: 'left-[12%] top-[45%] size-[180px]', d: 12 },
   ]
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden bg-gradient-to-b from-[#EEF2F8] to-[#F5F5F7]" aria-hidden>
+    <div className="creatory-bg pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
       {blobs.map((b, i) => (
         <motion.div key={i} className={cn('absolute rounded-full blur-3xl', b.c, b.cls)} animate={{ x: [0, 30, -20, 0], y: [0, -25, 15, 0] }} transition={{ duration: b.d, repeat: Infinity, ease: 'easeInOut' }} />
       ))}

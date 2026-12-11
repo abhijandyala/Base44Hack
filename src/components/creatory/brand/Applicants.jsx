@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Button, EmptyState, ErrorState, SegmentedControl, UnderlineTabs } from '@/components/creatory/ui'
+import { Button, Chip, EmptyState, ErrorState, SegmentedControl } from '@/components/creatory/ui'
 import { ApplicantCard } from './talent/ApplicantCard'
 import { GRID, SearchField, SelectPill, TalentCardSkeleton } from './talent/parts'
 
@@ -117,8 +117,16 @@ export default function Applicants() {
 
   return (
     <AppPage title="Applicants" subtitle={current ? current.title : 'All campaigns'}>
-      {/* Toolbar */}
+      {/* Status + search */}
       <div className="flex flex-wrap items-center gap-3">
+        <div className="max-w-full overflow-x-auto">
+          <SegmentedControl options={STATUS_TABS.map((t) => ({ ...t, count: all ? statusCounts[t.value] : undefined }))} value={status} onChange={setStatus} />
+        </div>
+        <SearchField className="min-w-[200px] flex-1 sm:max-w-sm sm:ml-auto" value={text} onChange={setText} placeholder="Search applicants" />
+      </div>
+
+      {/* Campaign + fit filters */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <SelectPill
           label="Campaign"
           icon={Megaphone}
@@ -127,13 +135,13 @@ export default function Applicants() {
           onChange={(v) => navigate({ to: '/brand/applicants', search: { campaign: v || undefined } })}
           options={[{ value: '', label: 'All campaigns' }, ...campaigns.map((c) => ({ value: c.id, label: c.title }))]}
         />
-        <div className="max-w-full overflow-x-auto">
-          <SegmentedControl options={FITS.map((f) => ({ ...f, count: all ? fitCounts[f.value] : undefined }))} value={fit} onChange={setFit} />
-        </div>
-        <SearchField className="min-w-[200px] flex-1" value={text} onChange={setText} placeholder="Search applicants" />
+        {FITS.map((f) => (
+          <Chip key={f.value} selected={fit === f.value} onClick={() => setFit(f.value)} className="h-10">
+            {f.label}
+            {all && <span className={fit === f.value ? 'text-white/60' : 'text-neutral-400'}>{fitCounts[f.value]}</span>}
+          </Chip>
+        ))}
       </div>
-
-      <UnderlineTabs className="mt-5" tabs={STATUS_TABS.map((t) => ({ ...t, count: all ? statusCounts[t.value] : undefined }))} value={status} onChange={setStatus} />
 
       <div className="mt-5">
         {appsQ.isPending ? (
@@ -169,7 +177,7 @@ export default function Applicants() {
               description={empty.description}
               action={
                 status === 'applied' || status === 'invited' ? (
-                  <Button variant="black" leftIcon={Compass} onClick={() => navigate({ to: '/brand/discover' })}>
+                  <Button variant="dark" leftIcon={Compass} onClick={() => navigate({ to: '/brand/discover' })}>
                     Find creators
                   </Button>
                 ) : null
@@ -195,7 +203,7 @@ export default function Applicants() {
                 ))}
               </AnimatePresence>
             </motion.div>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
               <span>
                 Showing all {shown.length} matching {shown.length === 1 ? 'applicant' : 'applicants'}
               </span>

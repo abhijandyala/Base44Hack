@@ -3,12 +3,13 @@
 // Re-running it (reload) is safe: ids already created are reused from the progress record.
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CircleCheck } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { formatCompact } from '@/lib/creatory/format'
 import { Avatar, ErrorState } from '../ui'
-import { AiTile, Confetti, LoaderRow, ShimmerText } from './common'
+import { AiTile, Confetti, LoaderRow, panelClass, ShimmerText } from './common'
 import { deliverablesFor, EXPERIENCES, GOALS, pickShortlist, targetLabel } from './store'
 
 const STAGES = [
@@ -63,8 +64,8 @@ function Typewriter({ text, onDone }) {
   return (
     <p className="text-[13px] leading-relaxed text-neutral-800">
       {solid}
-      <span className="text-blue-400">{fresh}</span>
-      <motion.span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[2px] bg-blue-500" animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.9, repeat: Infinity }} aria-hidden />
+      <span className="text-blue-600">{fresh}</span>
+      <motion.span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[2px] bg-neutral-950" animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.9, repeat: Infinity }} aria-hidden />
     </p>
   )
 }
@@ -104,9 +105,9 @@ function Bubbles({ creators }) {
           }}
         >
           {b.blank || !b.creator ? (
-            <span className="block rounded-full bg-zinc-200" style={{ width: b.size, height: b.size }} />
+            <span className="block rounded-full bg-white/80" style={{ width: b.size, height: b.size }} />
           ) : (
-            <Avatar name={b.creator.name} color={b.creator.avatar_color} size={b.size} className="rounded-full ring-2 ring-white" />
+            <Avatar name={b.creator.name} color={b.creator.avatar_color} src={b.creator.cover_url ?? undefined} size={b.size} className="rounded-full ring-2 ring-white" />
           )}
         </motion.div>
       ))}
@@ -117,7 +118,7 @@ function Bubbles({ creators }) {
 function KV({ k, children }) {
   return (
     <div className="flex items-baseline gap-3 py-0.5">
-      <dt className="w-24 shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400">{k}</dt>
+      <dt className="w-24 shrink-0 text-[12px] text-neutral-500">{k}</dt>
       <dd className="text-[13px] font-medium text-neutral-900">{children}</dd>
     </div>
   )
@@ -162,7 +163,7 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
         content_type: goal.content_type,
         platforms: ['tiktok', 'instagram'],
         deliverables: deliverablesFor(plan),
-        rate: { amount: 150, unit: 'video', bonus_per_1k_views: 1 },
+        rate: { amount: 15, unit: 'video', bonus_per_1k_views: 0 },
         categories: profile.niches,
         description: profile.description.trim(),
         spots: 8,
@@ -227,10 +228,10 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
     if (success && i === 4) {
       return (
         <div className="relative">
-          <p className="flex items-center gap-2 text-[14px] font-semibold text-neutral-950">
-            <CircleCheck className="size-5 fill-green-500 text-white" aria-hidden /> Locked to your goal, ready to launch
+          <p className="flex items-center gap-2 text-[14px] font-medium text-neutral-950">
+            <Check className="size-5 text-neutral-900" strokeWidth={2} aria-hidden /> Locked to your goal, ready to launch
           </p>
-          <div className="my-3 h-px bg-zinc-100" />
+          <div className="my-3 h-px bg-neutral-900/5" />
           <p className="text-[13px] text-neutral-600">
             <b className="text-neutral-950">{goal.title}</b> · <b className="text-neutral-950">{formatCompact(plan.projected)}</b> {plan.unit} / mo · <b className="text-neutral-950">8</b> creators shortlisted
           </p>
@@ -243,7 +244,7 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
         return (
           <dl>
             <KV k="Niche">
-              <span className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-blue-500" aria-hidden />
+              <span className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-neutral-950" aria-hidden />
               {profile.niches.join(', ')}
             </KV>
             <KV k="Goal">{goal.title}</KV>
@@ -255,13 +256,13 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
         return (
           <div>
             <p className="flex items-baseline gap-1.5">
-              <span className="text-[26px] font-bold tracking-tight text-neutral-950">{formatCompact(plan.projected)}</span>
+              <span className="text-[28px] font-medium tracking-tight text-neutral-950">{formatCompact(plan.projected)}</span>
               <span className="text-sm text-neutral-500">{plan.unit} / mo</span>
             </p>
-            <div className="relative mt-3 h-2 rounded-full bg-blue-100">
-              <motion.div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-blue-300" initial={{ width: 0 }} animate={{ width: '62%' }} transition={{ duration: 1, ease: 'easeOut' }} />
+            <div className="relative mt-3 h-2 rounded-full bg-neutral-900/10">
+              <motion.div className="h-full rounded-full bg-gradient-to-r from-neutral-950 to-blue-600" initial={{ width: 0 }} animate={{ width: '62%' }} transition={{ duration: 1, ease: 'easeOut' }} />
               <motion.span
-                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-blue-500 bg-white shadow"
+                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-white shadow"
                 initial={{ left: '0%' }}
                 animate={{ left: '62%' }}
                 transition={{ duration: 1, ease: 'easeOut' }}
@@ -282,7 +283,7 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
       case 4:
         return (
           <p className="flex items-center gap-2 text-[13px] font-medium">
-            <span className="size-1.5 rounded-full bg-blue-500" aria-hidden />
+            <span className="size-1.5 rounded-full bg-neutral-950" aria-hidden />
             <ShimmerText>Assembling your campaign…</ShimmerText>
           </p>
         )
@@ -304,22 +305,22 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
-            className="text-[24px] font-semibold tracking-tight text-neutral-950"
+            className="text-[30px] font-medium tracking-tight text-neutral-950"
             aria-live="polite"
           >
             {success ? 'Your shortlist is ready.' : STAGES[stage].headline}
           </motion.h1>
         </AnimatePresence>
-        <p className="mt-1 text-sm text-neutral-500">{success ? 'Now pick your favorites.' : 'We are matching creators to your brief and the goal you set.'}</p>
+        <p className="mt-1 text-sm text-neutral-500">{success ? 'Now pick your favorites.' : 'We are matching creators to your brief, at about $15 a video.'}</p>
         <div
-          className="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-zinc-300/70"
+          className="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-neutral-900/10"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(PROGRESS[stage] * 100)}
           aria-label="Build progress"
         >
-          <motion.div className="h-full rounded-full bg-blue-500" animate={{ width: `${PROGRESS[stage] * 100}%` }} transition={{ duration: 0.6, ease: 'easeOut' }} />
+          <motion.div className="h-full rounded-full bg-neutral-950" animate={{ width: `${PROGRESS[stage] * 100}%` }} transition={{ duration: 0.6, ease: 'easeOut' }} />
         </div>
       </div>
       {error && (
@@ -334,7 +335,7 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
         </div>
       )}
       <div className="relative">
-        <ol className="mt-7 space-y-2.5 rounded-[20px] bg-zinc-200/70 p-2">
+        <ol className={cn(panelClass, 'mt-7 divide-y divide-neutral-900/5 px-5 py-4 sm:px-6')}>
           {STAGES.map((s, i) => (
             <LoaderRow key={s.title} index={i} title={s.title} status={stage > i ? 'done' : stage === i ? 'active' : 'todo'}>
               {bodyFor(i)}

@@ -54,30 +54,30 @@ export default function BrandCampaigns() {
   const grid = view === 'grid'
 
   return (
-    <AppPage title="Campaigns" subtitle="Manage and track your creator campaigns">
+    <AppPage title="Campaigns" subtitle="Every brief you’ve posted, who applied, and the videos coming in.">
       <div className="mx-auto max-w-[1240px]">
-        <div className="flex flex-wrap items-center gap-3 border-b border-zinc-100 pb-5">
+        <div className="flex flex-wrap items-center gap-3">
           <Link to="/brand/campaigns/new">
-            <Button variant="black" leftIcon={PlusCircle}>
+            <Button variant="primary" leftIcon={PlusCircle}>
               New Campaign
             </Button>
           </Link>
           <SegmentedControl options={TABS.map((t) => ({ ...t, count: campaigns.isLoading ? null : counts[t.value] || null }))} value={tab} onChange={setTab} />
           <div className="relative ml-auto w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" aria-hidden />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search campaigns" aria-label="Search campaigns" className="h-10 w-full rounded-[10px] border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm placeholder:text-neutral-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search campaigns" aria-label="Search campaigns" className="h-10 w-full rounded-full border border-white/80 bg-white/70 pl-9 pr-4 text-sm shadow-sm backdrop-blur placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-neutral-900/5" />
           </div>
         </div>
 
-        <div className="mb-4 mt-6 flex items-center justify-between">
-          <h2 className="text-[22px] font-semibold tracking-tight text-neutral-950">{TABS.find((t) => t.value === tab).label}</h2>
-          <div className="flex rounded-[10px] bg-zinc-100 p-1" role="group" aria-label="Layout">
+        <div className="mb-3 mt-6 flex items-center justify-between">
+          <h2 className="text-xl font-medium tracking-tight text-neutral-950">{TABS.find((t) => t.value === tab).label}</h2>
+          <div className="flex rounded-2xl border border-white/80 bg-white/50 p-1 backdrop-blur" role="group" aria-label="Layout">
             {[
               { v: 'list', icon: List, label: 'List view' },
               { v: 'grid', icon: LayoutGrid, label: 'Grid view' },
             ].map((o) => (
-              <button key={o.v} type="button" aria-label={o.label} aria-pressed={view === o.v} onClick={() => setView(o.v)} className={cn('grid size-8 place-items-center rounded-lg transition', view === o.v ? 'bg-white text-neutral-950 shadow-sm' : 'text-neutral-500 hover:text-neutral-800')}>
-                <o.icon className="size-4" aria-hidden />
+              <button key={o.v} type="button" aria-label={o.label} aria-pressed={view === o.v} onClick={() => setView(o.v)} className={cn('grid size-9 place-items-center rounded-xl transition', view === o.v ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-800')}>
+                <o.icon className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
             ))}
           </div>
@@ -86,7 +86,7 @@ export default function BrandCampaigns() {
         {campaigns.isError ? (
           <ErrorState error={campaigns.error} onRetry={() => campaigns.refetch()} />
         ) : campaigns.isLoading ? (
-          <div className={cn('grid gap-4', grid && 'lg:grid-cols-2')}>
+          <div className={cn('grid gap-3', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
             {[0, 1, 2].map((i) => (
               <CampaignRowSkeleton key={i} grid={grid} />
             ))}
@@ -103,7 +103,7 @@ export default function BrandCampaigns() {
                     action={
                       tab !== 'archived' && (
                         <Link to="/brand/campaigns/new">
-                          <Button variant="black" leftIcon={PlusCircle}>
+                          <Button variant="primary" leftIcon={PlusCircle}>
                             New Campaign
                           </Button>
                         </Link>
@@ -112,7 +112,7 @@ export default function BrandCampaigns() {
                   />
                 )
               ) : (
-                <div className={cn('grid gap-4', grid && 'lg:grid-cols-2')}>
+                <div className={cn('grid gap-3', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
                   {showLocalDraft && <LocalDraftCard draft={localDraft} brand_id={brand_id} onDiscard={() => setLocalDraft(null)} />}
                   {list.map((c, i) => (
                     <motion.div key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
@@ -132,12 +132,10 @@ export default function BrandCampaigns() {
 // Unsaved wizard progress kept on this device.
 function LocalDraftCard({ draft, brand_id, onDiscard }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-[20px] border border-dashed border-zinc-300 bg-zinc-50 p-4">
-      <span className="grid size-11 place-items-center rounded-xl bg-white text-neutral-600 shadow-sm">
-        <FilePen className="size-5" aria-hidden />
-      </span>
+    <div className="flex flex-wrap items-center gap-4 rounded-[28px] border border-dashed border-neutral-300 bg-white/50 p-4 backdrop-blur">
+      <FilePen className="size-6 shrink-0 text-neutral-900" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-neutral-950">{draft.title.trim() || 'Untitled campaign'}</p>
+        <p className="truncate text-[15px] font-medium text-neutral-950">{draft.title.trim() || 'Untitled campaign'}</p>
         <p className="text-xs text-neutral-500">
           In progress on this device · stopped at {STEPS[draft.step]?.label ?? 'Basics'}
           {draft.saved_at ? ` · ${timeAgo(draft.saved_at)}` : ''}
@@ -154,7 +152,7 @@ function LocalDraftCard({ draft, brand_id, onDiscard }) {
         Discard
       </Button>
       <Link to="/brand/campaigns/new">
-        <Button variant="black" size="sm">
+        <Button variant="primary" size="sm">
           Continue editing
         </Button>
       </Link>

@@ -156,6 +156,11 @@ const handlers = {
       ...fields,
     }
     campaign.cover_seed = campaign.cover_seed || campaign.id
+    // Demo: a new campaign borrows a stock photo from one in the same category until the brand uploads its own.
+    if (!campaign.cover_url) {
+      const match = db.campaigns.find((c) => c.cover_url && c.categories.some((x) => campaign.categories.includes(x))) ?? db.campaigns.find((c) => c.cover_url)
+      campaign.cover_url = match?.cover_url ?? null
+    }
     db.campaigns.push(campaign)
     saveDb()
     return { campaign: withBrand(db, campaign) }

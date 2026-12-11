@@ -8,15 +8,11 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  Clapperboard,
   ExternalLink,
   Film,
-  MapPin,
   MessageSquare,
   Rocket,
   SearchX,
-  Sparkles,
-  UserCheck,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -25,12 +21,12 @@ import { api } from '@/lib/creatory/api'
 import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatDate, platformLabel, rateLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, CoverImage, EmptyState, ErrorState, PlatformIcon, Pill, Skeleton, Switch, UnderlineTabs, VideoThumb } from '@/components/creatory/ui'
+import { Avatar, Button, CoverImage, EmptyState, ErrorState, PlatformIcon, Pill, SegmentedControl, Skeleton, Switch, VideoThumb } from '@/components/creatory/ui'
 import { useCampaignActions } from './core/CampaignRow'
 import { campaignStatus, countryName, MiniEmpty, RowsSkeleton } from './core/widgets'
 
-const FIT_TONE = { great: 'green', good: 'blue', fair: 'orange' }
-const SUB_STATUS = { in_review: { label: 'In review', tone: 'blue' }, approved: { label: 'Approved', tone: 'green' }, changes_requested: { label: 'Changes requested', tone: 'orange' } }
+const FIT_TONE = { great: 'dark', good: 'neutral', fair: 'neutral' }
+const SUB_STATUS = { in_review: { label: 'In review', tone: 'neutral' }, approved: { label: 'Approved', tone: 'dark' }, changes_requested: { label: 'Changes requested', tone: 'neutral' } }
 
 export default function BrandCampaignDetail() {
   const { campaignId } = useParams({ strict: false })
@@ -51,7 +47,7 @@ export default function BrandCampaignDetail() {
             description="It may have been removed, or it belongs to another brand."
             action={
               <Link to="/brand/campaigns">
-                <Button variant="black" leftIcon={ArrowLeft}>
+                <Button variant="outline" leftIcon={ArrowLeft}>
                   Back to campaigns
                 </Button>
               </Link>
@@ -70,91 +66,85 @@ function Detail({ campaign }) {
   const update = (patch, message) => actions.mutate({ campaign_id: campaign.id, patch, message })
   const archived = campaign.status === 'archived'
   const draft = campaign.status === 'draft'
+  const tags = [CONTENT_TYPE_LABELS[campaign.content_type] ?? 'Campaign', ...campaign.platforms.map(platformLabel), ...(campaign.categories ?? [])]
+  const stats = [
+    { label: 'Applicants', value: campaign.applicants_count },
+    { label: 'Creators', value: `${campaign.creators_count}/${campaign.spots}` },
+    { label: 'Videos each', value: (campaign.deliverables ?? []).reduce((s, d) => s + d.count, 0) },
+  ]
 
   return (
     <AppPage
       title={campaign.title}
       subtitle={`${CONTENT_TYPE_LABELS[campaign.content_type] ?? 'Campaign'} · created ${timeAgo(campaign.created_at)}`}
       actions={
-        <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }} className="hidden sm:block">
-          <Button variant="outline" leftIcon={ExternalLink}>
-            View public listing
-          </Button>
-        </Link>
+        <>
+          {campaign.status === 'active' && (
+            <span className="flex h-10 items-center rounded-full border border-white/80 bg-white/70 px-4 shadow-sm backdrop-blur">
+              <Switch checked={campaign.is_on_marketplace} onChange={(v) => update({ is_on_marketplace: v }, v ? 'Listed on the marketplace' : 'Hidden from the marketplace')} label="On marketplace" />
+            </span>
+          )}
+          {draft ? (
+            <Button variant="primary" leftIcon={Rocket} loading={actions.isPending} onClick={() => update({ status: 'active', is_on_marketplace: true }, 'Campaign published to the marketplace')}>
+              Publish
+            </Button>
+          ) : (
+            <Button variant="outline" leftIcon={archived ? ArchiveRestore : Archive} disabled={actions.isPending} onClick={() => update({ status: archived ? 'active' : 'archived' }, archived ? 'Campaign restored' : 'Campaign archived')}>
+              {archived ? 'Unarchive' : 'Archive'}
+            </Button>
+          )}
+          <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }}>
+            <Button variant="outline" leftIcon={ExternalLink}>
+              Public listing
+            </Button>
+          </Link>
+        </>
       }
     >
-      <div className="mx-auto max-w-[1240px] space-y-6">
-        <Link to="/brand/campaigns" className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 transition hover:text-neutral-900">
-          <ArrowLeft className="size-4" aria-hidden /> All campaigns
-        </Link>
-
-        {/* Header card */}
-        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[20px] border border-zinc-200 bg-white">
-          <CoverImage seed={campaign.cover_seed} className="h-28 sm:h-32">
-            <div className="absolute bottom-3 left-4 flex gap-1">
-              {campaign.platforms.map((p) => (
-                <PlatformIcon key={p} platform={p} size={26} />
-              ))}
-            </div>
+      <div className="mx-auto max-w-[1240px] space-y-3">
+        {/* Photo header */}
+        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-neutral-900 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.45)]">
+          <CoverImage seed={campaign.cover_seed ?? campaign.id} image={campaign.cover_url} className="absolute inset-0 -z-10">
+            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/70" />
           </CoverImage>
-          <div className="flex flex-wrap items-center gap-4 p-5">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{campaign.title}</h2>
-                <Pill tone={status.tone}>{status.label}</Pill>
-              </div>
-              <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
-                <span className="font-semibold text-neutral-900">
-                  {rateLabel(campaign.rate)}
-                  {bonusLabel(campaign.rate) && <span className="font-normal text-neutral-500"> · {bonusLabel(campaign.rate)}</span>}
-                </span>
-                <span className="flex items-center gap-1.5">
+          <div className="flex min-h-[300px] flex-col gap-6 p-6 sm:min-h-[340px]">
+            <div className="flex items-start justify-between gap-3">
+              <Link to="/brand/campaigns" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/40 bg-white/20 px-3.5 text-sm font-medium backdrop-blur transition hover:bg-white/35">
+                <ArrowLeft className="size-4" aria-hidden /> All campaigns
+              </Link>
+              <span className="inline-flex items-center rounded-full border border-white/50 px-3 py-1 text-xs font-medium backdrop-blur">{status.label}</span>
+            </div>
+            <div className="mt-auto flex flex-wrap items-end justify-between gap-6">
+              <div className="min-w-0">
+                <p className="text-sm text-white/80">Rate shown to creators</p>
+                <p className="mt-1 text-[40px] font-medium leading-none tracking-tight">{rateLabel(campaign.rate)}</p>
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-white/80">
                   <CalendarDays className="size-4" aria-hidden />
                   {formatDate(campaign.starts_at)} → {campaign.ends_at ? formatDate(campaign.ends_at) : 'Ongoing'}
-                </span>
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {campaign.status === 'active' && (
-                <div className="flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-1.5">
-                  <Switch checked={campaign.is_on_marketplace} onChange={(v) => update({ is_on_marketplace: v }, v ? 'Listed on the marketplace' : 'Hidden from the marketplace')} label="On marketplace" />
-                </div>
-              )}
-              {draft ? (
-                <Button variant="black" leftIcon={Rocket} loading={actions.isPending} onClick={() => update({ status: 'active', is_on_marketplace: true }, 'Campaign published to the marketplace')}>
-                  Publish
-                </Button>
-              ) : (
-                <Button variant="outline" leftIcon={archived ? ArchiveRestore : Archive} disabled={actions.isPending} onClick={() => update({ status: archived ? 'active' : 'archived' }, archived ? 'Campaign restored' : 'Campaign archived')}>
-                  {archived ? 'Unarchive' : 'Archive'}
-                </Button>
-              )}
-              <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }} className="sm:hidden">
-                <Button variant="outline" leftIcon={ExternalLink}>
-                  Public listing
-                </Button>
-              </Link>
+                  {bonusLabel(campaign.rate) && <span>· {bonusLabel(campaign.rate)}</span>}
+                </p>
+                <ul className="mt-4 flex flex-wrap gap-1.5">
+                  {tags.map((t) => (
+                    <li key={t} className="rounded-full border border-white/50 px-3 py-1 text-xs font-medium backdrop-blur">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <dl className="flex gap-6 sm:gap-8">
+                {stats.map((s) => (
+                  <div key={s.label} className="flex flex-col-reverse text-right">
+                    <dt className="text-xs text-white/75">{s.label}</dt>
+                    <dd className="text-[32px] font-medium leading-none tabular-nums tracking-tight">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
-          <dl className="grid grid-cols-3 border-t border-zinc-100">
-            {[
-              { label: 'Applicants', value: campaign.applicants_count, icon: UserPlus },
-              { label: 'Creators', value: `${campaign.creators_count} / ${campaign.spots}`, icon: Users },
-              { label: 'Videos per creator', value: (campaign.deliverables ?? []).reduce((s, d) => s + d.count, 0), icon: Film },
-            ].map((s) => (
-              <div key={s.label} className="flex items-center gap-3 border-r border-zinc-100 px-5 py-3 last:border-r-0">
-                <s.icon className="hidden size-4 text-neutral-400 sm:block" aria-hidden />
-                <div>
-                  <dt className="text-xs text-neutral-500">{s.label}</dt>
-                  <dd className="text-lg font-bold tabular-nums text-neutral-950">{s.value}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
         </motion.section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-6">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-3">
             <Overview campaign={campaign} />
             <PeopleTabs campaign={campaign} />
           </div>
@@ -168,28 +158,28 @@ function Detail({ campaign }) {
 function Overview({ campaign }) {
   const shots = campaign.shot_list ?? []
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-      <h3 className="text-[15px] font-semibold text-neutral-950">Brief</h3>
+    <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+      <h3 className="text-lg font-medium tracking-tight text-neutral-950">Brief</h3>
       <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-neutral-700">{campaign.description || 'No brief yet.'}</p>
       {shots.length > 0 && (
         <>
-          <h3 className="mt-5 text-[15px] font-semibold text-neutral-950">What to film</h3>
+          <h3 className="mt-6 text-lg font-medium tracking-tight text-neutral-950">What to film</h3>
           <ol className="mt-2 space-y-1.5">
             {shots.map((s, i) => (
               <li key={i} className="flex gap-2.5 text-sm text-neutral-700">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-zinc-100 text-[11px] font-bold text-neutral-600">{i + 1}</span>
+                <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-neutral-950">{i + 1}.</span>
                 {s}
               </li>
             ))}
           </ol>
         </>
       )}
-      <h3 className="mt-5 text-[15px] font-semibold text-neutral-950">Deliverables</h3>
+      <h3 className="mt-6 text-lg font-medium tracking-tight text-neutral-950">Deliverables</h3>
       <ul className="mt-2 flex flex-wrap gap-2">
         {(campaign.deliverables ?? []).map((d) => (
-          <li key={d.platform} className="flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
-            <PlatformIcon platform={d.platform} size={20} />
-            <span className="font-semibold">{d.count}</span>
+          <li key={d.platform} className="flex items-center gap-2 rounded-full border border-neutral-300/70 bg-white/60 py-1 pl-1 pr-3.5 text-sm">
+            <PlatformIcon platform={d.platform} size={26} />
+            <span className="font-medium">{d.count}</span>
             <span className="text-neutral-500">
               {platformLabel(d.platform)} video{d.count === 1 ? '' : 's'}
             </span>
@@ -204,30 +194,29 @@ function Overview({ campaign }) {
 function Details({ campaign }) {
   const req = campaign.requirements ?? {}
   const rows = [
-    { icon: Sparkles, label: 'Rate shown on listing', value: [rateLabel(campaign.rate), bonusLabel(campaign.rate)].filter(Boolean).join(' · ') },
-    { icon: CalendarDays, label: 'Dates', value: `${formatDate(campaign.starts_at)} → ${campaign.ends_at ? formatDate(campaign.ends_at) : 'Ongoing'}` },
-    { icon: Users, label: 'Minimum followers', value: req.min_followers ? `${formatCompact(req.min_followers)}+` : 'Any' },
-    { icon: MapPin, label: 'Locations', value: (req.locations ?? []).map(countryName).join(', ') || 'Anywhere' },
-    { icon: UserCheck, label: 'Minimum age', value: req.age_min ? `${req.age_min}+` : 'Any' },
-    { icon: Clapperboard, label: 'Creator spots', value: campaign.spots },
+    { label: 'Rate shown on listing', value: [rateLabel(campaign.rate), bonusLabel(campaign.rate)].filter(Boolean).join(' · ') },
+    { label: 'Dates', value: `${formatDate(campaign.starts_at)} → ${campaign.ends_at ? formatDate(campaign.ends_at) : 'Ongoing'}` },
+    { label: 'Minimum followers', value: req.min_followers ? `${formatCompact(req.min_followers)}+` : 'Any' },
+    { label: 'Locations', value: (req.locations ?? []).map(countryName).join(', ') || 'Anywhere' },
+    { label: 'Minimum age', value: req.age_min ? `${req.age_min}+` : 'Any' },
+    { label: 'Creator spots', value: campaign.spots },
   ]
   return (
-    <aside className="space-y-4 lg:sticky lg:top-0 lg:self-start">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <h3 className="text-[15px] font-semibold text-neutral-950">Details</h3>
-        <dl className="mt-3 divide-y divide-zinc-100">
+    <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+      <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+        <h3 className="text-lg font-medium tracking-tight text-neutral-950">Details</h3>
+        <dl className="mt-2 divide-y divide-neutral-900/5">
           {rows.map((r) => (
-            <div key={r.label} className="flex items-start gap-3 py-2.5">
-              <r.icon className="mt-0.5 size-4 shrink-0 text-neutral-400" aria-hidden />
+            <div key={r.label} className="flex items-start gap-3 py-3">
               <dt className="flex-1 text-sm text-neutral-500">{r.label}</dt>
-              <dd className="max-w-[55%] text-right text-sm font-semibold text-neutral-900">{r.value}</dd>
+              <dd className="max-w-[60%] text-right text-sm font-medium text-neutral-900">{r.value}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-neutral-500">The rate is listing info for creators. Creatory doesn’t process payments.</p>
+        <p className="mt-2 text-xs text-neutral-500">The rate is listing info for creators. Creatory doesn’t process payments.</p>
       </section>
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <h3 className="text-[15px] font-semibold text-neutral-950">Categories & platforms</h3>
+      <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+        <h3 className="text-lg font-medium tracking-tight text-neutral-950">Categories & platforms</h3>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {campaign.categories.map((c) => (
             <Pill key={c}>{c}</Pill>
@@ -235,8 +224,8 @@ function Details({ campaign }) {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {campaign.platforms.map((p) => (
-            <span key={p} className="flex items-center gap-1.5 text-sm text-neutral-700">
-              <PlatformIcon platform={p} size={18} /> {platformLabel(p)}
+            <span key={p} className="flex items-center gap-2 text-sm text-neutral-700">
+              <PlatformIcon platform={p} size={28} /> {platformLabel(p)}
             </span>
           ))}
         </div>
@@ -262,8 +251,10 @@ function PeopleTabs({ campaign }) {
   const error = tab === 'submissions' ? subs.error : apps.error
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white">
-      <UnderlineTabs tabs={tabs} value={tab} onChange={setTab} className="px-5 pt-3" />
+    <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl">
+      <div className="overflow-x-auto px-5 pt-5">
+        <SegmentedControl options={tabs} value={tab} onChange={setTab} />
+      </div>
       <div className="p-3">
         {loading ? (
           <RowsSkeleton rows={3} />
@@ -285,8 +276,8 @@ function PeopleTabs({ campaign }) {
 
 function FooterLink({ to, search, children }) {
   return (
-    <div className="flex justify-end border-t border-zinc-100 px-2 pt-3">
-      <Link to={to} search={search} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50">
+    <div className="flex justify-end px-2 pt-2">
+      <Link to={to} search={search} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition hover:bg-neutral-800">
         {children} <ArrowRight className="size-4" aria-hidden />
       </Link>
     </div>
@@ -312,15 +303,15 @@ function ApplicantsList({ campaign, items }) {
   }
   return (
     <>
-      <ul className="divide-y divide-zinc-100">
+      <ul className="divide-y divide-neutral-900/5">
         {items.map((a) => (
           <li key={a.id} className="flex items-start gap-3 px-2 py-3">
-            <Avatar name={a.creator?.name} color={a.creator?.avatar_color} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
+            <Avatar name={a.creator?.name} color={a.creator?.avatar_color} src={a.creator?.cover_url} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-neutral-950">{a.creator?.name}</span>
+                <span className="text-sm font-medium text-neutral-950">{a.creator?.name}</span>
                 <span className="text-xs text-neutral-500">@{a.creator?.handle}</span>
-                {a.status === 'invited' ? <Pill tone="purple">Invited</Pill> : <Pill tone={FIT_TONE[a.fit] ?? 'neutral'} className="capitalize">{a.fit} fit</Pill>}
+                {a.status === 'invited' ? <Pill tone="neutral">Invited</Pill> : <Pill tone={FIT_TONE[a.fit] ?? 'neutral'} className="capitalize">{a.fit} fit</Pill>}
               </div>
               {a.pitch && <p className="mt-1 line-clamp-2 text-sm text-neutral-600">“{a.pitch}”</p>}
             </div>
@@ -338,14 +329,14 @@ function ApplicantsList({ campaign, items }) {
 function CreatorsList({ items }) {
   if (!items.length) return <MiniEmpty icon={Users} title="No creators yet" description="Creators you accept appear here." />
   return (
-    <ul className="divide-y divide-zinc-100">
+    <ul className="divide-y divide-neutral-900/5">
       {items.map((a) => {
         const followers = a.creator?.platforms.reduce((s, p) => s + p.followers, 0) ?? 0
         return (
           <li key={a.id} className="flex items-center gap-3 px-2 py-3">
-            <Avatar name={a.creator?.name} color={a.creator?.avatar_color} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
+            <Avatar name={a.creator?.name} color={a.creator?.avatar_color} src={a.creator?.cover_url} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-neutral-950">{a.creator?.name}</p>
+              <p className="text-sm font-medium text-neutral-950">{a.creator?.name}</p>
               <p className="text-xs text-neutral-500">
                 {formatCompact(followers)} followers · {a.creator?.location}
               </p>
@@ -371,9 +362,9 @@ function SubmissionsGrid({ campaign, items }) {
           const st = SUB_STATUS[s.status] ?? { label: s.status, tone: 'neutral' }
           return (
             <li key={s.id} className="min-w-0">
-              <VideoThumb seed={s.id} src={s.video_url} title={s.caption} />
+              <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-2xl" />
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold text-neutral-800">{s.creator?.name}</span>
+                <span className="truncate text-xs font-medium text-neutral-800">{s.creator?.name}</span>
                 <Pill tone={st.tone} className="px-2 text-[10px]">
                   {st.label}
                 </Pill>
@@ -392,18 +383,11 @@ function SubmissionsGrid({ campaign, items }) {
 function DetailSkeleton() {
   return (
     <AppPage title="Campaign" subtitle="Loading…">
-      <div className="mx-auto max-w-[1240px] space-y-6" aria-busy="true">
-        <Skeleton className="h-4 w-28 rounded-md" />
-        <div className="overflow-hidden rounded-[20px] border border-zinc-200">
-          <Skeleton className="h-32 rounded-none" />
-          <div className="space-y-2 p-5">
-            <Skeleton className="h-6 w-1/2 rounded-md" />
-            <Skeleton className="h-4 w-1/3 rounded-md" />
-          </div>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Skeleton className="h-64 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
+      <div className="mx-auto max-w-[1240px] space-y-3" aria-busy="true">
+        <Skeleton className="h-[320px] rounded-[28px] bg-white/70" />
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <Skeleton className="h-64 rounded-[28px] bg-white/70" />
+          <Skeleton className="h-64 rounded-[28px] bg-white/70" />
         </div>
       </div>
     </AppPage>

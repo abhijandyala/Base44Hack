@@ -10,7 +10,7 @@ import { api } from '@/lib/creatory/api'
 import { platformLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, EmptyState, ErrorState, Pill, PlatformIcon, SegmentedControl, Skeleton, VideoThumb, inputClass } from '@/components/creatory/ui'
+import { Avatar, Button, Card, EmptyState, ErrorState, Pill, PlatformIcon, SegmentedControl, Skeleton, VerifiedBadge, VideoThumb, inputClass } from '@/components/creatory/ui'
 import { SelectPill, TierBadge } from './talent/parts'
 
 const TABS = [
@@ -122,7 +122,7 @@ export default function Submissions() {
   const nothingAtAll = all && all.length === 0
 
   return (
-    <AppPage title="Submissions" subtitle={currentCampaign ? currentCampaign.title : 'Review the videos creators sent in'}>
+    <AppPage title="Submissions" subtitle={currentCampaign ? currentCampaign.title : 'Watch the videos creators sent in, then approve them or ask for a quick fix.'}>
       <div className="flex flex-wrap items-center gap-3">
         <SelectPill
           label="Campaign"
@@ -139,10 +139,10 @@ export default function Submissions() {
         )}
         {!nothingAtAll && (
           <p className="ml-auto hidden items-center gap-1.5 text-xs text-neutral-400 lg:flex">
-            <kbd className="grid size-5 place-items-center rounded border border-zinc-200 bg-white">
+            <kbd className="grid size-6 place-items-center rounded-lg border border-white/80 bg-white/70">
               <ArrowUp className="size-3" aria-hidden />
             </kbd>
-            <kbd className="grid size-5 place-items-center rounded border border-zinc-200 bg-white">
+            <kbd className="grid size-6 place-items-center rounded-lg border border-white/80 bg-white/70">
               <ArrowDown className="size-3" aria-hidden />
             </kbd>
             to move through the queue
@@ -156,7 +156,7 @@ export default function Submissions() {
         ) : subsQ.isError ? (
           <ErrorState error={subsQ.error} onRetry={subsQ.refetch} />
         ) : nothingAtAll ? (
-          <div className="rounded-2xl border border-zinc-200">
+          <Card>
             <EmptyState
               className="py-20"
               icon={Film}
@@ -164,21 +164,21 @@ export default function Submissions() {
               description="Once creators you accept upload their videos, they show up here for you to approve or send back."
               action={
                 <Link to="/brand/applicants" search={campaignId ? { campaign: campaignId } : {}}>
-                  <Button variant="black" leftIcon={Users}>
+                  <Button variant="dark" leftIcon={Users}>
                     Review applicants
                   </Button>
                 </Link>
               }
             />
-          </div>
+          </Card>
         ) : (
-          <div className={cn('grid overflow-hidden rounded-2xl border border-zinc-200 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)}>
+          <div className={cn('grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)}>
             {/* Queue */}
-            <section aria-label="Video queue" className="min-h-0 border-b border-zinc-200 bg-zinc-50/60 lg:border-b-0 lg:border-r">
+            <Card as="section" aria-label="Video queue" className="min-h-0 overflow-hidden">
               {list.length === 0 ? (
                 <EmptyState className="py-10" icon={TAB_EMPTY[tab].icon} title={TAB_EMPTY[tab].title} description={TAB_EMPTY[tab].description} />
               ) : (
-                <ul className="grid auto-cols-[132px] grid-flow-col gap-2 overflow-x-auto p-3 lg:h-full lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-2 lg:content-start lg:overflow-y-auto lg:overflow-x-hidden">
+                <ul className="grid auto-cols-[132px] grid-flow-col gap-x-2 gap-y-4 overflow-x-auto p-4 lg:h-full lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-2 lg:content-start lg:overflow-y-auto lg:overflow-x-hidden">
                   {list.map((s, i) => (
                     <li key={s.id}>
                       <QueueTile ref={(el) => (el ? tileRefs.current.set(s.id, el) : tileRefs.current.delete(s.id))} submission={s} active={current?.id === s.id} onClick={() => select(s, i)} />
@@ -186,22 +186,22 @@ export default function Submissions() {
                   ))}
                 </ul>
               )}
-            </section>
+            </Card>
 
             {/* Player */}
-            <section aria-label="Video player" className="flex min-h-0 flex-col border-b border-zinc-200 lg:border-b-0 lg:border-r">
+            <Card as="section" aria-label="Video player" className="flex min-h-0 flex-col overflow-hidden">
               {current ? (
                 <>
-                  <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3">
+                  <div className="flex items-center gap-3 border-b border-neutral-900/5 px-5 py-4">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-neutral-950">{current.caption || 'Untitled video'}</p>
+                      <h2 className="truncate text-lg font-medium tracking-tight text-neutral-950">{current.caption || 'Untitled video'}</h2>
                       <p className="truncate text-xs text-neutral-500">
                         {current.creator?.name} · Revision #{current.revision} · {timeAgo(current.created_at)}
                       </p>
                     </div>
                     <Pill tone={STATUS_PILL[current.status].tone}>{STATUS_PILL[current.status].label}</Pill>
                   </div>
-                  <div className="flex min-h-0 flex-1 items-center justify-center bg-zinc-50 p-4">
+                  <div className="flex min-h-0 flex-1 items-center justify-center p-4">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={current.id}
@@ -214,24 +214,24 @@ export default function Submissions() {
                         <VideoThumb
                           seed={current.id}
                           src={current.video_url || undefined}
+                          image={current.creator?.cover_url ?? undefined}
                           controls
-                          title={current.video_url ? undefined : current.caption}
-                          className="h-full shadow-lg shadow-black/10"
+                          className="h-full rounded-[22px] shadow-[0_18px_40px_-16px_rgba(40,30,80,0.35)]"
                         />
                       </motion.div>
                     </AnimatePresence>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-zinc-100 px-4 py-2.5 text-xs text-neutral-500">
-                    <span>{current.video_url ? 'Uploaded video' : 'Preview placeholder (no file attached)'}</span>
+                  <div className="flex items-center justify-between gap-2 border-t border-neutral-900/5 px-5 py-3 text-xs text-neutral-500">
+                    <span>{current.video_url ? 'Uploaded video' : 'Still from the creator (no video file attached)'}</span>
                     <span className="flex items-center gap-1">
                       <button
                         type="button"
                         aria-label="Previous video"
                         disabled={currentIndex <= 0}
                         onClick={() => move(-1)}
-                        className="grid size-7 place-items-center rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-40"
+                        className="grid size-9 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
                       >
-                        <ChevronUp className="size-4" aria-hidden />
+                        <ChevronUp className="size-5" strokeWidth={1.7} aria-hidden />
                       </button>
                       <span className="w-14 text-center tabular-nums">
                         {currentIndex + 1} of {list.length}
@@ -241,9 +241,9 @@ export default function Submissions() {
                         aria-label="Next video"
                         disabled={currentIndex >= list.length - 1}
                         onClick={() => move(1)}
-                        className="grid size-7 place-items-center rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-40"
+                        className="grid size-9 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
                       >
-                        <ChevronDown className="size-4" aria-hidden />
+                        <ChevronDown className="size-5" strokeWidth={1.7} aria-hidden />
                       </button>
                     </span>
                   </div>
@@ -251,12 +251,12 @@ export default function Submissions() {
               ) : (
                 <EmptyState className="my-auto" icon={Film} title="Nothing selected" description="Pick a video from the queue to watch it here." />
               )}
-            </section>
+            </Card>
 
             {/* Details */}
-            <section aria-label="Submission details" className="flex min-h-0 flex-col">
+            <Card as="section" aria-label="Submission details" className="flex min-h-0 flex-col overflow-hidden">
               {current ? <Details key={current.id} submission={current} review={review} /> : <div className="p-6 text-sm text-neutral-400">No video selected.</div>}
-            </section>
+            </Card>
           </div>
         )}
       </div>
@@ -271,17 +271,16 @@ function QueueTile({ submission: s, active, onClick, ref }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={cn(
-        'block w-full overflow-hidden rounded-xl border bg-white text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20',
-        active ? 'border-blue-500 ring-2 ring-blue-500' : 'border-zinc-200 hover:border-zinc-300 hover:shadow-sm',
-      )}
+      className="group block w-full rounded-[18px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/15"
     >
-      <VideoThumb seed={s.id} src={s.video_url || undefined} className="rounded-none" />
-      <span className="block space-y-1 p-2">
-        <span className="block truncate text-[13px] font-semibold text-neutral-950">{s.creator?.name}</span>
+      <span className={cn('block overflow-hidden rounded-[18px] transition', active ? 'ring-2 ring-neutral-950 ring-offset-2 ring-offset-white/70' : 'group-hover:opacity-90')}>
+        <VideoThumb seed={s.id} image={s.creator?.cover_url ?? undefined} variant={s.revision > 1 ? 'zoom' : undefined} className="rounded-none" />
+      </span>
+      <span className="block space-y-0.5 px-1 pt-2">
+        <span className="block truncate text-[13px] font-medium text-neutral-950">{s.creator?.name}</span>
         <span className="block truncate text-[11px] text-neutral-500">{s.campaign?.title}</span>
         <span className="flex items-center justify-between gap-1 text-[11px] text-neutral-400">
-          <span className={cn('size-1.5 shrink-0 rounded-full', s.status === 'approved' ? 'bg-green-500' : s.status === 'changes_requested' ? 'bg-orange-500' : 'bg-blue-500')} aria-hidden />
+          <span className={cn('size-1.5 shrink-0 rounded-full', s.status === 'approved' ? 'bg-green-500' : s.status === 'changes_requested' ? 'bg-amber-500' : 'bg-neutral-400')} aria-hidden />
           <span className="sr-only">{STATUS_PILL[s.status].label}</span>
           <span className="ml-auto truncate">{timeAgo(s.created_at)}</span>
         </span>
@@ -317,14 +316,14 @@ function Details({ submission: s, review }) {
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
         {c && (
           <div className="flex items-center gap-3">
-            <Avatar name={c.name} color={c.avatar_color} size={44} platforms={c.platforms.map((p) => p.platform)} />
+            <Avatar name={c.name} color={c.avatar_color} src={c.avatar_url} size={44} platforms={c.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5">
-                <Link to="/creators/$creatorId" params={{ creatorId: c.id }} className="truncate font-semibold text-neutral-950 hover:underline">
+                <Link to="/creators/$creatorId" params={{ creatorId: c.id }} className="truncate text-lg font-medium tracking-tight text-neutral-950 hover:underline">
                   {c.name}
                 </Link>
+                {c.is_verified && <VerifiedBadge size={16} />}
                 <TierBadge tier={c.tier} />
-                {c.is_verified && <BadgeCheck className="size-4 shrink-0 text-green-500" aria-label="Verified" />}
               </p>
               <p className="truncate text-xs text-neutral-500">
                 @{c.handle} · {c.location}
@@ -335,19 +334,19 @@ function Details({ submission: s, review }) {
               search={{ creator: c.id }}
               aria-label={`Message ${c.name}`}
               title="Message"
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-neutral-700 hover:bg-zinc-50"
+              className="grid size-10 shrink-0 place-items-center rounded-2xl bg-neutral-950 text-white transition hover:bg-neutral-800"
             >
-              <MessageSquare className="size-4" aria-hidden />
+              <MessageSquare className="size-5" strokeWidth={1.7} aria-hidden />
             </Link>
           </div>
         )}
 
-        <dl className="space-y-3 text-sm">
+        <dl className="divide-y divide-neutral-900/5 text-sm [&>div]:py-3 first:[&>div]:pt-0">
           <div>
             <dt className="text-xs font-medium text-neutral-500">Campaign</dt>
             <dd className="mt-0.5">
               {s.campaign?.id ? (
-                <Link to="/brand/campaigns/$campaignId" params={{ campaignId: s.campaign.id }} className="font-medium text-neutral-900 hover:text-blue-600 hover:underline">
+                <Link to="/brand/campaigns/$campaignId" params={{ campaignId: s.campaign.id }} className="font-medium text-neutral-900 hover:underline">
                   {s.campaign.title}
                 </Link>
               ) : (
@@ -375,7 +374,7 @@ function Details({ submission: s, review }) {
               <div>
                 <dt className="text-xs font-medium text-neutral-500">Platform</dt>
                 <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-neutral-900">
-                  <PlatformIcon platform={s.platform} size={16} className="ring-0" />
+                  <PlatformIcon platform={s.platform} size={22} />
                   {platformLabel(s.platform)}
                 </dd>
               </div>
@@ -384,14 +383,14 @@ function Details({ submission: s, review }) {
         </dl>
 
         {s.feedback && (
-          <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
-            <p className="text-xs font-semibold text-orange-800">{s.status === 'approved' ? 'Your note' : 'Previous feedback'}</p>
-            <p className="mt-1 text-sm text-orange-900">{s.feedback}</p>
+          <div className="border-l-2 border-amber-400 pl-3">
+            <p className="text-xs font-medium text-amber-700">{s.status === 'approved' ? 'Your note' : 'Previous feedback'}</p>
+            <p className="mt-1 text-sm text-neutral-800">{s.feedback}</p>
           </div>
         )}
       </div>
 
-      <div className="border-t border-zinc-100 p-4">
+      <div className="border-t border-neutral-900/5 p-5">
         {s.status === 'in_review' ? (
           <AnimatePresence mode="wait" initial={false}>
             {asking ? (
@@ -404,7 +403,7 @@ function Details({ submission: s, review }) {
                 transition={{ duration: 0.18 }}
                 className="space-y-2"
               >
-                <label htmlFor={`fb-${s.id}`} className="block text-sm font-semibold text-neutral-900">
+                <label htmlFor={`fb-${s.id}`} className="block text-sm font-medium text-neutral-900">
                   What should they change? <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -442,19 +441,21 @@ function Details({ submission: s, review }) {
                 <Button variant="outline" className="flex-1 whitespace-nowrap px-3" leftIcon={PenLine} disabled={pending} onClick={() => setAsking(true)}>
                   Request changes
                 </Button>
-                <Button className="flex-1 whitespace-nowrap px-3" leftIcon={Check} loading={pending} onClick={() => review.mutate({ submission: s, action: 'approve' })}>
+                <Button variant="black" className="flex-1 whitespace-nowrap px-3" leftIcon={Check} loading={pending} onClick={() => review.mutate({ submission: s, action: 'approve' })}>
                   Approve
                 </Button>
               </motion.div>
             )}
           </AnimatePresence>
         ) : s.status === 'approved' ? (
-          <p className="flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2.5 text-sm font-medium text-green-800">
-            <CheckCircle2 className="size-4" aria-hidden /> Approved. Nothing else to do here.
+          <p className="flex items-center gap-3 text-sm font-medium text-neutral-800">
+            <CheckCircle2 className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
+            Approved. Nothing else to do here.
           </p>
         ) : (
-          <p className="flex items-center gap-2 rounded-xl bg-orange-50 px-3 py-2.5 text-sm font-medium text-orange-800">
-            <Clock className="size-4" aria-hidden /> Waiting for the creator to upload a new version.
+          <p className="flex items-center gap-3 text-sm font-medium text-neutral-800">
+            <Clock className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
+            Waiting for the creator to upload a new version.
           </p>
         )}
       </div>
@@ -464,29 +465,29 @@ function Details({ submission: s, review }) {
 
 function ReviewSkeleton() {
   return (
-    <div className={cn('grid overflow-hidden rounded-2xl border border-zinc-200 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)} aria-hidden>
-      <div className="hidden grid-cols-2 content-start gap-2 border-r border-zinc-200 p-3 lg:grid">
+    <div className={cn('grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)} aria-hidden>
+      <Card className="hidden grid-cols-2 content-start gap-x-2 gap-y-4 p-4 lg:grid">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="overflow-hidden rounded-xl border border-zinc-100">
-            <Skeleton className="aspect-[9/16] rounded-none" />
-            <div className="space-y-1.5 p-2">
+          <div key={i}>
+            <Skeleton className="aspect-[9/16] rounded-[18px]" />
+            <div className="space-y-1.5 px-1 pt-2">
               <Skeleton className="h-3 w-3/4 rounded" />
               <Skeleton className="h-2.5 w-1/2 rounded" />
             </div>
           </div>
         ))}
-      </div>
-      <div className="flex flex-col items-center gap-4 border-r border-zinc-200 p-4">
+      </Card>
+      <Card className="flex flex-col items-center gap-4 p-4">
         <div className="flex w-full gap-3">
-          <Skeleton className="h-8 flex-1 rounded-lg" />
-          <Skeleton className="h-8 w-24 rounded-lg" />
+          <Skeleton className="h-8 flex-1 rounded-full" />
+          <Skeleton className="h-8 w-24 rounded-full" />
         </div>
-        <Skeleton className="aspect-[9/16] h-[420px] max-w-full flex-1 rounded-2xl lg:h-auto" />
-      </div>
-      <div className="hidden space-y-5 p-5 lg:block">
+        <Skeleton className="aspect-[9/16] h-[420px] max-w-full flex-1 rounded-[22px] lg:h-auto" />
+      </Card>
+      <Card className="hidden space-y-5 p-5 lg:block">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex gap-3">
-            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-6 rounded-md" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-3 w-1/2 rounded" />
               <Skeleton className="h-3 w-full rounded" />
@@ -494,7 +495,7 @@ function ReviewSkeleton() {
             </div>
           </div>
         ))}
-      </div>
+      </Card>
     </div>
   )
 }

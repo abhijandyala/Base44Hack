@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowUp, Megaphone, MessageSquareDashed } from 'lucide-react'
+import { ArrowLeft, Megaphone, SendHorizontal } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -102,26 +102,26 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Header */}
-      <header className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-neutral-900/5 px-5 py-4">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to conversations"
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-neutral-700 hover:bg-zinc-50 md:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 text-neutral-900 hover:bg-white md:hidden"
         >
-          <ArrowLeft className="size-4" aria-hidden />
+          <ArrowLeft className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
-        <PartyAvatar party={party} size={40} presence={presence} />
+        <PartyAvatar party={party} size={44} presence={presence} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2">
             {party?.kind === 'creator' ? (
-              <Link to="/creators/$creatorId" params={{ creatorId: party.id }} className="truncate font-semibold text-neutral-950 hover:underline">
+              <Link to="/creators/$creatorId" params={{ creatorId: party.id }} className="truncate text-lg font-medium tracking-tight text-neutral-950 hover:underline">
                 {party.name}
               </Link>
             ) : (
-              <span className="truncate font-semibold text-neutral-950">{party?.name}</span>
+              <span className="truncate text-lg font-medium tracking-tight text-neutral-950">{party?.name}</span>
             )}
-            <span className="shrink-0 text-[11px] font-medium text-neutral-400">{party?.tag}</span>
+            <span className="shrink-0 rounded-full border border-neutral-300/70 px-2 text-[10px] font-medium leading-4 text-neutral-500">{party?.tag}</span>
           </p>
           <p className="truncate text-xs text-neutral-500">
             {presence === 'online' ? 'Online' : party?.lastActive ? `Active ${timeAgo(party.lastActive)}` : party?.sub}
@@ -131,16 +131,16 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
         {campaignLink && (
           <Link
             {...campaignLink}
-            className="hidden max-w-[40%] items-center gap-1.5 truncate rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-zinc-50 sm:flex"
+            className="hidden max-w-[40%] items-center gap-2 truncate rounded-full border border-neutral-300/70 bg-white/60 py-1.5 pl-3 pr-3 text-xs font-medium text-neutral-700 backdrop-blur hover:bg-white sm:flex"
           >
-            <Megaphone className="size-3.5 shrink-0 text-neutral-400" aria-hidden />
+            <Megaphone className="size-5 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
             <span className="truncate">{campaign.title}</span>
           </Link>
         )}
       </header>
 
       {/* Messages */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite" aria-label="Messages">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite" aria-label="Messages">
         {convId && msgsQ.isPending ? (
           <div className="space-y-4" aria-hidden>
             <Skeleton className="h-10 w-2/3 rounded-2xl" />
@@ -152,11 +152,10 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
         ) : groups.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
             <PartyAvatar party={party} size={56} />
-            <p className="mt-3 font-semibold text-neutral-950">Start a conversation with {party?.first}</p>
+            <h2 className="mt-3 text-lg font-medium tracking-tight text-neutral-950">Start a conversation with {party?.first}</h2>
             <p className="mt-1 max-w-xs text-sm text-neutral-500">
               {role === 'brand' ? 'Say hi, share the brief, or ask about their availability.' : 'Introduce yourself or ask a question about the campaign.'}
             </p>
-            <MessageSquareDashed className="mt-4 size-5 text-neutral-300" aria-hidden />
           </div>
         ) : (
           <ol className="space-y-3">
@@ -168,9 +167,9 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
                 <li key={g.key}>
                   {g.newDay && (
                     <div className="my-3 flex items-center gap-3 text-[11px] font-medium text-neutral-400">
-                      <span className="h-px flex-1 bg-zinc-100" />
-                      {dayLabel(g.messages[0].created_at)}
-                      <span className="h-px flex-1 bg-zinc-100" />
+                      <span className="h-px flex-1 bg-neutral-900/5" />
+                      <span className="rounded-full border border-white/80 bg-white/70 px-3 py-0.5">{dayLabel(g.messages[0].created_at)}</span>
+                      <span className="h-px flex-1 bg-neutral-900/5" />
                     </div>
                   )}
                   <div className={cn('flex items-end gap-2', mine ? 'justify-end' : 'justify-start')}>
@@ -187,11 +186,11 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
                             animate={{ opacity: m.pending ? 0.7 : 1, y: 0, scale: 1 }}
                             transition={{ duration: 0.18 }}
                             className={cn(
-                              'whitespace-pre-wrap break-words px-3.5 py-2 text-[14px] leading-snug',
-                              mine ? 'bg-blue-500 text-white' : 'bg-zinc-100 text-neutral-900',
-                              'rounded-2xl',
-                              mine ? !first && 'rounded-tr-md' : !first && 'rounded-tl-md',
-                              mine ? !end && 'rounded-br-md' : !end && 'rounded-bl-md',
+                              'whitespace-pre-wrap break-words px-4 py-2.5 text-[14px] leading-snug',
+                              mine ? 'bg-neutral-950 text-white' : 'border border-white/90 bg-white/90 text-neutral-900 shadow-[0_4px_14px_-8px_rgba(40,30,80,0.25)]',
+                              'rounded-[22px]',
+                              mine ? !first && 'rounded-tr-lg' : !first && 'rounded-tl-lg',
+                              mine ? !end && 'rounded-br-lg' : !end && 'rounded-bl-lg',
                             )}
                           >
                             {m.body}
@@ -213,13 +212,13 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
 
       {/* Composer */}
       <form
-        className="border-t border-zinc-100 p-3"
+        className="p-4 pt-2"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <div className="flex items-end gap-2 rounded-2xl border border-zinc-200 bg-white p-1.5 pl-3.5 transition focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10">
+        <div className="flex items-end gap-2 rounded-[26px] border border-white/90 bg-white/85 p-2 pl-5 shadow-[0_14px_36px_-16px_rgba(40,30,80,0.22)] backdrop-blur-xl transition focus-within:bg-white focus-within:ring-4 focus-within:ring-neutral-950/5">
           <label htmlFor="composer" className="sr-only">
             Message {party?.name}
           </label>
@@ -239,18 +238,18 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
               }
             }}
             placeholder={`Message ${party?.first ?? ''}…`}
-            className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+            className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
           />
           <button
             type="submit"
             aria-label="Send message"
             disabled={!draft.trim() || send.isPending}
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500 text-white transition hover:bg-blue-600 disabled:bg-zinc-200 disabled:text-neutral-400"
+            className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white"
           >
-            <ArrowUp className="size-4" aria-hidden />
+            <SendHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
           </button>
         </div>
-        <p className="mt-1.5 hidden px-1 text-[11px] text-neutral-400 sm:block">
+        <p className="mt-2 hidden px-5 text-[11px] text-neutral-400 sm:block">
           <kbd className="font-sans font-medium">Enter</kbd> to send · <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line
         </p>
       </form>

@@ -13,7 +13,7 @@ const TYPE_ICONS = { ugc_video: Video, organic_post: Share2, influencer_post: Me
 // ---------- small shared pieces ----------
 function Label({ htmlFor, children, required, info, as: Tag = 'label', id }) {
   return (
-    <Tag htmlFor={Tag === 'label' ? htmlFor : undefined} id={id} className="flex items-center gap-1.5 text-[17px] font-semibold text-neutral-950">
+    <Tag htmlFor={Tag === 'label' ? htmlFor : undefined} id={id} className="flex items-center gap-1.5 text-lg font-medium tracking-tight text-neutral-950">
       {children}
       {required && <span className="text-red-500" aria-hidden>*</span>}
       {info && (
@@ -39,6 +39,16 @@ function FieldError({ id, children }) {
 }
 
 const invalid = (err) => (err ? { 'aria-invalid': true } : {})
+
+// Flat option tile inside the wizard panel: no border/shadow, black when selected.
+const optionClass = (on) => (on ? 'bg-none bg-neutral-950 shadow-none' : 'border-transparent bg-neutral-900/[0.03] backdrop-blur-none hover:border-transparent hover:bg-neutral-900/[0.06] hover:shadow-none')
+
+// Plain icon (no container).
+function IconTile({ icon: Icon }) {
+  return (
+    <Icon className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
+  )
+}
 
 function Block({ children, className }) {
   return <section className={cn('space-y-3', className)}>{children}</section>
@@ -74,7 +84,7 @@ export function StepBasics({ draft, update, errors }) {
         </Label>
         <div id="wiz-content_type" tabIndex={-1} role="group" aria-labelledby="wiz-type-label" className="grid gap-3 outline-none sm:grid-cols-2">
           {CONTENT_TYPES.map((t) => (
-            <OptionCard key={t.value} icon={TYPE_ICONS[t.value]} title={t.label} description={t.description} selected={draft.content_type === t.value} onClick={() => update({ content_type: t.value })} className={errors.content_type ? 'border-red-200' : undefined} />
+            <OptionCard key={t.value} icon={TYPE_ICONS[t.value]} title={t.label} description={t.description} selected={draft.content_type === t.value} onClick={() => update({ content_type: t.value })} className={cn(optionClass(draft.content_type === t.value), errors.content_type && 'border-red-200')} />
           ))}
         </div>
         <FieldError>{errors.content_type}</FieldError>
@@ -121,17 +131,17 @@ export function StepBasics({ draft, update, errors }) {
 function CountCard({ platform, value, onChange, error, stacked }) {
   const set = (v) => onChange(Math.max(0, Math.min(20, v)))
   return (
-    <div className={cn('rounded-2xl border p-4 transition-colors', error ? 'border-red-300 bg-red-50' : 'border-zinc-200 bg-white', stacked ? 'space-y-3' : 'flex items-center gap-3')}>
+    <div className={cn('flex flex-wrap items-center gap-3 py-3', stacked && 'sm:flex-nowrap')}>
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <PlatformIcon platform={platform} size={36} className="ring-0" />
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold text-neutral-950">{platformLabel(platform)}</p>
+          <p className="text-[15px] font-medium text-neutral-950">{platformLabel(platform)}</p>
           <p className={cn('text-xs', error ? 'font-medium text-red-600' : 'text-neutral-500')}>{error || 'Videos per creator'}</p>
         </div>
       </div>
-      <div className={cn('flex items-center gap-2', stacked && 'justify-between')}>
-        <button type="button" aria-label={`Fewer ${platformLabel(platform)} videos`} onClick={() => set((value || 0) - 1)} className="grid size-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white hover:bg-zinc-50">
-          <Minus className="size-4" aria-hidden />
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label={`Fewer ${platformLabel(platform)} videos`} onClick={() => set((value || 0) - 1)} className="grid size-9 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white">
+          <Minus className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
         <input
           id={`wiz-count_${platform}`}
@@ -140,10 +150,10 @@ function CountCard({ platform, value, onChange, error, stacked }) {
           placeholder="Count"
           value={value || ''}
           onChange={(e) => set(Number(e.target.value.replace(/\D/g, '')) || 0)}
-          className={cn('h-9 w-16 rounded-lg border bg-white text-center text-sm font-semibold tabular-nums focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10', error ? 'border-red-300' : 'border-zinc-300')}
+          className={cn('h-9 w-16 rounded-2xl border bg-white/80 text-center text-sm font-medium tabular-nums focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10', error ? 'border-red-300 bg-red-50' : 'border-neutral-300/70')}
         />
-        <button type="button" aria-label={`More ${platformLabel(platform)} videos`} onClick={() => set((value || 0) + 1)} className="grid size-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white hover:bg-zinc-50">
-          <Plus className="size-4" aria-hidden />
+        <button type="button" aria-label={`More ${platformLabel(platform)} videos`} onClick={() => set((value || 0) + 1)} className="grid size-9 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white">
+          <Plus className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
       </div>
     </div>
@@ -180,9 +190,9 @@ export function StepPlatforms({ draft, update, errors }) {
           Videos per creator
         </Label>
         {draft.platforms.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-neutral-500">Pick a platform above to set how many videos each creator delivers.</p>
+          <p className="text-sm text-neutral-500">Pick a platform above to set how many videos each creator delivers.</p>
         ) : (
-          <motion.div layout className={cn('grid gap-3', stacked ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2')}>
+          <motion.div layout className="divide-y divide-neutral-900/5">
             <AnimatePresence initial={false}>
               {draft.platforms.map((p) => (
                 <motion.div key={p} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}>
@@ -192,14 +202,14 @@ export function StepPlatforms({ draft, update, errors }) {
             </AnimatePresence>
           </motion.div>
         )}
-        <div className="flex items-center gap-3 rounded-xl bg-blue-50/60 px-4 py-3">
-          <Film className="size-5 shrink-0 text-neutral-600" aria-hidden />
+        <div className="flex items-center gap-3 border-t border-neutral-900/5 pt-4">
+          <IconTile icon={Film} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-neutral-900">Total videos per creator</p>
+            <p className="text-sm font-medium text-neutral-900">Total videos per creator</p>
             <p className="text-xs text-neutral-500">{allCounted ? `Across ${draft.platforms.length} platform${draft.platforms.length === 1 ? '' : 's'}` : 'Enter every count to set the total'}</p>
           </div>
           <p className="text-sm text-neutral-500">
-            <span className="text-xl font-bold tabular-nums text-neutral-950">{allCounted ? total : '—'}</span> videos
+            <span className="text-2xl font-medium tabular-nums text-neutral-950">{allCounted ? total : '—'}</span> videos
           </p>
         </div>
         {allCounted && (
@@ -270,7 +280,7 @@ export function StepBrief({ draft, update, errors }) {
           <AnimatePresence initial={false}>
             {draft.shot_list.map((s, i) => (
               <motion.li key={i} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-2">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-bold text-neutral-600">{i + 1}</span>
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-neutral-950 text-xs font-medium text-white">{i + 1}</span>
                 <input
                   id={`wiz-shot-${i}`}
                   value={s}
@@ -286,8 +296,8 @@ export function StepBrief({ draft, update, errors }) {
                   }}
                   className={inputClass}
                 />
-                <button type="button" aria-label={`Remove shot ${i + 1}`} onClick={() => removeShot(i)} className="grid size-9 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-zinc-100 hover:text-neutral-700">
-                  <Trash2 className="size-4" aria-hidden />
+                <button type="button" aria-label={`Remove shot ${i + 1}`} onClick={() => removeShot(i)} className="grid size-9 shrink-0 place-items-center rounded-2xl text-neutral-400 hover:bg-white hover:text-neutral-700">
+                  <Trash2 className="size-5" strokeWidth={1.7} aria-hidden />
                 </button>
               </motion.li>
             ))}
@@ -365,11 +375,9 @@ function Section({ index, current, title, description, required, summary, onEdit
   const state = index < current ? 'done' : index === current ? 'active' : 'locked'
   if (state === 'done') {
     return (
-      <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3.5">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-green-500 text-white">
-          <Check className="size-4" strokeWidth={3} aria-hidden />
-        </span>
-        <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-neutral-900">{summary}</p>
+      <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 border-b border-neutral-900/5 pb-4">
+        <Check className="size-5 shrink-0 text-neutral-900" strokeWidth={2.5} aria-hidden />
+        <p className="min-w-0 flex-1 break-words text-[15px] font-medium text-neutral-900">{summary}</p>
         <Button variant="outline" size="sm" leftIcon={Pencil} onClick={onEdit} aria-label={`Edit ${title}`}>
           Edit
         </Button>
@@ -379,7 +387,7 @@ function Section({ index, current, title, description, required, summary, onEdit
   return (
     <motion.section layout aria-disabled={state === 'locked' || undefined} className={cn('space-y-3 transition-opacity', state === 'locked' && 'pointer-events-none select-none opacity-40')}>
       <div>
-        <h3 className="text-[17px] font-semibold text-neutral-950">
+        <h3 className="text-lg font-medium tracking-tight text-neutral-950">
           {title}
           {required && <span className="text-red-500"> *</span>}
         </h3>
@@ -390,7 +398,7 @@ function Section({ index, current, title, description, required, summary, onEdit
           {children}
           {onNext && (
             <div className="flex justify-end">
-              <Button size="sm" onClick={onNext} disabled={nextDisabled}>
+              <Button variant="primary" size="sm" onClick={onNext} disabled={nextDisabled}>
                 Next
               </Button>
             </div>
@@ -419,8 +427,8 @@ export function StepRate({ draft, update, errors }) {
         nextDisabled={!draft.rate_unit}
       >
         <div id="wiz-rate_unit" tabIndex={-1} className="grid gap-3 outline-none sm:grid-cols-2">
-          <OptionCard icon={Film} title="Per video" description="A flat rate for each approved video." selected={draft.rate_unit === 'video'} onClick={() => update({ rate_unit: 'video' })} />
-          <OptionCard icon={CalendarDays} title="Per month" description="A monthly rate for ongoing content." selected={draft.rate_unit === 'month'} onClick={() => update({ rate_unit: 'month' })} />
+          <OptionCard icon={Film} title="Per video" description="A flat rate for each approved video." selected={draft.rate_unit === 'video'} onClick={() => update({ rate_unit: 'video' })} className={optionClass(draft.rate_unit === 'video')} />
+          <OptionCard icon={CalendarDays} title="Per month" description="A monthly rate for ongoing content." selected={draft.rate_unit === 'month'} onClick={() => update({ rate_unit: 'month' })} className={optionClass(draft.rate_unit === 'month')} />
         </div>
         <FieldError>{errors.rate_unit}</FieldError>
       </Section>
@@ -436,25 +444,23 @@ export function StepRate({ draft, update, errors }) {
         onNext={() => update({ rate_section: 2 })}
         nextDisabled={!(Number(draft.rate_amount) > 0)}
       >
-        <label htmlFor="wiz-rate_amount" className="block text-sm font-semibold text-neutral-800">
+        <label htmlFor="wiz-rate_amount" className="block text-sm font-medium text-neutral-800">
           Rate shown on your listing <span className="font-normal text-neutral-500">(Creatory doesn't process payments)</span>
         </label>
         <div className="relative">
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-neutral-500">$</span>
-          <input id="wiz-rate_amount" inputMode="decimal" placeholder="150" value={draft.rate_amount} onChange={(e) => update({ rate_amount: e.target.value.replace(/[^\d.]/g, '').slice(0, 7) })} className={cn(inputClass, 'pl-7 pr-20')} {...invalid(errors.rate_amount)} />
+          <input id="wiz-rate_amount" inputMode="decimal" placeholder="15" value={draft.rate_amount} onChange={(e) => update({ rate_amount: e.target.value.replace(/[^\d.]/g, '').slice(0, 7) })} className={cn(inputClass, 'pl-7 pr-20')} {...invalid(errors.rate_amount)} />
           <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-neutral-400">/ {unitWord}</span>
         </div>
         <FieldError>{errors.rate_amount}</FieldError>
       </Section>
 
       <Section index={2} current={sec} title="Views bonus" description="Optional. Show creators an extra amount per 1K views on top of the rate.">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+        <div>
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-neutral-600">
-              <Trophy className="size-4" aria-hidden />
-            </span>
+            <IconTile icon={Trophy} />
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-neutral-950">Bonus per 1K views</p>
+              <p className="text-[15px] font-medium text-neutral-950">Bonus per 1K views</p>
               <p className="text-[13px] text-neutral-500">Shown next to the rate, like “+$1/1K views”.</p>
             </div>
             <Switch checked={draft.bonus_on} onChange={(v) => update({ bonus_on: v })} label={<span className="sr-only">Add a views bonus</span>} />
@@ -462,7 +468,7 @@ export function StepRate({ draft, update, errors }) {
           <AnimatePresence initial={false}>
             {draft.bonus_on && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                <div className="ml-4 mt-4 border-l-2 border-zinc-200 pl-5">
+                <div className="ml-4 mt-4 border-l-2 border-neutral-900/10 pl-5">
                   <label htmlFor="wiz-bonus" className="mb-1.5 block text-sm font-medium text-neutral-700">
                     Amount per 1K views
                   </label>
@@ -479,7 +485,7 @@ export function StepRate({ draft, update, errors }) {
         </div>
       </Section>
 
-      <p className="flex items-start gap-2 rounded-xl bg-zinc-50 px-4 py-3 text-[13px] text-neutral-600">
+      <p className="flex items-start gap-2 border-t border-neutral-900/5 pt-4 text-[13px] text-neutral-500">
         <Info className="mt-0.5 size-4 shrink-0 text-neutral-400" aria-hidden />
         The rate is information on your listing so creators know what the job pays. Creatory doesn't process or hold payments.
       </p>
@@ -490,10 +496,10 @@ export function StepRate({ draft, update, errors }) {
 // ---------- 6. Review ----------
 function ReviewCard({ title, onEdit, rows }) {
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+    <section className="py-4">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-neutral-950">{title}</h3>
-        <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-blue-600 hover:bg-blue-50">
+        <h3 className="text-lg font-medium tracking-tight text-neutral-950">{title}</h3>
+        <button type="button" onClick={onEdit} aria-label={`Edit ${title}`} className="inline-flex h-8 items-center gap-1 rounded-full border border-neutral-300/70 bg-white/70 px-3 text-[13px] font-medium text-neutral-900 hover:bg-white">
           <Pencil className="size-3.5" aria-hidden /> Edit
         </button>
       </div>
@@ -520,7 +526,7 @@ export function StepReview({ draft, brand, goTo }) {
   ]
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="space-y-3">
+      <div className="divide-y divide-neutral-900/5">
         {cards.map((c, i) => (
           <motion.div key={c.title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
             <ReviewCard title={c.title} rows={c.rows} onEdit={() => goTo(c.step)} />
@@ -528,9 +534,9 @@ export function StepReview({ draft, brand, goTo }) {
         ))}
       </div>
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">Marketplace preview</p>
+        <p className="mb-2 text-sm font-medium text-neutral-700">Marketplace preview</p>
         <div inert className="pointer-events-none select-none">
-          <CampaignCard campaign={previewCampaign(draft, brand)} to="/brand/campaigns/new" />
+          <CampaignCard campaign={previewCampaign(draft, brand)} to="/brand/campaigns/new" look="overlay" />
         </div>
         <p className="mt-2 text-xs text-neutral-500">This is how creators see your listing.</p>
       </div>

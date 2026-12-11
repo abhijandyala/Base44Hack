@@ -58,14 +58,14 @@ function Bench({ shortlist, byId, decisions, current }) {
             >
               <span
                 className={cn(
-                  'block rounded-full p-[3px] transition-all duration-300',
-                  isCurrent && 'bg-blue-500 shadow-[0_0_0_4px_#DCE7FD]',
+                  'flex rounded-full p-[3px] transition-all duration-300',
+                  isCurrent && 'bg-neutral-950 shadow-[0_0_0_4px_rgba(255,255,255,0.85)]',
                   d === 'invited' && 'bg-white',
-                  !d && !isCurrent && 'border-2 border-dashed border-zinc-300 p-px',
+                  !d && !isCurrent && 'border-2 border-dashed border-neutral-900/15 p-px',
                   d === 'skipped' && 'opacity-45 grayscale',
                 )}
               >
-                {c ? <Avatar name={c.name} color={c.avatar_color} size={46} className="ring-2 ring-white" /> : <span className="block size-[46px] rounded-full bg-zinc-200" />}
+                {c ? <Avatar name={c.name} color={c.avatar_color} src={c.cover_url ?? undefined} size={46} className="rounded-full ring-2 ring-white" /> : <span className="block size-[46px] rounded-full bg-white/60" />}
               </span>
               <AnimatePresence>
                 {d === 'invited' && (
@@ -74,7 +74,7 @@ function Bench({ shortlist, byId, decisions, current }) {
                     animate={{ scale: 1 }}
                     exit={{ scale: 0 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                    className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-blue-500 text-white ring-2 ring-[#EDEDED]"
+                    className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-md bg-neutral-950 text-white ring-2 ring-white"
                   >
                     <Check className="size-3" strokeWidth={3} aria-hidden />
                   </motion.span>
@@ -196,21 +196,21 @@ export default function CreatorDeck() {
   const error = creatorsQ.error || campaignQ.error
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#EDEDED] pb-20">
+    <div className="creatory-bg min-h-screen overflow-x-clip pb-20">
       <div className="fixed left-3 top-3 z-20 sm:left-5 sm:top-5">
-        <CloseButton plain onClick={leave.ask} />
+        <CloseButton onClick={leave.ask} />
       </div>
       <header className="mx-auto max-w-[760px] px-5 pt-16 text-center sm:pt-20">
-        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[34px]">
+        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-[28px] font-medium leading-tight tracking-[-0.025em] text-neutral-950 sm:text-[38px]">
           Almost done. We picked the {shortlist.length || 8} creators most likely to hit your goal.
         </motion.h1>
         <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-3 text-[15px] text-neutral-500">
-          Invite the ones you like and skip the rest. Everyone you invite hears from you the moment you launch.
+          Invite the ones you like and skip the rest. Most charge $10–$40 a video, and everyone you invite hears from you the moment you launch.
         </motion.p>
         {loading ? (
           <div className="mt-7 flex justify-center gap-4" aria-hidden>
             {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className="size-[52px] rounded-full bg-zinc-200" />
+              <span key={i} className="size-[52px] animate-pulse rounded-full bg-white/60" />
             ))}
           </div>
         ) : (
@@ -237,8 +237,8 @@ export default function CreatorDeck() {
         ) : (
           <div className="relative">
             {/* Remaining cards peeking out behind the top one */}
-            {remaining > 2 && <div className="absolute inset-x-10 -top-5 h-24 origin-bottom-left -rotate-[1.6deg] rounded-[20px] bg-white/70 shadow-sm" aria-hidden />}
-            {remaining > 1 && <div className="absolute inset-x-5 -top-2.5 h-24 origin-bottom-left -rotate-[0.8deg] rounded-[20px] bg-white/90 shadow-sm" aria-hidden />}
+            {remaining > 2 && <div className="absolute inset-x-10 -top-5 h-24 origin-bottom-left -rotate-[1.6deg] rounded-[32px] border border-white/70 bg-white/40 shadow-sm backdrop-blur" aria-hidden />}
+            {remaining > 1 && <div className="absolute inset-x-5 -top-2.5 h-24 origin-bottom-left -rotate-[0.8deg] rounded-[32px] border border-white/80 bg-white/60 shadow-sm backdrop-blur" aria-hidden />}
             <AnimatePresence mode="popLayout" custom={dir}>
               {current && (
                 <motion.div key={current.id} custom={dir} variants={cardVariants} initial="enter" animate="center" exit="exit" className="relative">
@@ -247,8 +247,8 @@ export default function CreatorDeck() {
               )}
             </AnimatePresence>
             <p className="mt-4 hidden text-center text-xs text-neutral-400 lg:block">
-              Tip: press <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-sans text-neutral-600">→</kbd> to invite,{' '}
-              <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-sans text-neutral-600">←</kbd> to skip
+              Tip: press <kbd className="rounded-md border border-neutral-900/10 bg-white/80 px-2 py-0.5 font-sans text-neutral-600">→</kbd> to invite,{' '}
+              <kbd className="rounded-md border border-neutral-900/10 bg-white/80 px-2 py-0.5 font-sans text-neutral-600">←</kbd> to skip
             </p>
           </div>
         )}

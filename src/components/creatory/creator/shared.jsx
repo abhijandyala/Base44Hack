@@ -127,7 +127,7 @@ export function NichePicker({ value, onChange, size = 'lg' }) {
             onClick={() => toggle(c)}
             disabled={!selected && full}
             icon={selected ? Check : undefined}
-            className={cn(size === 'lg' && 'h-10 rounded-xl px-4 text-sm', !selected && full && 'cursor-not-allowed opacity-40 hover:border-zinc-200')}
+            className={cn(size === 'lg' && 'h-10 px-4 text-sm', !selected && full && 'cursor-not-allowed opacity-40 hover:border-neutral-300/70')}
           >
             {c}
           </Chip>
@@ -192,12 +192,12 @@ export function PlatformEditor({ value, onChange, errors = {}, compact = false }
               aria-pressed={on}
               onClick={() => toggle(p)}
               className={cn(
-                'flex items-center gap-2.5 rounded-[14px] border text-left font-semibold transition-all',
-                compact ? 'h-11 px-3 text-sm' : 'h-14 px-4 text-[15px]',
-                on ? 'border-transparent bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-md shadow-blue-500/20' : 'border-zinc-200 bg-white text-neutral-900 hover:border-zinc-400',
+                'flex items-center gap-2.5 rounded-full border text-left font-medium transition-all',
+                compact ? 'h-11 pl-1.5 pr-4 text-sm' : 'h-14 pl-2 pr-5 text-[15px]',
+                on ? 'border-neutral-950 bg-neutral-950 text-white shadow-sm' : 'border-neutral-300/70 bg-white/60 text-neutral-900 backdrop-blur hover:border-neutral-400 hover:bg-white',
               )}
             >
-              <PlatformIcon platform={p} size={compact ? 22 : 26} className={on ? 'ring-white/40' : ''} />
+              <PlatformIcon platform={p} size={compact ? 30 : 38} interactive={false} />
               <span className="flex-1 truncate">{platformLabel(p)}</span>
               {on && <Check className="size-4" aria-hidden />}
             </button>
@@ -207,10 +207,10 @@ export function PlatformEditor({ value, onChange, errors = {}, compact = false }
       <AnimatePresence initial={false}>
         {value.map((p) => (
           <motion.div key={p.platform} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
-            <div className="flex flex-col gap-3 rounded-[14px] border border-zinc-200 bg-white p-3 sm:flex-row sm:items-start">
+            <div className="flex flex-col gap-3 py-1 sm:flex-row sm:items-start">
               <div className="flex items-center gap-2 pt-0 sm:w-32 sm:pt-2.5">
                 <PlatformIcon platform={p.platform} size={22} />
-                <span className="text-sm font-semibold">{platformLabel(p.platform)}</span>
+                <span className="text-sm font-medium">{platformLabel(p.platform)}</span>
               </div>
               <Field label={`${platformLabel(p.platform)} handle`} error={errors[`platforms.${p.platform}.handle`]} className="flex-1 [&>label]:sr-only">
                 {(props) => (
@@ -264,21 +264,21 @@ export function ProfilePreview({ draft, base, className }) {
   return (
     <div className={cn('space-y-3', className)}>
       <CreatorCard creator={creator} />
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-5">
         <div>
-          <p className="text-sm font-semibold text-neutral-950">
+          <p className="text-sm font-medium text-neutral-950">
             {draft.handle ? `@${cleanHandle(draft.handle)}` : '@yourhandle'}
             <span className="ml-2 font-normal text-neutral-500">{formatCompact(totalFollowers(draft.platforms))} followers</span>
           </p>
           <p className={cn('mt-1 text-sm', draft.bio ? 'text-neutral-700' : 'italic text-neutral-400')}>{draft.bio || 'Your bio shows here.'}</p>
         </div>
         {draft.platforms.length > 0 && (
-          <ul className="space-y-1.5">
+          <ul className="divide-y divide-neutral-900/5">
             {draft.platforms.map((p) => (
-              <li key={p.platform} className="flex items-center gap-2 text-sm">
-                <PlatformIcon platform={p.platform} size={18} />
+              <li key={p.platform} className="flex items-center gap-2.5 py-2 text-sm">
+                <PlatformIcon platform={p.platform} size={26} />
                 <span className="flex-1 truncate text-neutral-700">@{cleanHandle(p.handle) || 'handle'}</span>
-                <span className="font-semibold tabular-nums">{Number.isNaN(parseFollowers(p.followers)) ? '—' : formatCompact(parseFollowers(p.followers))}</span>
+                <span className="font-medium tabular-nums">{Number.isNaN(parseFollowers(p.followers)) ? '—' : formatCompact(parseFollowers(p.followers))}</span>
               </li>
             ))}
           </ul>
@@ -286,7 +286,7 @@ export function ProfilePreview({ draft, base, className }) {
         {(draft.categories.length > 0 || draft.content_types.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {draft.categories.map((c) => (
-              <Pill key={c} tone="blue">
+              <Pill key={c} tone="dark">
                 {c}
               </Pill>
             ))}
@@ -303,16 +303,16 @@ export function ProfilePreview({ draft, base, className }) {
 // ---------- Job status helpers ----------
 export const APPLICATION_STATUS = {
   accepted: { label: 'Active', tone: 'green', icon: CheckCircle2 },
-  applied: { label: 'Applied', tone: 'blue', icon: Hourglass },
-  invited: { label: 'Invited', tone: 'purple', icon: Mail },
+  applied: { label: 'Applied', tone: 'neutral', icon: Hourglass },
+  invited: { label: 'Invited', tone: 'neutral', icon: Mail },
   rejected: { label: 'Declined', tone: 'neutral', icon: XCircle },
   completed: { label: 'Completed', tone: 'dark', icon: Check },
 }
 
 export const SUBMISSION_STATUS = {
-  in_review: { label: 'In review', tone: 'orange', icon: Clock },
+  in_review: { label: 'In review', tone: 'neutral', icon: Clock },
   approved: { label: 'Approved', tone: 'green', icon: CheckCircle2 },
-  changes_requested: { label: 'Changes requested', tone: 'red', icon: AlertCircle },
+  changes_requested: { label: 'Changes requested', tone: 'orange', icon: AlertCircle },
 }
 
 export function SubmissionPill({ status, className }) {

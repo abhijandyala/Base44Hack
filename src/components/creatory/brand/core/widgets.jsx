@@ -1,19 +1,20 @@
 // Shared building blocks for the brand core screens (Home, Analytics, Campaigns, Campaign detail).
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Plus, Sparkles, X } from 'lucide-react'
+import { ArrowUpRight, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { cn } from '@/lib/utils'
 import { formatCompact } from '@/lib/creatory/format'
-import { Skeleton } from '@/components/creatory/ui'
+import { Skeleton, Stat } from '@/components/creatory/ui'
 
 // ---------- Section + widget chrome ----------
+// Section heading that sits on the canvas (outside panels).
 export function SectionHeader({ title, sub, actions, className, as: Tag = 'h2' }) {
   return (
-    <div className={cn('mb-4 flex flex-wrap items-end justify-between gap-3', className)}>
+    <div className={cn('mb-3 flex flex-wrap items-end justify-between gap-3', className)}>
       <div className="min-w-0">
-        <Tag className="text-[22px] font-semibold leading-tight tracking-tight text-neutral-950">{title}</Tag>
+        <Tag className="text-xl font-medium leading-tight tracking-tight text-neutral-950">{title}</Tag>
         {sub && <p className="mt-0.5 text-[13px] text-neutral-500">{sub}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -21,32 +22,44 @@ export function SectionHeader({ title, sub, actions, className, as: Tag = 'h2' }
   )
 }
 
-export function ViewAllLink({ to, search, children = 'View all' }) {
+// Glass "View all" pill (reference: white frosted pill, top-right of a tile).
+export function ViewAllLink({ to, search, params, children = 'View all', className }) {
   return (
-    <Link to={to} search={search} className="inline-flex h-8 items-center gap-1 rounded-[10px] border border-zinc-200 bg-white px-3 text-[13px] font-semibold text-neutral-900 transition hover:bg-zinc-50">
+    <Link to={to} search={search} params={params} className={cn('inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/80 bg-white/80 px-3.5 text-[13px] font-medium text-neutral-900 shadow-sm backdrop-blur transition hover:bg-white', className)}>
       {children}
       <ArrowUpRight className="size-3.5" aria-hidden />
     </Link>
   )
 }
 
+// One glass panel with a heading and flat rows inside (no nested cards).
 export function WidgetCard({ title, icon: Icon, sub, action, children, className, bodyClassName }) {
   return (
-    <section className={cn('rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]', className)}>
+    <section className={cn(PANEL, className)}>
       {title && (
-        <header className="flex items-center justify-between gap-3 border-b border-zinc-100 px-5 py-4">
-          <div className="min-w-0">
-            <h3 className="flex items-center gap-1.5 text-[15px] font-semibold text-neutral-950">
-              {title}
-              {Icon && <Icon className="size-4 text-neutral-400" aria-hidden />}
-            </h3>
-            {sub && <p className="text-xs text-neutral-500">{sub}</p>}
+        <header className="flex items-start justify-between gap-3 px-5 pb-1 pt-5">
+          <div className="flex min-w-0 items-center gap-3">
+            {Icon && <IconDot icon={Icon} />}
+            <div className="min-w-0">
+              <h3 className="text-lg font-medium leading-tight tracking-tight text-neutral-950">{title}</h3>
+              {sub && <p className="text-xs text-neutral-500">{sub}</p>}
+            </div>
           </div>
           {action}
         </header>
       )}
-      <div className={cn('p-2', bodyClassName)}>{children}</div>
+      <div className={cn('p-3', bodyClassName)}>{children}</div>
     </section>
+  )
+}
+
+// Glass panel surface (same look as the shared Card).
+export const PANEL = 'rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
+
+// Plain icon (no container), sized for rows.
+export function IconDot({ icon: Icon, className, size = 'md' }) {
+  return (
+    <Icon className={cn('shrink-0 text-neutral-900', size === 'sm' ? 'size-5' : 'size-6', className)} strokeWidth={1.7} aria-hidden />
   )
 }
 
@@ -64,10 +77,10 @@ export function RowsSkeleton({ rows = 3, className }) {
     <div className={cn('space-y-2 p-2', className)}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3 py-1.5">
-          <Skeleton className="size-8 rounded-full" />
+          <Skeleton className="size-9 rounded-full bg-white/70" />
           <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-3 w-2/3 rounded-md" />
-            <Skeleton className="h-2.5 w-1/3 rounded-md" />
+            <Skeleton className="h-3 w-2/3 rounded-md bg-white/70" />
+            <Skeleton className="h-2.5 w-1/3 rounded-md bg-white/70" />
           </div>
         </div>
       ))}
@@ -80,11 +93,9 @@ export function MiniEmpty({ icon: Icon, title, description, action, className })
   return (
     <div className={cn('flex flex-col items-center justify-center px-4 py-10 text-center', className)}>
       {Icon && (
-        <span className="mb-3 grid size-11 place-items-center rounded-full border border-zinc-200 bg-white text-neutral-500 shadow-sm">
-          <Icon className="size-5" aria-hidden />
-        </span>
+        <Icon className="mb-3 size-7 text-neutral-900" strokeWidth={1.7} aria-hidden />
       )}
-      <p className="text-[15px] font-semibold text-neutral-900">{title}</p>
+      <p className="text-[15px] font-medium text-neutral-900">{title}</p>
       {description && <p className="mt-0.5 max-w-xs text-[13px] text-neutral-500">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -92,40 +103,21 @@ export function MiniEmpty({ icon: Icon, title, description, action, className })
 }
 
 // ---------- Metric tiles ----------
-const TILE_TONES = {
-  blue: 'bg-blue-50 text-blue-500',
-  orange: 'bg-orange-50 text-orange-500',
-  green: 'bg-green-50 text-green-600',
-  violet: 'bg-violet-50 text-violet-500',
-  red: 'bg-red-50 text-red-500',
-  amber: 'bg-amber-50 text-amber-500',
-  neutral: 'bg-zinc-100 text-neutral-600',
-}
-
-export function MetricTile({ icon: Icon, label, value, delta, sub, tone = 'blue', loading, className, compact }) {
-  return (
-    <div className={cn('flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white', compact ? 'p-3' : 'p-4', className)}>
-      {Icon && (
-        <span className={cn('grid shrink-0 place-items-center rounded-xl', compact ? 'size-9' : 'size-11', TILE_TONES[tone])}>
-          <Icon className={compact ? 'size-4' : 'size-5'} aria-hidden />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className="truncate text-[13px] text-neutral-500">{label}</p>
-        {loading ? (
-          <Skeleton className="mt-1.5 h-6 w-16 rounded-md" />
-        ) : (
-          <p className={cn('font-bold leading-tight tracking-tight text-neutral-950 tabular-nums', compact ? 'text-lg' : 'text-[22px]')}>{value}</p>
-        )}
-        {!loading && delta != null && (
-          <p className={cn('mt-0.5 text-xs font-semibold', delta < 0 ? 'text-red-600' : 'text-green-600')}>
-            {delta < 0 ? '↓' : '↑'} {Math.abs(delta).toFixed(1)}%
-          </p>
-        )}
-        {!loading && sub && <p className="mt-0.5 text-xs text-neutral-500">{sub}</p>}
+// Reference stat card (label, plain icon, big number) with a loading state.
+export function MetricTile({ icon, label, value, delta, sub, loading, className }) {
+  if (loading) {
+    return (
+      <div className={cn(PANEL, 'flex flex-col justify-between gap-4 p-5', className)} aria-hidden>
+        <Skeleton className="h-4 w-24 rounded-md bg-white/80" />
+        <div className="flex items-end justify-between">
+          <Skeleton className="size-6 rounded-md bg-white/80" />
+          <Skeleton className="h-8 w-20 rounded-md bg-white/80" />
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
+  const d = typeof delta === 'number' && delta > 0 ? `${delta.toFixed(1)}%` : null
+  return <Stat icon={icon} label={sub ? `${label} · ${sub}` : label} value={value} delta={d} className={className} />
 }
 
 // Percent change between the first and second half of a daily series.
@@ -139,13 +131,6 @@ export function halfDelta(series, key) {
 }
 
 // ---------- Line chart with dark tooltip + removable metric chips ----------
-const CHIP_TINT = {
-  '#3B82F6': 'bg-blue-50 text-blue-600',
-  '#F97316': 'bg-orange-50 text-orange-600',
-  '#22C55E': 'bg-green-50 text-green-700',
-  '#8B5CF6': 'bg-violet-50 text-violet-600',
-  '#EF4444': 'bg-red-50 text-red-600',
-}
 
 const longDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -177,7 +162,7 @@ function ChartTooltip({ active, payload, label, metrics }) {
   )
 }
 
-export function MetricsChart({ data, metrics, loading, height = 280, className }) {
+export function MetricsChart({ data, metrics, loading, height = 280, className, title, sub, actions }) {
   const [active, setActive] = useState(() => metrics.map((m) => m.key))
   const [adding, setAdding] = useState(false)
   const addRef = useRef(null)
@@ -204,29 +189,35 @@ export function MetricsChart({ data, metrics, loading, height = 280, className }
   }, [data])
 
   return (
-    <div className={cn('rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5', className)}>
+    <section className={cn(PANEL, 'p-5 sm:p-6', className)}>
+      {(title || actions) && (
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h3 className="text-lg font-medium leading-tight tracking-tight text-neutral-950">{title}</h3>}
+            {sub && <p className="mt-0.5 text-xs text-neutral-500">{sub}</p>}
+          </div>
+          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        </header>
+      )}
       {loading ? (
         <div style={{ height }}>
-          <Skeleton className="size-full rounded-xl" />
+          <Skeleton className="size-full rounded-2xl bg-white/70" />
         </div>
       ) : (
         <div className="relative" style={{ height }}>
-          <span className="pointer-events-none absolute left-14 top-3 flex select-none items-center gap-1.5 text-2xl font-bold tracking-tight text-neutral-200" aria-hidden>
-            <Sparkles className="size-6" /> Creatory
-          </span>
           {shown.length === 0 ? (
             <div className="grid h-full place-items-center text-sm text-neutral-500">Add a metric to see the chart.</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-                <CartesianGrid vertical={false} stroke="#F1F1F3" />
+                <CartesianGrid vertical={false} stroke="rgba(23,23,23,0.06)" />
                 <XAxis dataKey="date" ticks={ticks} tickFormatter={shortDate} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#71717A' }} dy={8} />
                 {shown.map((m, i) => (
                   <YAxis key={m.key} yAxisId={m.key} hide={i > 0} allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#71717A' }} tickFormatter={(v) => formatCompact(v)} domain={[0, (max) => Math.max(4, Math.ceil(max * 1.1))]} />
                 ))}
                 <Tooltip content={<ChartTooltip metrics={shown} />} cursor={{ stroke: '#A1A1AA', strokeWidth: 1 }} />
                 {shown.map((m) => (
-                  <Line key={m.key} yAxisId={m.key} type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} isAnimationActive />
+                  <Line key={m.key} yAxisId={m.key} type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2} strokeDasharray={m.dash ? '5 4' : undefined} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} isAnimationActive />
                 ))}
               </LineChart>
             </ResponsiveContainer>
@@ -236,9 +227,9 @@ export function MetricsChart({ data, metrics, loading, height = 280, className }
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <AnimatePresence initial={false}>
           {shown.map((m) => (
-            <motion.span key={m.key} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className={cn('inline-flex h-7 items-center gap-1 rounded-lg pl-2.5 pr-1 text-[13px] font-semibold', CHIP_TINT[m.color] ?? 'bg-zinc-100 text-neutral-700')}>
+            <motion.span key={m.key} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-neutral-950 pl-3 pr-1.5 text-[13px] font-medium text-white">
               {m.label}
-              <button type="button" aria-label={`Hide ${m.label}`} onClick={() => setActive((a) => a.filter((k) => k !== m.key))} className="grid size-5 place-items-center rounded-md hover:bg-black/5">
+              <button type="button" aria-label={`Hide ${m.label}`} onClick={() => setActive((a) => a.filter((k) => k !== m.key))} className="grid size-5 place-items-center rounded-md bg-white/20 hover:bg-white/35">
                 <X className="size-3.5" aria-hidden />
               </button>
             </motion.span>
@@ -251,13 +242,13 @@ export function MetricsChart({ data, metrics, loading, height = 280, className }
             aria-expanded={adding}
             disabled={!hidden.length}
             onClick={() => setAdding((o) => !o)}
-            className="grid size-7 place-items-center rounded-full border border-dashed border-zinc-300 text-neutral-500 transition hover:border-zinc-400 hover:text-neutral-800 disabled:opacity-40"
+            className="grid size-8 place-items-center rounded-xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm transition hover:bg-white hover:text-neutral-900 disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden />
           </button>
           <AnimatePresence>
             {adding && hidden.length > 0 && (
-              <motion.ul initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }} className="absolute bottom-full left-1/2 z-10 mb-2 w-44 -translate-x-1/2 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg">
+              <motion.ul initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }} className="absolute bottom-full left-1/2 z-10 mb-2 w-44 -translate-x-1/2 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
                 {hidden.map((m) => (
                   <li key={m.key}>
                     <button
@@ -266,7 +257,7 @@ export function MetricsChart({ data, metrics, loading, height = 280, className }
                         setActive((a) => [...a, m.key])
                         setAdding(false)
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-zinc-100"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-neutral-900/5"
                     >
                       <span className="size-2 rounded-full" style={{ background: m.color }} aria-hidden />
                       {m.label}
@@ -278,7 +269,7 @@ export function MetricsChart({ data, metrics, loading, height = 280, className }
           </AnimatePresence>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -304,7 +295,7 @@ export function ActivityHeatmap({ dates = [], weeks = 18, today = new Date() }) 
       }),
     )
   }, [dates, weeks, today])
-  const tone = (c) => (c === 0 ? 'bg-zinc-100' : c === 1 ? 'bg-blue-200' : c === 2 ? 'bg-blue-400' : 'bg-blue-600')
+  const tone = (c) => (c === 0 ? 'bg-neutral-900/[0.06]' : c === 1 ? 'bg-blue-200' : c === 2 ? 'bg-blue-400' : 'bg-blue-600')
 
   return (
     <div className="flex gap-2 overflow-x-auto">
@@ -350,8 +341,8 @@ export function CountryBars({ rows }) {
             </span>
             <span className="font-semibold tabular-nums text-neutral-900">{r.share.toFixed(0)}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
-            <motion.div className="h-full rounded-full bg-blue-500" initial={{ width: 0 }} animate={{ width: `${(r.share / max) * 100}%` }} transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.05 }} />
+          <div className="h-2 overflow-hidden rounded-full bg-neutral-900/[0.06]">
+            <motion.div className="h-full rounded-full bg-neutral-950" initial={{ width: 0 }} animate={{ width: `${(r.share / max) * 100}%` }} transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.05 }} />
           </div>
         </li>
       ))}
@@ -364,5 +355,5 @@ export function campaignStatus(c) {
   if (c.status === 'draft') return { label: 'Draft', tone: 'neutral' }
   if (c.status === 'archived') return { label: 'Archived', tone: 'neutral' }
   if (c.is_on_marketplace) return { label: 'On Marketplace', tone: 'outlineGreen' }
-  return { label: 'Hidden from marketplace', tone: 'orange' }
+  return { label: 'Hidden from marketplace', tone: 'neutral' }
 }

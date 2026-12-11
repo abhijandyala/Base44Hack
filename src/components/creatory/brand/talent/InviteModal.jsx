@@ -61,7 +61,7 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
     return (
       <div className="space-y-2">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-[72px] rounded-[14px]" />
+          <Skeleton key={i} className="h-[68px] rounded-2xl" />
         ))}
       </div>
     )
@@ -86,42 +86,42 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
   return (
     <div className="space-y-4">
       {creators.length > 1 && (
-        <div className="flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
+        <div className="flex items-center gap-3 border-b border-neutral-900/5 pb-4">
           <span className="flex -space-x-2">
             {creators.slice(0, 6).map((c) => (
-              <Avatar key={c.id} name={c.name} color={c.avatar_color} size={30} className="rounded-full ring-2 ring-white" />
+              <Avatar key={c.id} name={c.name} color={c.avatar_color} src={c.avatar_url} size={30} className="rounded-full ring-2 ring-white" />
             ))}
           </span>
           <span className="truncate text-sm text-neutral-600">{creators.map((c) => c.name.split(' ')[0]).join(', ')}</span>
         </div>
       )}
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-neutral-900">Active campaigns</legend>
-        <div className="space-y-2" role="radiogroup">
+        <legend className="mb-2 text-sm font-medium text-neutral-900">Active campaigns</legend>
+        <div className="-mx-2 space-y-1" role="radiogroup">
           {campaigns.map((c) => {
             const selected = chosen?.id === c.id
             return (
               <label
                 key={c.id}
                 className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-[14px] border p-2.5 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-500/20',
-                  selected ? 'border-blue-500 bg-blue-50/50 ring-1 ring-blue-500' : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50',
+                  'flex cursor-pointer items-center gap-3 rounded-2xl p-2 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-neutral-950/10',
+                  selected ? 'bg-neutral-950/[0.06]' : 'hover:bg-neutral-950/[0.03]',
                 )}
               >
                 <input type="radio" name="invite-campaign" className="sr-only" checked={selected} onChange={() => setPicked(c.id)} />
-                <CoverImage seed={c.cover_seed} className="size-12 shrink-0 rounded-xl" />
+                <CoverImage seed={c.cover_seed} image={c.cover_url} className="size-12 shrink-0 rounded-2xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-neutral-950">{c.title}</span>
+                  <span className="block truncate text-sm font-medium text-neutral-950">{c.title}</span>
                   <span className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500">
                     {CONTENT_TYPE_LABELS[c.content_type]} · {rateLabel(c.rate)}
                     <span className="flex -space-x-1">
                       {c.platforms.map((p) => (
-                        <PlatformIcon key={p} platform={p} size={16} />
+                        <PlatformIcon key={p} platform={p} size={20} />
                       ))}
                     </span>
                   </span>
                 </span>
-                <span className={cn('grid size-5 shrink-0 place-items-center rounded-full border', selected ? 'border-blue-500 bg-blue-500 text-white' : 'border-zinc-300')}>
+                <span className={cn('grid size-5 shrink-0 place-items-center rounded-md border', selected ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300')}>
                   {selected && <Check className="size-3" aria-hidden />}
                 </span>
               </label>
@@ -129,11 +129,11 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
           })}
         </div>
       </fieldset>
-      <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
+      <div className="flex justify-end gap-2 border-t border-neutral-900/5 pt-4">
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button leftIcon={Send} loading={invite.isPending} disabled={!chosen} onClick={() => invite.mutate(chosen)}>
+        <Button variant="black" leftIcon={Send} loading={invite.isPending} disabled={!chosen} onClick={() => invite.mutate(chosen)}>
           {creators.length > 1 ? `Send ${creators.length} invites` : 'Send invite'}
         </Button>
       </div>

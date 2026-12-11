@@ -98,3 +98,14 @@
     outline-offset: 2px;
   }
 }
+
+/* Creatory: soft lavender → blush canvas (reference style). */
+@layer components {
+  .creatory-bg {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #e7e6f7 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 110%, #f8e3ea 0%, transparent 60%),
+      linear-gradient(160deg, #f1f0f8 0%, #f4eff6 50%, #f7ecf0 100%);
+    background-attachment: fixed;
+  }
+}

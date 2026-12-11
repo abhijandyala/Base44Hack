@@ -183,7 +183,7 @@ const SHOTS = {
   tutorial: ['What we are making or solving', 'Step-by-step close-ups', 'The final result'],
 }
 
-const RATE_HINTS = { ugc_video: 150, organic_post: 200, influencer_post: 300, review: 175, unboxing: 120, tutorial: 200 }
+const RATE_HINTS = { ugc_video: 15, organic_post: 20, influencer_post: 35, review: 25, unboxing: 12, tutorial: 20 }
 
 export function pickTypeFor(brand) {
   const n = brand?.niches ?? []
@@ -273,7 +273,7 @@ export const SUGGESTIONS = {
       icon: 'globe',
       label: 'What rate fits this campaign?',
       run: (d) => {
-        const amount = RATE_HINTS[d.content_type] ?? 150
+        const amount = RATE_HINTS[d.content_type] ?? 15
         const unit = d.rate_unit || 'video'
         return { patch: { rate_unit: unit, rate_amount: String(unit === 'month' ? amount * 3 : amount), rate_section: Math.max(d.rate_section, 2) }, reply: `Listings like this usually show around ${formatMoney(amount)} per video. I filled it in — it's only displayed on your listing; Creatory doesn't process payments.` }
       },
@@ -314,7 +314,7 @@ export const SUGGESTIONS = {
 // Canned replies for the composer (local tips, not an AI call).
 export function tipFor(text, d) {
   const t = text.toLowerCase()
-  if (/rate|pay|price|budget|\$/.test(t)) return 'Rates are shown on your listing as information for creators. Most short-form videos list between $100 and $300 each. Creatory doesn’t handle payments.'
+  if (/rate|pay|price|budget|\$/.test(t)) return 'Rates are shown on your listing as information for creators. Most short-form videos on Creatory list between $10 and $40 each, depending on the brand. Creatory doesn’t handle payments.'
   if (/platform|tiktok|instagram|youtube/.test(t)) return 'Pick the platforms your customers actually scroll. Start with one or two and add more once you see which videos land.'
   if (/brief|film|script|shot/.test(t)) return 'Great briefs name the hook, the must-show moment and the tone, then leave the rest to the creator. Avoid full scripts.'
   if (/follower|creator|who/.test(t)) return 'Small creators (1K–10K) often have the highest engagement. A low minimum gets you more applicants to choose from.'

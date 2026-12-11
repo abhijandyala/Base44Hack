@@ -182,21 +182,21 @@ export default function NewCampaignWizard() {
   const sidekick = <Sidekick draft={draft} brand={brand} onApply={update} onClose={() => setSidekickOpen(false)} />
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-[#F4F4F5] text-neutral-900">
+    <div className="creatory-bg flex h-dvh overflow-hidden text-neutral-900">
       {/* Left rail */}
       <aside className="hidden w-[232px] shrink-0 flex-col p-4 lg:flex">
-        <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-10 place-items-center rounded-full border border-zinc-200 bg-white text-neutral-700 shadow-sm transition hover:bg-zinc-50">
-          <X className="size-[18px]" aria-hidden />
+        <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white">
+          <X className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
         <Stepper draft={draft} onJump={goTo} />
         <div className="mt-auto space-y-3">
           <Button variant="outline" className="w-full" leftIcon={RotateCcw} onClick={() => setConfirmClear(true)}>
             Clear draft
           </Button>
-          <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-white p-2.5">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/80 bg-white/70 p-1.5 pr-4 shadow-sm backdrop-blur">
             <BrandLogo brand={brand} size={32} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{brand?.name ?? 'Your brand'}</p>
+              <p className="break-words text-sm font-medium">{brand?.name ?? 'Your brand'}</p>
               <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">Brand workspace</p>
             </div>
           </div>
@@ -204,31 +204,31 @@ export default function NewCampaignWizard() {
       </aside>
 
       {/* Centre card */}
-      <main className="flex min-w-0 flex-1 flex-col p-0 lg:py-2 lg:pr-2">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white lg:rounded-[20px] lg:border lg:border-zinc-200">
-          <header className={cn('relative z-10 border-b border-zinc-100 bg-white px-5 py-4 transition-shadow sm:px-8', scrolled && 'shadow-[0_6px_16px_-12px_rgba(0,0,0,0.25)]')}>
+      <main className="flex min-w-0 flex-1 flex-col p-0 lg:py-3 lg:pr-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-[28px] lg:border lg:border-white/80 lg:shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)]">
+          <header className={cn('relative z-10 border-b border-neutral-900/5 px-5 py-5 transition-shadow sm:px-8', scrolled && 'shadow-[0_6px_16px_-12px_rgba(0,0,0,0.25)]')}>
             <div className="flex items-start gap-3">
-              <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 lg:hidden">
-                <X className="size-4" aria-hidden />
+              <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-9 shrink-0 place-items-center rounded-2xl border border-white/80 bg-white/70 lg:hidden">
+                <X className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-neutral-500 lg:hidden">
+                <p className="text-xs font-medium text-neutral-500 lg:hidden">
                   Step {draft.step + 1} of {STEPS.length}
                 </p>
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={step.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
-                    <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">{step.title}</h1>
+                    <h1 className="text-[26px] font-medium tracking-tight text-neutral-950">{step.title}</h1>
                     <p className="text-sm text-neutral-500">{step.sub}</p>
                   </motion.div>
                 </AnimatePresence>
               </div>
               {!sidekickOpen && (
-                <Button variant="soft" size="sm" leftIcon={Sparkles} onClick={() => setSidekickOpen(true)} className="bg-violet-50 text-violet-700 hover:bg-violet-100">
+                <Button variant="outline" size="sm" leftIcon={Sparkles} onClick={() => setSidekickOpen(true)}>
                   Sidekick
                 </Button>
               )}
             </div>
-            <ProgressBar value={draft.step + 1} max={STEPS.length} className="mt-3 lg:hidden" />
+            <ProgressBar value={draft.step + 1} max={STEPS.length} className="mt-3 lg:hidden [&>div]:bg-neutral-950" />
           </header>
 
           <div ref={bodyRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="min-h-0 flex-1 overflow-y-auto">
@@ -241,7 +241,7 @@ export default function NewCampaignWizard() {
             </div>
           </div>
 
-          <footer className="flex flex-wrap items-center gap-3 border-t border-zinc-100 bg-white px-5 py-3.5 sm:px-8">
+          <footer className="flex flex-wrap items-center gap-3 border-t border-neutral-900/5 px-5 py-3.5 sm:px-8">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-neutral-500" aria-live="polite">
               {saveState === 'saving' ? (
                 <>
@@ -249,8 +249,8 @@ export default function NewCampaignWizard() {
                 </>
               ) : (
                 <>
-                  <Check className="size-3.5 text-green-600" aria-hidden />
-                  <span className="truncate">Saved on this device · we'll keep it as a draft when you leave</span>
+                  <Check className="size-3.5 text-neutral-900" aria-hidden />
+                  <span>Saved on this device · we'll keep it as a draft when you leave</span>
                 </>
               )}
             </p>
@@ -263,12 +263,14 @@ export default function NewCampaignWizard() {
                   <Button variant="outline" onClick={saveDraft} loading={create.isPending && create.variables === 'draft'} disabled={create.isPending || !!published}>
                     Save as draft
                   </Button>
-                  <Button variant="black" onClick={publish} loading={create.isPending && create.variables === 'active'} disabled={create.isPending || !!published}>
+                  <Button variant="primary" onClick={publish} loading={create.isPending && create.variables === 'active'} disabled={create.isPending || !!published}>
                     Publish to marketplace
                   </Button>
                 </>
               ) : (
-                <Button onClick={next}>Continue</Button>
+                <Button variant="primary" onClick={next}>
+                  Continue
+                </Button>
               )}
             </div>
           </footer>
@@ -325,7 +327,7 @@ export default function NewCampaignWizard() {
 function Stepper({ draft, onJump }) {
   return (
     <ol className="relative mt-6 space-y-1" aria-label="Steps">
-      <span className="absolute bottom-4 left-[13px] top-4 w-px bg-zinc-300" aria-hidden />
+      <span className="absolute bottom-4 left-[13px] top-4 w-px bg-neutral-900/10" aria-hidden />
       {STEPS.map((s, i) => {
         const st = stepState(i, draft)
         const reachable = i <= draft.furthest
@@ -336,12 +338,12 @@ function Stepper({ draft, onJump }) {
               disabled={!reachable || st === 'current'}
               onClick={() => onJump(i)}
               aria-current={st === 'current' ? 'step' : undefined}
-              className={cn('flex w-full items-center gap-3 rounded-lg py-2 text-left transition', reachable && st !== 'current' && 'hover:translate-x-0.5', !reachable && 'cursor-not-allowed')}
+              className={cn('flex w-full items-center gap-3 rounded-xl py-2 text-left transition', reachable && st !== 'current' && 'hover:translate-x-0.5', !reachable && 'cursor-not-allowed')}
             >
-              <span className={cn('relative grid size-[27px] shrink-0 place-items-center rounded-full text-xs font-bold ring-4 ring-[#F4F4F5] transition-colors', st === 'done' && 'bg-green-500 text-white', st === 'current' && 'bg-neutral-950 text-white', st === 'todo' && 'bg-zinc-200 text-neutral-500')}>
+              <span className={cn('relative grid size-[27px] shrink-0 place-items-center rounded-lg text-xs font-medium transition-colors', st === 'done' && 'bg-neutral-950 text-white', st === 'current' && 'bg-blue-600 text-white', st === 'todo' && 'border border-neutral-300 bg-white/80 text-neutral-500')}>
                 {st === 'done' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
               </span>
-              <span className={cn('text-[16px] font-medium', st === 'done' && 'text-green-600', st === 'current' && 'font-semibold text-neutral-950', st === 'todo' && 'text-neutral-400')}>{s.label}</span>
+              <span className={cn('text-[16px] font-medium', st === 'done' && 'text-neutral-700', st === 'current' && 'text-neutral-950', st === 'todo' && 'text-neutral-400')}>{s.label}</span>
             </button>
           </li>
         )
@@ -352,7 +354,7 @@ function Stepper({ draft, onJump }) {
 
 function PublishedOverlay({ title }) {
   const dots = Array.from({ length: 18 }, (_, i) => i)
-  const colors = ['#3B82F6', '#22C55E', '#F59E0B', '#EC4899', '#8B5CF6']
+  const colors = ['#2563EB', '#0a0a0a', '#60A5FA', '#a3a3a3', '#1D4ED8']
   return (
     <motion.div className="fixed inset-0 z-[60] grid place-items-center bg-white/80 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="status" aria-live="assertive">
       <div className="relative flex flex-col items-center text-center">
@@ -369,10 +371,10 @@ function PublishedOverlay({ title }) {
             />
           )
         })}
-        <motion.span initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }} className="grid size-20 place-items-center rounded-full bg-green-500 text-white shadow-lg shadow-green-500/30">
-          <PartyPopper className="size-9" aria-hidden />
+        <motion.span initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }} className="grid place-items-center text-neutral-950">
+          <PartyPopper className="size-14" strokeWidth={1.5} aria-hidden />
         </motion.span>
-        <h2 className="mt-5 text-2xl font-semibold tracking-tight text-neutral-950">Your campaign is live</h2>
+        <h2 className="mt-5 text-2xl font-medium tracking-tight text-neutral-950">Your campaign is live</h2>
         <p className="mt-1 max-w-sm text-sm text-neutral-500">“{title}” is now on the marketplace.</p>
       </div>
     </motion.div>
@@ -381,35 +383,35 @@ function PublishedOverlay({ title }) {
 
 function WizardSkeleton() {
   return (
-    <div className="flex h-dvh overflow-hidden bg-[#F4F4F5]" aria-busy="true">
+    <div className="creatory-bg flex h-dvh overflow-hidden" aria-busy="true">
       <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-4 lg:flex">
-        <Skeleton className="size-10 rounded-full bg-zinc-200" />
+        <Skeleton className="size-10 rounded-2xl bg-white/70" />
         {STEPS.map((s) => (
           <div key={s.key} className="flex items-center gap-3">
-            <Skeleton className="size-7 rounded-full bg-zinc-200" />
-            <Skeleton className="h-4 w-24 rounded-md bg-zinc-200" />
+            <Skeleton className="size-7 rounded-lg bg-white/70" />
+            <Skeleton className="h-4 w-24 rounded-md bg-white/70" />
           </div>
         ))}
       </aside>
-      <main className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
-        <div className="flex flex-1 flex-col overflow-hidden bg-white lg:rounded-[20px] lg:border lg:border-zinc-200">
-          <div className="space-y-2 border-b border-zinc-100 px-8 py-5">
+      <main className="flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
+        <div className="flex flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-[28px] lg:border lg:border-white/80">
+          <div className="space-y-2 border-b border-neutral-900/5 px-8 py-5">
             <Skeleton className="h-7 w-64 rounded-md" />
             <Skeleton className="h-4 w-80 rounded-md" />
           </div>
           <div className="mx-auto w-full max-w-[850px] space-y-6 px-8 py-8">
             <Skeleton className="h-5 w-40 rounded-md" />
-            <Skeleton className="h-11 w-full rounded-[10px]" />
+            <Skeleton className="h-11 w-full rounded-2xl" />
             <Skeleton className="h-5 w-40 rounded-md" />
             <div className="grid gap-3 sm:grid-cols-2">
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-[74px] rounded-[14px]" />
+                <Skeleton key={i} className="h-[74px] rounded-3xl" />
               ))}
             </div>
           </div>
-          <div className="mt-auto flex justify-end gap-2 border-t border-zinc-100 px-8 py-3.5">
-            <Skeleton className="h-10 w-20 rounded-[10px]" />
-            <Skeleton className="h-10 w-28 rounded-[10px]" />
+          <div className="mt-auto flex justify-end gap-2 border-t border-neutral-900/5 px-8 py-3.5">
+            <Skeleton className="h-10 w-20 rounded-full" />
+            <Skeleton className="h-10 w-28 rounded-full" />
           </div>
         </div>
       </main>

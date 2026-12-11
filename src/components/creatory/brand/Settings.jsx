@@ -1,8 +1,8 @@
-// Brand Settings: Company profile form (saveBrand), read-only Team card, and a sign-out Danger zone.
+// Brand Settings: pill tabs for Company profile form (saveBrand), read-only Team, and Account (sign out).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { motion } from 'framer-motion'
-import { BadgeCheck, Building2, Check, LogOut, ShieldAlert, Users } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { BadgeCheck, Building2, Check, Globe, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -10,15 +10,23 @@ import { api } from '@/lib/creatory/api'
 import { CATEGORIES } from '@/lib/creatory/fixtures'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton } from '@/components/creatory/ui'
+import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton, VerifiedBadge } from '@/components/creatory/ui'
 
 const PALETTE = ['#0A0A0A', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#E58FB0', '#EF4444', '#F59E0B', '#22C55E', '#2F6B4F', '#0EA5E9', '#7C4A2D']
 
 const SECTIONS = [
-  { id: 'company', label: 'Company', icon: Building2 },
-  { id: 'team', label: 'Team', icon: Users },
-  { id: 'danger', label: 'Danger zone', icon: ShieldAlert },
+  { value: 'company', label: 'Company', icon: Building2 },
+  { value: 'team', label: 'Team', icon: Users },
+  { value: 'account', label: 'Account', icon: ShieldAlert },
 ]
+
+const PANEL = 'rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
+
+function IconTile({ icon: Icon }) {
+  return (
+    <Icon className="size-5 shrink-0 text-neutral-900" aria-hidden />
+  )
+}
 
 const toForm = (b) => ({ name: b?.name ?? '', domain: b?.domain ?? '', description: b?.description ?? '', niches: b?.niches ?? [], logo_color: b?.logo_color ?? PALETTE[1] })
 
@@ -38,41 +46,35 @@ export default function BrandSettings() {
   const [active, setActive] = useState('company')
   const q = useQuery({ queryKey: ['brand', { brand_id }], queryFn: () => api.getBrand({ brand_id }), enabled: !!brand_id })
 
-  const jump = (id) => {
-    setActive(id)
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
-    <AppPage title="Settings" subtitle="Manage your brand profile and account">
-      <div className="mx-auto grid max-w-[980px] gap-8 md:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="md:sticky md:top-0 md:self-start">
-          <p className="mb-2 px-3 text-xs font-medium text-neutral-500">Workspace</p>
-          <ul className="flex gap-1 overflow-x-auto md:flex-col">
-            {SECTIONS.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => jump(s.id)} aria-current={active === s.id ? 'true' : undefined} className={cn('flex w-full items-center gap-2.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-sm font-medium transition', active === s.id ? 'bg-zinc-100 text-neutral-950' : 'text-neutral-600 hover:bg-zinc-50 hover:text-neutral-900')}>
-                  <s.icon className="size-4" aria-hidden />
-                  {s.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="min-w-0 space-y-12 pb-10">
-          {!brand_id ? (
-            <EmptyState icon={Building2} title="No brand profile yet" description="Finish brand onboarding to set up your company profile." />
-          ) : q.isLoading ? (
-            <FormSkeleton />
-          ) : q.isError ? (
-            <ErrorState error={q.error} onRetry={() => q.refetch()} />
-          ) : (
-            <CompanyForm brand={q.data.brand} />
-          )}
-          <TeamCard user={user} brand={q.data?.brand} />
-          <DangerZone />
+    <AppPage title="Settings" subtitle="Your brand profile, team and account.">
+      <div className="mx-auto max-w-[1100px] space-y-5 pb-10">
+        <div role="tablist" aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1">
+          {SECTIONS.map((t) => (
+            <Chip key={t.value} role="tab" aria-selected={active === t.value} selected={active === t.value} onClick={() => setActive(t.value)} className="h-10 px-5 text-sm shadow-sm">
+              {t.label}
+            </Chip>
+          ))}
         </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+            {active === 'company' &&
+              (!brand_id ? (
+                <div className={PANEL}>
+                  <EmptyState icon={Building2} title="No brand profile yet" description="Finish brand onboarding to set up your company profile." />
+                </div>
+              ) : q.isLoading ? (
+                <FormSkeleton />
+              ) : q.isError ? (
+                <ErrorState error={q.error} onRetry={() => q.refetch()} />
+              ) : (
+                <CompanyForm brand={q.data.brand} />
+              ))}
+            {active === 'team' && <TeamCard user={user} brand={q.data?.brand} />}
+            {active === 'account' && <DangerZone user={user} />}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </AppPage>
   )
@@ -110,25 +112,17 @@ function CompanyForm({ brand }) {
     save.mutate({ name: form.name.trim(), domain: form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''), description: form.description.trim(), niches: form.niches, logo_color: form.logo_color })
   }
 
+  const website = form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, '')
   return (
-    <motion.form id="settings-company" onSubmit={submit} noValidate initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="scroll-mt-4 space-y-8">
-      <div>
-        <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-tight text-neutral-950">
-          Company
-          {brand.is_verified && <BadgeCheck className="size-5 text-blue-500" aria-label="Verified brand" />}
-        </h2>
-        <p className="text-sm text-neutral-500">How {brand.name} shows up to creators.</p>
-      </div>
-
-      <section className="space-y-3">
-        <h3 className="text-[15px] font-semibold text-neutral-950">Brand logo</h3>
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-4">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <form id="settings-company" onSubmit={submit} noValidate className={cn(PANEL, 'divide-y divide-neutral-900/5 px-6 sm:px-8')}>
+        <section className="flex flex-wrap items-center gap-5 py-6">
           <motion.div key={form.logo_color} initial={{ scale: 0.9 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}>
-            <BrandLogo brand={{ name: form.name || brand.name, logo_color: form.logo_color }} size={64} className="rounded-2xl" />
+            <BrandLogo brand={{ name: form.name || brand.name, logo_color: form.logo_color }} size={72} className="rounded-[22px]" />
           </motion.div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-neutral-900">Logo color</p>
-            <p className="mb-2.5 text-xs text-neutral-500">Your initials on this color appear on every listing.</p>
+            <h2 className="text-lg font-medium tracking-tight text-neutral-950">Brand logo</h2>
+            <p className="mb-3 text-[13px] text-neutral-500">Your mark on this color appears on every listing.</p>
             <div role="radiogroup" aria-label="Logo color" className="flex flex-wrap gap-2">
               {PALETTE.map((c) => {
                 const on = form.logo_color.toLowerCase() === c.toLowerCase()
@@ -140,34 +134,38 @@ function CompanyForm({ brand }) {
               })}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="space-y-4">
-        <div>
-          <h3 className="text-[15px] font-semibold text-neutral-950">Company details</h3>
-          <p className="text-[13px] text-neutral-500">Your name, website and what you sell.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Company name" required error={errors.name}>
-            {(p) => <input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} className={inputClass} />}
-          </Field>
-          <Field label="Website" error={errors.domain}>
-            {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" className={inputClass} />}
-          </Field>
-          <Field label="Description" hint="One or two sentences creators will read on your listings." error={errors.description} className="sm:col-span-2">
-            {(p) => (
-              <div>
-                <textarea {...p} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'resize-y')} />
-                <p className={cn('mt-1 text-right text-xs', form.description.length > 280 ? 'text-red-600' : 'text-neutral-400')}>{form.description.length}/280</p>
-              </div>
-            )}
-          </Field>
-        </div>
-        <div className="space-y-2">
-          <p id="niches-label" className="text-sm font-semibold text-neutral-900">
-            Niches <span className="text-red-500">*</span>
-          </p>
+        <section className="space-y-4 py-6">
+          <div>
+            <h2 className="text-lg font-medium tracking-tight text-neutral-950">Company details</h2>
+            <p className="text-[13px] text-neutral-500">Your name, website and what you sell.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Company name" required error={errors.name}>
+              {(p) => <input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} className={inputClass} />}
+            </Field>
+            <Field label="Website" error={errors.domain}>
+              {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" className={inputClass} />}
+            </Field>
+            <Field label="Description" hint="One or two sentences creators will read on your listings." error={errors.description} className="sm:col-span-2">
+              {(p) => (
+                <div>
+                  <textarea {...p} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'resize-y')} />
+                  <p className={cn('mt-1 text-right text-xs', form.description.length > 280 ? 'text-red-600' : 'text-neutral-400')}>{form.description.length}/280</p>
+                </div>
+              )}
+            </Field>
+          </div>
+        </section>
+
+        <section className="space-y-3 py-6">
+          <div>
+            <h2 id="niches-label" className="text-lg font-medium tracking-tight text-neutral-950">
+              Niches <span className="text-red-500">*</span>
+            </h2>
+            <p className="text-[13px] text-neutral-500">Creators in these niches see your campaigns first.</p>
+          </div>
           <div role="group" aria-labelledby="niches-label" className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <Chip key={c} selected={form.niches.includes(c)} onClick={() => set({ niches: form.niches.includes(c) ? form.niches.filter((x) => x !== c) : [...form.niches, c] })}>
@@ -176,57 +174,90 @@ function CompanyForm({ brand }) {
             ))}
           </div>
           {errors.niches && <p className="text-xs font-medium text-red-600">{errors.niches}</p>}
-        </div>
-      </section>
+        </section>
 
-      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-2 bg-gradient-to-t from-white via-white to-white/0 px-1 pb-1 pt-4">
-        {dirty && (
-          <Button variant="ghost" onClick={() => setForm(initial)} disabled={save.isPending}>
-            Discard
+        <div className="flex flex-wrap items-center justify-end gap-2 py-5">
+          {dirty && <p className="mr-auto text-[13px] text-neutral-500">You have unsaved changes</p>}
+          {dirty && (
+            <Button variant="ghost" onClick={() => setForm(initial)} disabled={save.isPending}>
+              Discard
+            </Button>
+          )}
+          <Button type="submit" variant="primary" size="lg" disabled={!dirty} loading={save.isPending}>
+            Save changes
           </Button>
-        )}
-        <Button type="submit" variant="black" disabled={!dirty} loading={save.isPending}>
-          Save changes
-        </Button>
-      </div>
-    </motion.form>
+        </div>
+      </form>
+
+      <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+        <section className={cn(PANEL, 'p-6')}>
+          <h2 className="text-lg font-medium tracking-tight text-neutral-950">Listing profile</h2>
+          <p className="text-[13px] text-neutral-500">What creators see next to your campaigns.</p>
+          <dl className="mt-4 space-y-4">
+            <div className="flex items-center gap-3">
+              <IconTile icon={Building2} />
+              <dt className="flex-1 text-sm text-neutral-500">Name</dt>
+              <dd className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-neutral-950">
+                {form.name || brand.name}
+                {brand.is_verified && <VerifiedBadge size={16} label="Verified brand" />}
+              </dd>
+            </div>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Globe} />
+              <dt className="flex-1 text-sm text-neutral-500">Website</dt>
+              <dd className="min-w-0 truncate text-sm font-medium text-blue-600">{website || '—'}</dd>
+            </div>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Tag} />
+              <dt className="flex-1 text-sm text-neutral-500">Niches</dt>
+              <dd className="min-w-0 truncate text-right text-sm font-medium text-neutral-950">{form.niches.length ? form.niches.join(', ') : '—'}</dd>
+            </div>
+            <div className="flex items-center gap-3">
+              <IconTile icon={BadgeCheck} />
+              <dt className="flex-1 text-sm text-neutral-500">Status</dt>
+              <dd className="text-sm font-medium text-neutral-950">{brand.is_verified ? 'Verified' : 'Not verified yet'}</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+    </div>
   )
 }
 
 function TeamCard({ user, brand }) {
   return (
-    <section id="settings-team" className="scroll-mt-4 space-y-3">
-      <div>
-        <h2 className="text-[22px] font-semibold tracking-tight text-neutral-950">Team</h2>
-        <p className="text-sm text-neutral-500">People who can manage {brand?.name ?? 'this brand'}.</p>
-      </div>
-      <div className="rounded-2xl border border-zinc-200 bg-white">
-        <div className="flex items-center gap-3 p-4">
+    <section id="settings-team" className={cn(PANEL, 'max-w-3xl p-6 sm:px-8')}>
+      <h2 className="text-lg font-medium tracking-tight text-neutral-950">Team</h2>
+      <p className="text-[13px] text-neutral-500">People who can manage {brand?.name ?? 'this brand'}.</p>
+      <ul className="mt-4 divide-y divide-neutral-900/5">
+        <li className="flex items-center gap-3 py-3">
           <Avatar name={user.name} color="#0A0A0A" size={40} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-neutral-950">
+            <p className="truncate text-sm font-medium text-neutral-950">
               {user.name} <span className="font-normal text-neutral-500">(you)</span>
             </p>
             <p className="truncate text-xs text-neutral-500">{user.email}</p>
           </div>
           <Pill tone="dark">Owner</Pill>
-        </div>
-        <p className="border-t border-zinc-100 px-4 py-3 text-xs text-neutral-500">Inviting teammates is coming soon.</p>
-      </div>
+        </li>
+      </ul>
+      <p className="mt-2 text-xs text-neutral-500">Inviting teammates is coming soon.</p>
     </section>
   )
 }
 
-function DangerZone() {
+function DangerZone({ user }) {
   const { signOut } = useSession()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   return (
-    <section id="settings-danger" className="scroll-mt-4 space-y-3">
-      <h2 className="text-[22px] font-semibold tracking-tight text-neutral-950">Danger zone</h2>
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-red-200 bg-red-50/40 p-4">
+    <section id="settings-account" className={cn(PANEL, 'max-w-3xl p-6 sm:px-8')}>
+      <h2 className="text-lg font-medium tracking-tight text-neutral-950">Account</h2>
+      <p className="text-[13px] text-neutral-500">Signed in as {user.email}.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-neutral-900/5 pt-4">
+        <IconTile icon={LogOut} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-neutral-950">Sign out</p>
+          <p className="text-sm font-medium text-neutral-950">Sign out</p>
           <p className="text-xs text-neutral-500">End your session on this device. Your campaigns stay live.</p>
         </div>
         <Button variant="danger" leftIcon={LogOut} onClick={() => setOpen(true)}>
@@ -244,7 +275,7 @@ function DangerZone() {
               Cancel
             </Button>
             <Button
-              variant="black"
+              variant="primary"
               leftIcon={LogOut}
               onClick={() => {
                 signOut()
@@ -264,19 +295,21 @@ function DangerZone() {
 
 function FormSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true">
-      <Skeleton className="h-7 w-40 rounded-md" />
-      <Skeleton className="h-24 w-full rounded-2xl" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-16 rounded-xl" />
-        <Skeleton className="h-16 rounded-xl" />
-        <Skeleton className="h-24 rounded-xl sm:col-span-2" />
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true">
+      <div className={cn(PANEL, 'space-y-6 p-8')}>
+        <Skeleton className="h-16 w-1/2 rounded-2xl bg-white/80" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-16 rounded-2xl bg-white/80" />
+          <Skeleton className="h-16 rounded-2xl bg-white/80" />
+          <Skeleton className="h-24 rounded-2xl bg-white/80 sm:col-span-2" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-20 rounded-full bg-white/80" />
+          ))}
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-8 w-20 rounded-lg" />
-        ))}
-      </div>
+      <Skeleton className="h-64 rounded-[28px] bg-white/70" />
     </div>
   )
 }

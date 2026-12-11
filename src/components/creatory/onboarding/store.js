@@ -59,25 +59,25 @@ export const EXPERIENCES = [
   },
 ]
 
-// Monthly target tiers per metric. `views` is the reach needed to get there (for projections).
+// Monthly target tiers per metric, sized for small and growing brands. `views` is the reach needed to get there (for projections).
 export const METRICS = {
   views: {
     label: 'Views',
     unit: 'views',
     rate: 1,
-    tiers: [100e3, 500e3, 1e6, 5e6, 10e6, 25e6],
+    tiers: [10e3, 50e3, 100e3, 250e3, 500e3, 1e6],
   },
   installs: {
     label: 'Installs',
     unit: 'installs',
     rate: 0.01,
-    tiers: [1e3, 5e3, 10e3, 50e3, 100e3, 250e3],
+    tiers: [100, 250, 500, 1e3, 2.5e3, 5e3],
   },
   customers: {
     label: 'Customers',
     unit: 'customers',
     rate: 0.002,
-    tiers: [200, 1e3, 2e3, 10e3, 20e3, 50e3],
+    tiers: [20, 50, 100, 250, 500, 1e3],
   },
 }
 
@@ -90,16 +90,15 @@ export const targetLabel = (metric, value) => {
 // ---------- plan maths (display only: no money) ----------
 // Average views a single post earns at a given monthly reach goal (bigger goals = bigger creators).
 function viewsPerPost(targetViews) {
-  if (targetViews <= 100e3) return 4970
-  if (targetViews <= 500e3) return 9800
-  if (targetViews <= 1e6) return 14900
-  if (targetViews <= 5e6) return 41000
-  if (targetViews <= 10e6) return 70000
-  return 150000
+  if (targetViews <= 50e3) return 4970
+  if (targetViews <= 100e3) return 7400
+  if (targetViews <= 250e3) return 9800
+  if (targetViews <= 500e3) return 14900
+  return 24000
 }
 
 export const POSTS_MIN = 4
-export const POSTS_MAX = 300
+export const POSTS_MAX = 80
 
 export function planFor({ metric = 'views', target = 100e3, posts }) {
   const m = METRICS[metric] ?? METRICS.views
@@ -108,7 +107,7 @@ export function planFor({ metric = 'views', target = 100e3, posts }) {
   const presetPosts = Math.min(POSTS_MAX, Math.max(POSTS_MIN, Math.ceil((targetViews * 1.49) / vpp)))
   const p = posts ?? presetPosts
   const projectedViews = p * vpp
-  const creators = Math.max(1, Math.ceil(p / 30))
+  const creators = Math.max(1, Math.ceil(p / 6))
   return {
     presetPosts,
     posts: p,

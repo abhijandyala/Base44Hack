@@ -42,7 +42,7 @@ function PickerBody({ role, selfId, conversations, onPick }) {
       {q.isPending ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-14 rounded-xl" />
+            <Skeleton key={i} className="h-14 rounded-2xl" />
           ))}
         </div>
       ) : q.isError ? (
@@ -61,14 +61,14 @@ function PickerBody({ role, selfId, conversations, onPick }) {
               <button
                 type="button"
                 onClick={() => onPick(p)}
-                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-zinc-100 focus-visible:bg-zinc-100 focus-visible:outline-none"
+                className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-neutral-950/[0.04] focus-visible:bg-neutral-950/[0.06] focus-visible:outline-none"
               >
                 <PartyAvatar party={p} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-neutral-950">{p.name}</span>
+                  <span className="block truncate text-sm font-medium text-neutral-950">{p.name}</span>
                   <span className="block truncate text-xs text-neutral-500">{p.sub}</span>
                 </span>
-                {conversations.some((c) => (role === 'brand' ? c.creator_id : c.brand_id) === p.id) && <span className="text-[11px] font-medium text-neutral-400">Open chat</span>}
+                {conversations.some((c) => (role === 'brand' ? c.creator_id : c.brand_id) === p.id) && <span className="rounded-full border border-neutral-300/70 px-2 py-0.5 text-[11px] font-medium text-neutral-500">Open chat</span>}
               </button>
             </li>
           ))}

@@ -3,14 +3,14 @@
 // existing chat with that party or a blank composer that creates the conversation on first send.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, ChevronDown, Inbox, MailOpen, MessageCircle, MessageSquareOff, SlidersHorizontal, SquarePen } from 'lucide-react'
+import { MessageCircle, MessageSquareOff, SquarePen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Button, EmptyState, ErrorState, Skeleton } from '@/components/creatory/ui'
-import { MenuPanel, SearchField } from '@/components/creatory/brand/talent/parts'
+import { Button, Card, EmptyState, ErrorState, SegmentedControl, Skeleton } from '@/components/creatory/ui'
+import { SearchField } from '@/components/creatory/brand/talent/parts'
 import { NewMessageModal } from './NewMessageModal'
 import { Thread } from './Thread'
 import { PartyAvatar, fromBrand, fromCreator, partyOf, presenceOf, shortTime } from './parts'
@@ -27,7 +27,6 @@ export default function MessagesPage({ role = 'brand' }) {
 
   const [text, setText] = useState('')
   const [folder, setFolder] = useState('all')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
 
   // Same key as the sidebar badge query, so reading a thread updates the badge.
@@ -70,10 +69,9 @@ export default function MessagesPage({ role = 'brand' }) {
 
   const back = () => navigate({ to: basePath, search: {} })
   const folders = [
-    { value: 'all', label: 'All', icon: Inbox, count: conversations.length },
-    { value: 'unread', label: 'Unread', icon: MailOpen, count: unreadTotal },
+    { value: 'all', label: 'All', count: conversations.length },
+    { value: 'unread', label: 'Unread', count: unreadTotal },
   ]
-  const activeFolder = folders.find((f) => f.value === folder)
 
   let pane
   if (convParam) {
@@ -120,7 +118,7 @@ export default function MessagesPage({ role = 'brand' }) {
         title="No conversation selected"
         description={isBrand ? 'Pick a creator on the left or start a new message.' : 'Pick a brand on the left or start a new message.'}
         action={
-          <Button leftIcon={SquarePen} onClick={() => setComposeOpen(true)}>
+          <Button variant="black" leftIcon={SquarePen} onClick={() => setComposeOpen(true)}>
             New message
           </Button>
         }
@@ -130,71 +128,36 @@ export default function MessagesPage({ role = 'brand' }) {
 
   return (
     <AppPage title="Messages" subtitle={isBrand ? 'Talk with creators directly' : 'Talk with brands directly'} contentClassName="py-4 lg:py-5">
-      <div className="flex h-[calc(100dvh-230px)] min-h-[460px] overflow-hidden rounded-2xl border border-zinc-200 bg-white lg:h-[calc(100dvh-172px)]">
+      <div className="flex h-[calc(100dvh-230px)] min-h-[460px] gap-3 lg:h-[calc(100dvh-172px)]">
         {/* Inbox */}
-        <aside
+        <Card
+          as="aside"
           aria-label="Conversations"
-          className={cn('w-full min-w-0 flex-col bg-zinc-50/60 md:flex md:w-[300px] md:shrink-0 md:border-r md:border-zinc-200 lg:w-[320px]', hasSelection ? 'hidden' : 'flex')}
+          className={cn('w-full min-w-0 flex-col overflow-hidden md:flex md:w-[300px] md:shrink-0 lg:w-[340px]', hasSelection ? 'hidden' : 'flex')}
         >
-          <div className="relative space-y-2 p-3">
+          <div className="space-y-3 p-4">
             <div className="flex items-center gap-2">
               <SearchField className="min-w-0 flex-1" value={text} onChange={setText} placeholder="Search" label="Search conversations" />
-              <button
-                type="button"
-                data-menu-trigger
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((o) => !o)}
-                className={cn(
-                  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-medium transition hover:bg-zinc-50',
-                  folder !== 'all' ? 'border-blue-500 text-blue-600' : 'border-zinc-200 text-neutral-800',
-                )}
-              >
-                <SlidersHorizontal className="size-4" aria-hidden />
-                <span className="hidden sm:inline md:hidden lg:inline">Filters</span>
-              </button>
               <button
                 type="button"
                 onClick={() => setComposeOpen(true)}
                 aria-label="New message"
                 title="New message"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition hover:bg-neutral-800"
+                className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700"
               >
-                <SquarePen className="size-4" aria-hidden />
+                <SquarePen className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
             </div>
-            <button
-              type="button"
-              data-menu-trigger
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((o) => !o)}
-              className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-zinc-200 bg-white px-3 text-sm font-semibold text-neutral-900 hover:border-zinc-300"
-            >
-              <activeFolder.icon className="size-4 text-neutral-500" aria-hidden />
-              {activeFolder.label}
-              {activeFolder.count > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-blue-500 px-1 text-[11px] font-bold leading-5 text-white">{activeFolder.count}</span>}
-              <ChevronDown className={cn('ml-auto size-4 text-neutral-500 transition-transform', menuOpen && 'rotate-180')} aria-hidden />
-            </button>
-            <MenuPanel
-              open={menuOpen}
-              onClose={() => setMenuOpen(false)}
-              label="Filter conversations"
-              className="left-3 right-3 top-full -mt-1"
-              items={folders.map((f) => ({
-                label: f.label,
-                icon: folder === f.value ? Check : f.icon,
-                badge: f.count > 0 ? f.count : null,
-                onClick: () => setFolder(f.value),
-              }))}
-            />
+            <SegmentedControl size="sm" options={folders} value={folder} onChange={setFolder} />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
             {convQ.isPending ? (
               <ListSkeleton />
             ) : convQ.isError ? (
-              <ErrorState error={convQ.error} onRetry={convQ.refetch} />
+              <div className="px-2">
+                <ErrorState error={convQ.error} onRetry={convQ.refetch} />
+              </div>
             ) : conversations.length === 0 ? (
               <EmptyState
                 className="py-10"
@@ -202,7 +165,7 @@ export default function MessagesPage({ role = 'brand' }) {
                 title="No messages yet"
                 description={isBrand ? 'Message a creator from Discover or Applicants, or start one here.' : 'When brands reach out, or you message one, it shows up here.'}
                 action={
-                  <Button size="sm" leftIcon={SquarePen} onClick={() => setComposeOpen(true)}>
+                  <Button size="sm" variant="black" leftIcon={SquarePen} onClick={() => setComposeOpen(true)}>
                     New message
                   </Button>
                 }
@@ -210,21 +173,21 @@ export default function MessagesPage({ role = 'brand' }) {
             ) : shown.length === 0 ? (
               <p className="px-2 py-8 text-center text-sm text-neutral-500">{folder === 'unread' && !text ? 'You’re all caught up. No unread messages.' : 'No conversations match.'}</p>
             ) : (
-              <ul className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+              <ul className="space-y-0.5">
                 {shown.map((c) => (
-                  <li key={c.id} className="border-b border-zinc-100 last:border-0">
+                  <li key={c.id}>
                     <ConversationRow conv={c} role={role} active={c.id === convParam} basePath={basePath} />
                   </li>
                 ))}
               </ul>
             )}
           </div>
-        </aside>
+        </Card>
 
         {/* Thread */}
-        <section aria-label="Conversation" className={cn('min-w-0 flex-1 flex-col', hasSelection ? 'flex' : 'hidden md:flex')}>
+        <Card as="section" aria-label="Conversation" className={cn('min-w-0 flex-1 flex-col overflow-hidden', hasSelection ? 'flex' : 'hidden md:flex')}>
           {pane}
-        </section>
+        </Card>
       </div>
 
       <NewMessageModal
@@ -254,31 +217,31 @@ function ConversationRow({ conv, role, active, basePath }) {
       to={basePath}
       search={{ conversation: conv.id }}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex items-center gap-3 px-3 py-2.5 transition focus-visible:bg-zinc-100 focus-visible:outline-none', active ? 'bg-blue-50/70' : 'hover:bg-zinc-50')}
+      className={cn('flex items-center gap-3 rounded-2xl px-3 py-3 transition focus-visible:bg-neutral-950/5 focus-visible:outline-none', active ? 'bg-white shadow-[0_6px_18px_-10px_rgba(40,30,80,0.25)]' : 'hover:bg-white/60')}
     >
-      <PartyAvatar party={party} size={34} presence={presence} />
+      <PartyAvatar party={party} size={40} presence={presence} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className={cn('max-w-[65%] shrink-0 truncate text-[13px]', unread ? 'font-bold text-neutral-950' : 'font-semibold text-neutral-800')}>{party.name}</span>
+          <span className={cn('max-w-[65%] shrink-0 truncate text-[13px]', unread ? 'font-semibold text-neutral-950' : 'font-medium text-neutral-800')}>{party.name}</span>
           {conv.campaign ? (
-            <span className="min-w-0 truncate rounded bg-zinc-100 px-1.5 text-[10px] font-medium leading-4 text-neutral-500">{conv.campaign.title}</span>
+            <span className="min-w-0 truncate rounded-full border border-neutral-300/70 px-2 text-[10px] font-medium leading-4 text-neutral-500">{conv.campaign.title}</span>
           ) : (
             <span className="shrink-0 text-[10px] font-medium text-neutral-400">{party.tag}</span>
           )}
-          <span className={cn('ml-auto shrink-0 pl-1 text-[11px]', unread ? 'font-semibold text-blue-600' : 'text-neutral-400')}>{last ? shortTime(last.created_at) : ''}</span>
+          <span className={cn('ml-auto shrink-0 pl-1 text-[11px]', unread ? 'font-semibold text-neutral-950' : 'text-neutral-400')}>{last ? shortTime(last.created_at) : ''}</span>
         </span>
         <span className="mt-0.5 flex items-center gap-2">
           <span className={cn('min-w-0 flex-1 truncate text-xs', unread ? 'font-medium text-neutral-900' : 'text-neutral-500')}>
             {last ? (
               <>
-                <span className="font-semibold">{who}:</span> {last.body}
+                <span className="font-medium">{who}:</span> {last.body}
               </>
             ) : (
               <span className="italic text-neutral-400">No messages yet</span>
             )}
           </span>
           {unread && (
-            <span className="grid min-w-5 shrink-0 place-items-center rounded-full bg-blue-500 px-1 text-[11px] font-bold leading-5 text-white" aria-label={`${conv.unread_count} unread`}>
+            <span className="grid min-w-5 shrink-0 place-items-center rounded-full bg-neutral-950 px-1 text-[11px] font-bold leading-5 text-white" aria-label={`${conv.unread_count} unread`}>
               {conv.unread_count}
             </span>
           )}
@@ -290,10 +253,10 @@ function ConversationRow({ conv, role, active, basePath }) {
 
 function ListSkeleton() {
   return (
-    <div className="space-y-1 rounded-xl border border-zinc-200 bg-white p-2" aria-hidden>
+    <div className="space-y-1 px-1" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-1 py-2">
-          <Skeleton className="size-[34px] shrink-0 rounded-full" />
+          <Skeleton className="size-10 shrink-0 rounded-full" />
           <div className="flex-1 space-y-1.5">
             <Skeleton className="h-3 w-1/2 rounded" />
             <Skeleton className="h-2.5 w-4/5 rounded" />
@@ -307,8 +270,8 @@ function ListSkeleton() {
 function ThreadSkeleton() {
   return (
     <div className="flex h-full flex-col" aria-hidden>
-      <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3">
-        <Skeleton className="size-10 rounded-full" />
+      <div className="flex items-center gap-3 border-b border-neutral-900/5 px-5 py-4">
+        <Skeleton className="size-11 rounded-full" />
         <div className="flex-1 space-y-1.5">
           <Skeleton className="h-3.5 w-40 rounded" />
           <Skeleton className="h-2.5 w-28 rounded" />
@@ -319,8 +282,8 @@ function ThreadSkeleton() {
         <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
         <Skeleton className="h-14 w-3/5 rounded-2xl" />
       </div>
-      <div className="border-t border-zinc-100 p-3">
-        <Skeleton className="h-12 w-full rounded-2xl" />
+      <div className="p-4">
+        <Skeleton className="h-14 w-full rounded-full" />
       </div>
     </div>
   )

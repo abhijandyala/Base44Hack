@@ -49,7 +49,7 @@ export function MenuPanel({ open, onClose, items, className, label = 'Actions' }
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 4 }}
           transition={{ duration: 0.12 }}
-          className={cn('absolute z-40 min-w-44 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg shadow-black/10', className)}
+          className={cn('absolute z-40 min-w-44 rounded-2xl border border-white/80 bg-white/90 p-1.5 shadow-[0_18px_40px_-16px_rgba(40,30,80,0.25)] backdrop-blur-xl', className)}
         >
           {items.map((item) => (
             <button
@@ -61,13 +61,13 @@ export function MenuPanel({ open, onClose, items, className, label = 'Actions' }
                 item.onClick?.()
               }}
               className={cn(
-                'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:bg-zinc-100',
+                'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium outline-none hover:bg-neutral-950/5 focus-visible:bg-neutral-950/5',
                 item.danger ? 'text-red-600' : 'text-neutral-800',
               )}
             >
               {item.icon && <item.icon className="size-4 text-neutral-500" aria-hidden />}
               <span className="flex-1">{item.label}</span>
-              {item.badge != null && <span className="rounded-full bg-blue-500 px-1.5 text-[11px] font-bold leading-[18px] text-white">{item.badge}</span>}
+              {item.badge != null && <span className="rounded-full bg-neutral-950 px-1.5 text-[11px] font-bold leading-[18px] text-white">{item.badge}</span>}
             </button>
           ))}
         </motion.div>
@@ -76,7 +76,7 @@ export function MenuPanel({ open, onClose, items, className, label = 'Actions' }
   )
 }
 
-// Square "⋯" button with its own menu (opens upward by default, like the card menus in the recordings).
+// Round "⋯" button with its own menu (opens upward by default, like the card menus in the recordings).
 export function MoreMenu({ label, items, open, onOpenChange, className, panelClassName = 'bottom-full right-0 mb-2' }) {
   return (
     <div className={cn('relative', className)}>
@@ -87,9 +87,9 @@ export function MoreMenu({ label, items, open, onOpenChange, className, panelCla
         aria-expanded={open}
         data-menu-trigger
         onClick={() => onOpenChange(!open)}
-        className="grid size-10 place-items-center rounded-[10px] border border-zinc-200 bg-white text-neutral-700 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
+        className="grid size-10 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 text-neutral-700 backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/10"
       >
-        <MoreHorizontal className="size-4" aria-hidden />
+        <MoreHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
       </button>
       <MenuPanel open={open} onClose={() => onOpenChange(false)} items={items} className={panelClassName} label={label} />
     </div>
@@ -98,10 +98,10 @@ export function MoreMenu({ label, items, open, onOpenChange, className, panelCla
 
 // ---------- Badges ----------
 const TIER = {
-  top: { label: 'Top creator', className: 'text-amber-500' },
-  pro: { label: 'Pro creator', className: 'text-blue-500' },
-  rising: { label: 'Rising creator', className: 'text-violet-500' },
-  new: { label: 'New creator', className: 'text-emerald-500' },
+  top: { label: 'Top creator', className: 'text-neutral-950' },
+  pro: { label: 'Pro creator', className: 'text-blue-600' },
+  rising: { label: 'Rising creator', className: 'text-neutral-700' },
+  new: { label: 'New creator', className: 'text-neutral-500' },
 }
 export function TierBadge({ tier, className }) {
   const t = TIER[tier]
@@ -124,14 +124,14 @@ export function SearchField({ value, onChange, placeholder, label, className, on
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label ?? placeholder}
-        className="h-10 w-full rounded-xl border border-transparent bg-zinc-100 pl-10 pr-9 text-sm placeholder:text-neutral-400 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-full border border-white/80 bg-white/70 pl-10 pr-9 text-sm shadow-sm backdrop-blur placeholder:text-neutral-400 transition focus:border-neutral-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-neutral-950/5 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => (onClear ? onClear() : onChange(''))}
-          className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-zinc-200 hover:text-neutral-700"
+          className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-xl text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
         >
           <X className="size-3.5" aria-hidden />
         </button>
@@ -145,16 +145,16 @@ export function SelectPill({ value, onChange, options, label, icon: Icon, classN
   return (
     <label
       className={cn(
-        'relative inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-white text-sm font-medium text-neutral-800 transition hover:border-zinc-300 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10',
+        'relative inline-flex h-10 items-center rounded-full border border-white/80 bg-white/70 text-sm font-medium text-neutral-800 shadow-sm backdrop-blur transition hover:bg-white focus-within:border-neutral-300 focus-within:ring-4 focus-within:ring-neutral-950/5',
         className,
       )}
     >
       <span className="sr-only">{label}</span>
-      {Icon && <Icon className="pointer-events-none absolute left-3 size-4 text-neutral-500" aria-hidden />}
+      {Icon && <Icon className="pointer-events-none absolute left-3.5 size-4 text-neutral-500" aria-hidden />}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn('h-full w-full min-w-0 cursor-pointer appearance-none truncate rounded-xl bg-transparent pr-9 outline-none', Icon ? 'pl-9' : 'pl-3.5')}
+        className={cn('h-full w-full min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent pr-9 outline-none', Icon ? 'pl-10' : 'pl-4')}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -171,29 +171,29 @@ export function SelectPill({ value, onChange, options, label, icon: Icon, classN
 // Mirrors CreatorCard / ApplicantCard: 3-up strip, avatar + stats pill, 3 text bars, button bar.
 export function TalentCardSkeleton({ applicant = false }) {
   return (
-    <div className="rounded-[20px] border border-zinc-200 bg-white p-2" aria-hidden>
-      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
+    <div className="rounded-[28px] border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl" aria-hidden>
+      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-[22px]">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="aspect-[3/4] rounded-none" />
         ))}
       </div>
       <div className="relative -mt-8 flex items-end gap-2 px-2">
         <span className="size-12 rounded-full bg-zinc-200 ring-4 ring-white" />
-        <div className="mb-0.5 h-11 flex-1 rounded-xl border border-zinc-100 bg-white shadow-sm" />
+        <div className="mb-0.5 h-11 flex-1 rounded-2xl border border-white/80 bg-white/90 shadow-sm" />
       </div>
       <div className="space-y-2 px-2 pb-1 pt-3">
         <Skeleton className="h-4 w-2/3 rounded-md" />
         <Skeleton className="h-3 w-1/2 rounded-md" />
         <Skeleton className="h-3 w-3/4 rounded-md" />
-        {applicant && <Skeleton className="h-8 w-full rounded-lg" />}
+        {applicant && <Skeleton className="h-8 w-full rounded-xl" />}
         <div className="flex gap-2 pt-1">
-          <Skeleton className="h-10 flex-1 rounded-[10px]" />
-          {applicant && <Skeleton className="size-10 rounded-[10px]" />}
-          <Skeleton className="size-10 rounded-[10px]" />
+          <Skeleton className="h-10 flex-1 rounded-full" />
+          {applicant && <Skeleton className="size-10 rounded-2xl" />}
+          <Skeleton className="size-10 rounded-2xl" />
         </div>
       </div>
     </div>
   )
 }
 
-export const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1380px]:grid-cols-4'
+export const GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1380px]:grid-cols-4'

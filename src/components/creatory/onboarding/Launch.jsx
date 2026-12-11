@@ -5,13 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Film, Pencil, Rocket, Send, Users } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
 import { bonusLabel, CONTENT_TYPE_LABELS, platformLabel, rateLabel } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { Avatar, BrandLogo, Button, CoverImage, ErrorState, Field, inputClass, Modal, PlatformIcon } from '../ui'
-import { AmbientBackground, CloseButton, Confetti, Splash, useLeaveSetup } from './common'
+import { AmbientBackground, CloseButton, Confetti, panelClass, Splash, useLeaveSetup } from './common'
 import { clearProgress, firstName, loadProgress, patchProgress } from './store'
 
 function AvatarStack({ creators, size = 30, max = 6 }) {
@@ -19,64 +20,70 @@ function AvatarStack({ creators, size = 30, max = 6 }) {
     <span className="flex -space-x-2">
       {creators.slice(0, max).map((c, i) => (
         <motion.span key={c.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }}>
-          <Avatar name={c.name} color={c.avatar_color} size={size} className="rounded-full ring-2 ring-white" />
+          <Avatar name={c.name} color={c.avatar_color} src={c.cover_url ?? undefined} size={size} className="rounded-full ring-2 ring-white" />
         </motion.span>
       ))}
     </span>
   )
 }
 
+const outlinePill = 'inline-flex items-center gap-1.5 rounded-full border border-white/50 px-3 py-1 text-xs font-medium text-white backdrop-blur'
+
+// Photo card with overlaid copy (reference "highlights" card). Brand-new campaigns may have no
+// cover photo yet: CoverImage falls back to the gradient.
+function CampaignPhotoCard({ campaign, className, top, children }) {
+  return (
+    <CoverImage seed={campaign.cover_seed} image={campaign.cover_url ?? undefined} className={cn('rounded-[32px] shadow-[0_24px_60px_-24px_rgba(40,30,80,0.45)]', className)}>
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/75" aria-hidden />
+      <div className="relative flex h-full flex-col p-5 text-left text-white sm:p-6">
+        <div className="flex items-start justify-between gap-3">{top}</div>
+        <div className="mt-auto">{children}</div>
+      </div>
+    </CoverImage>
+  )
+}
+
 function PreviewCard({ campaign, creators, onEdit }) {
   return (
-    <div className="overflow-hidden rounded-[22px] border border-white/70 bg-white shadow-[0_18px_50px_-12px_rgba(30,64,175,0.22)]">
-      <CoverImage seed={campaign.cover_seed} className="h-[96px]">
-        <svg className="absolute -bottom-px left-0 h-6 w-full text-white" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden>
-          <path d="M0 24 L0 14 Q200 -6 400 14 L400 24 Z" fill="currentColor" />
-        </svg>
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label="Edit campaign details"
-          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white text-neutral-800 shadow-md transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <Pencil className="size-4" aria-hidden />
-        </button>
-      </CoverImage>
-      <div className="-mt-9 flex flex-col items-center px-5 pb-6 text-center sm:px-7">
-        <span className="rounded-full bg-white p-1 shadow-md">
-          <BrandLogo brand={campaign.brand} size={64} className="rounded-full" />
-        </span>
-        <p className="mt-2 text-sm text-neutral-500">{campaign.brand?.name}</p>
-        <h2 className="mt-0.5 text-[20px] font-bold leading-snug text-neutral-950">{campaign.title}</h2>
-        {creators.length > 0 && (
-          <div className="mt-3 flex items-center gap-2.5">
-            <AvatarStack creators={creators} size={28} max={5} />
-            <span className="text-sm font-semibold text-blue-600">{creators.length} invited on launch</span>
-          </div>
-        )}
-        <div className="mt-4 grid w-full grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-zinc-200 px-3 py-3">
-            <p className="text-[17px] font-bold text-neutral-950">{rateLabel(campaign.rate)}</p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">{bonusLabel(campaign.rate) || 'Rate'}</p>
-          </div>
-          <div className="rounded-xl border border-zinc-200 px-3 py-3">
-            <p className="truncate text-[17px] font-bold text-neutral-950">{CONTENT_TYPE_LABELS[campaign.content_type] ?? 'UGC video'}</p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">Content type</p>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {campaign.platforms.map((p) => (
-            <span key={p} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1 text-sm font-medium text-neutral-800">
-              <PlatformIcon platform={p} size={18} className="ring-0" /> {platformLabel(p)}
-            </span>
-          ))}
-        </div>
-        <div className="mt-4 w-full text-left">
-          <p className="text-sm font-bold text-neutral-950">What you&apos;ll do:</p>
-          <p className="mt-1 line-clamp-4 text-sm leading-relaxed text-neutral-500">{campaign.description}</p>
-        </div>
+    <CampaignPhotoCard
+      campaign={campaign}
+      className="h-[440px]"
+      top={
+        <>
+          <span className="flex min-w-0 items-center gap-2.5">
+            <BrandLogo brand={campaign.brand} size={36} className="rounded-full ring-2 ring-white/70" />
+            <span className="break-words text-sm font-medium text-white/90">{campaign.brand?.name}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label="Edit campaign details"
+            className="grid size-10 shrink-0 place-items-center rounded-2xl border border-white/50 bg-white/20 text-white backdrop-blur transition hover:bg-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <Pencil className="size-5" strokeWidth={1.7} aria-hidden />
+          </button>
+        </>
+      }
+    >
+      <h2 className="text-[28px] font-medium leading-[1.1] tracking-tight">{campaign.title}</h2>
+      <p className="mt-2 line-clamp-2 text-sm text-white/80">{campaign.description}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <span className={outlinePill}>{rateLabel(campaign.rate)}</span>
+        {bonusLabel(campaign.rate) && <span className={outlinePill}>{bonusLabel(campaign.rate)}</span>}
+        <span className={outlinePill}>{CONTENT_TYPE_LABELS[campaign.content_type] ?? 'UGC video'}</span>
+        {campaign.platforms.map((p) => (
+          <span key={p} className={cn(outlinePill, 'pl-1')}>
+            <PlatformIcon platform={p} size={20} interactive={false} /> {platformLabel(p)}
+          </span>
+        ))}
       </div>
-    </div>
+      {creators.length > 0 && (
+        <div className="mt-4 flex items-center gap-2.5">
+          <AvatarStack creators={creators} size={28} max={5} />
+          <span className="text-sm font-medium text-white">{creators.length} invited on launch</span>
+        </div>
+      )}
+    </CampaignPhotoCard>
   )
 }
 
@@ -188,7 +195,7 @@ function LiveScreen({ campaign, creators, onFinish }) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto flex max-w-[600px] flex-col items-center px-5 pb-20 pt-24 text-center sm:pt-28"
+      className="relative mx-auto flex max-w-[600px] flex-col items-center px-5 pb-20 pt-20 text-center sm:pt-24"
     >
       <div className="relative">
         <motion.span
@@ -200,46 +207,67 @@ function LiveScreen({ campaign, creators, onFinish }) {
             damping: 16,
             delay: 0.1,
           }}
-          className="grid size-12 place-items-center rounded-full bg-gradient-to-b from-green-400 to-green-500 text-white shadow-[0_6px_20px_rgba(34,197,94,0.45)]"
+          className="grid size-12 place-items-center text-neutral-900"
         >
-          <Check className="size-6" strokeWidth={3} aria-hidden />
+          <Check className="size-10" strokeWidth={2} aria-hidden />
         </motion.span>
         <Confetti count={36} />
       </div>
-      <h1 className="mt-4 text-[26px] font-semibold tracking-tight text-neutral-950">Your campaign is live</h1>
-      <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
-        <b className="text-neutral-950">{campaign.title}</b>
-        <span className="inline-flex items-center gap-1.5 font-medium text-neutral-800">
-          <span className="relative grid size-3.5 place-items-center rounded-full border-2 border-violet-500">
-            <motion.span className="size-1.5 rounded-full bg-violet-500" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
-          </span>
-          Live
-        </span>
-        <span className="text-neutral-500">{creators.length} creators invited</span>
-      </p>
+      <h1 className="mt-4 text-[34px] font-medium tracking-tight text-neutral-950">Your campaign is live</h1>
       <p className="mt-1 text-sm text-neutral-500">New campaigns usually see their first applicants within a day.</p>
-      {creators.length > 0 && (
-        <div className="mt-4">
-          <AvatarStack creators={creators} size={34} max={8} />
-        </div>
-      )}
-      <div className="mt-7 w-full rounded-2xl border border-white bg-white/80 p-5 text-left shadow-sm backdrop-blur">
-        <p className="text-[17px] font-semibold text-neutral-950">What happens next</p>
-        <ol className="mt-3 space-y-3">
-          {steps.map((s, i) => (
-            <motion.li key={s.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.08 }} className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-zinc-200 bg-white text-neutral-700">
-                <s.icon className="size-4" aria-hidden />
+
+      <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mt-7 w-full">
+        <CampaignPhotoCard
+          campaign={campaign}
+          className="h-[300px]"
+          top={
+            <>
+              <span className={cn(outlinePill, 'bg-white/15')}>
+                <motion.span className="size-1.5 rounded-full bg-green-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
+                Live
               </span>
+              <span className={outlinePill}>{rateLabel(campaign.rate)}</span>
+            </>
+          }
+        >
+          <p className="text-sm text-white/80">{campaign.brand?.name}</p>
+          <h2 className="mt-1 text-[26px] font-medium leading-[1.1] tracking-tight">{campaign.title}</h2>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            {creators.length > 0 ? (
+              <span className="flex items-center gap-2.5">
+                <AvatarStack creators={creators} size={30} max={6} />
+                <span className="text-sm font-medium">{creators.length} invited</span>
+              </span>
+            ) : (
+              <span className={outlinePill}>On the marketplace</span>
+            )}
+            <button
+              type="button"
+              onClick={() => onFinish('/brand/campaigns')}
+              aria-label="See my campaigns"
+              className="grid size-10 shrink-0 place-items-center rounded-2xl border border-white/50 bg-white/20 text-white backdrop-blur transition hover:bg-white/35"
+            >
+              <ArrowRight className="size-5" strokeWidth={1.7} aria-hidden />
+            </button>
+          </div>
+        </CampaignPhotoCard>
+      </motion.div>
+
+      <div className={cn(panelClass, 'mt-3 w-full p-5 text-left sm:p-6')}>
+        <h2 className="text-lg font-medium tracking-tight text-neutral-950">What happens next</h2>
+        <ol className="mt-2 divide-y divide-neutral-900/5">
+          {steps.map((s, i) => (
+            <motion.li key={s.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.08 }} className="flex items-center gap-3 py-3">
+              <s.icon className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
               <span>
-                <span className="block text-sm font-semibold text-neutral-950">{s.title}</span>
+                <span className="block text-sm font-medium text-neutral-950">{s.title}</span>
                 <span className="block text-[13px] text-neutral-500">{s.text}</span>
               </span>
             </motion.li>
           ))}
         </ol>
       </div>
-      <Button variant="black" size="lg" rightIcon={ArrowRight} onClick={() => onFinish('/brand')} className="mt-5 w-full bg-gradient-to-r from-black via-neutral-800 to-black">
+      <Button variant="dark" size="lg" rightIcon={ArrowRight} onClick={() => onFinish('/brand')} className="mt-5 w-full">
         Go to dashboard
       </Button>
       <button type="button" onClick={() => onFinish('/brand/campaigns')} className="mt-3 text-sm font-medium text-neutral-500 hover:text-neutral-950">
@@ -325,7 +353,7 @@ export default function Launch() {
       <AmbientBackground />
       <AnimatePresence>{loading && <Splash key="splash" />}</AnimatePresence>
       <div className="fixed left-3 top-3 z-20 sm:left-5 sm:top-5">
-        <CloseButton plain onClick={phase === 'live' ? () => finish('/brand') : leave.ask} />
+        <CloseButton onClick={phase === 'live' ? () => finish('/brand') : leave.ask} />
       </div>
 
       {campaignQ.error ? (
@@ -346,17 +374,17 @@ export default function Launch() {
                   filter: 'blur(6px)',
                   transition: { duration: 0.3 },
                 }}
-                className="relative mx-auto flex max-w-[480px] flex-col items-center px-5 pb-20 pt-20 sm:pt-24"
+                className="relative mx-auto flex max-w-[500px] flex-col items-center px-5 pb-20 pt-20 sm:pt-24"
               >
                 <motion.h1
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45 }}
-                  className="text-center text-[34px] font-extrabold leading-[1.05] tracking-[-0.03em] text-neutral-950 sm:text-[44px]"
+                  className="text-center text-[34px] font-medium leading-[1.08] tracking-[-0.03em] text-neutral-950 sm:text-[44px]"
                 >
                   Your next campaign
                   <br />
-                  <span className="text-blue-500">begins right here.</span>
+                  <span className="text-neutral-400">begins right here.</span>
                 </motion.h1>
                 <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-4 text-center text-[16px] text-neutral-500">
                   {creators.length ? `Launch it and send invites to the ${creators.length} creators you picked.` : 'Launch it and creators can start applying today.'}
@@ -374,7 +402,7 @@ export default function Launch() {
                   <PreviewCard campaign={campaign} creators={creators} onEdit={() => setEditOpen(true)} />
                 </motion.div>
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="mt-6 w-full">
-                  <Button variant="black" size="lg" leftIcon={Rocket} loading={phase === 'launching'} onClick={start} className="h-[52px] w-full rounded-[14px] text-[16px] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)]">
+                  <Button variant="black" size="lg" leftIcon={Rocket} loading={phase === 'launching'} onClick={start} className="h-[52px] w-full text-[16px] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)]">
                     {phase === 'launching' ? 'Launching…' : 'Launch campaign'}
                   </Button>
                   <p className="mt-3 text-center text-[13px] text-neutral-500">{micro}</p>

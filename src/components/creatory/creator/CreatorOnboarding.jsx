@@ -1,5 +1,5 @@
-// Creator onboarding: same full-screen shell as the brand wizard (left rail with close X and a
-// vertical stepper, big rounded gradient panel, slide-up/blur step transitions).
+// Creator onboarding: same full-screen shell as the brand wizard (lavender canvas, left rail with a
+// close button and round step dots, titles on the canvas, controls in glass panels, slide-up/blur).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
@@ -9,7 +9,8 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
-import { Button, ErrorState, Field, inputClass, OptionCard, ProgressBar, VerticalStepper, Modal } from '../ui'
+import { Button, ErrorState, Field, inputClass, OptionCard, ProgressBar, Modal } from '../ui'
+import { OnboardingStepper, Panel } from '../onboarding/common'
 import { Logo } from '../shell'
 import {
   BIO_MAX,
@@ -112,20 +113,20 @@ export default function CreatorOnboarding() {
     },
   })
 
-  if (!hydrated) return <div className="min-h-screen bg-[#EEEEEE]" />
+  if (!hydrated) return <div className="creatory-bg min-h-screen" />
 
   const first = firstName(draft.name || user.name)
   const canContinue = step === 0 ? draft.content_types.length > 0 : step === 1 ? draft.categories.length > 0 : step === 2 ? draft.platforms.length > 0 : true
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div className="flex min-h-screen bg-[#EEEEEE] text-neutral-900" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+      <motion.div className="creatory-bg flex min-h-screen text-neutral-900" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
         {/* Left rail */}
         <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col px-6 py-6 md:flex">
-          <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-full bg-white text-neutral-500 shadow-[0_4px_12px_rgba(0,0,0,0.10)] transition hover:text-neutral-900">
+          <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white hover:text-neutral-950">
             <X className="size-[18px]" aria-hidden />
           </button>
-          <VerticalStepper steps={STEPS} current={step} className="mt-8" />
+          <OnboardingStepper steps={STEPS} current={step} onSelect={finish.isPending ? undefined : goTo} className="mt-8" />
           <div className="mt-auto">
             <Logo className="text-[15px] [&>span]:size-7" />
           </div>
@@ -135,7 +136,7 @@ export default function CreatorOnboarding() {
         <main className="relative flex min-w-0 flex-1 flex-col md:pt-2">
           {/* Mobile header */}
           <div className="flex items-center gap-3 px-4 pb-3 pt-4 md:hidden">
-            <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-9 place-items-center rounded-full bg-white text-neutral-500 shadow">
+            <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur">
               <X className="size-4" aria-hidden />
             </button>
             <div className="min-w-0 flex-1">
@@ -146,12 +147,8 @@ export default function CreatorOnboarding() {
             </div>
           </div>
 
-          <div
-            className="relative flex-1 overflow-hidden rounded-t-[24px] border border-b-0 border-white/70 shadow-[0_1px_3px_rgba(0,0,0,0.06)] md:rounded-tr-none md:border-r-0"
-            style={{ background: 'radial-gradient(120% 80% at 50% 0%, #FFFFFF 0%, #F5F6F8 55%, #EEF0F4 100%), radial-gradient(40% 30% at 50% 100%, rgba(59,130,246,0.10), transparent)' }}
-          >
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(50%_60%_at_50%_100%,rgba(59,130,246,0.10),transparent)]" />
-            <div className="relative mx-auto w-full max-w-[760px] px-5 pb-16 pt-10 sm:px-8 md:pt-[12vh]">
+          <div className="relative flex-1 overflow-x-clip">
+            <div className="relative mx-auto w-full max-w-[720px] px-5 pb-16 pt-10 sm:px-8 md:pt-[11vh]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={step} variants={panel} initial="initial" animate="animate" exit="exit">
                   {step === 0 && (
@@ -181,7 +178,9 @@ export default function CreatorOnboarding() {
                     <StepShell eyebrow="Your creator profile" title="What are your niches?" helper="We match you with campaigns in these first.">
                       <FieldLabel label="Your niches" required hint={`Pick up to ${MAX_NICHES}. ${draft.categories.length} of ${MAX_NICHES} picked.`} error={errors.categories} />
                       <motion.div variants={rise}>
-                        <NichePicker value={draft.categories} onChange={(categories) => patch({ categories })} />
+                        <Panel>
+                          <NichePicker value={draft.categories} onChange={(categories) => patch({ categories })} />
+                        </Panel>
                       </motion.div>
                     </StepShell>
                   )}
@@ -197,7 +196,9 @@ export default function CreatorOnboarding() {
 
                   {step === 3 && (
                     <StepShell eyebrow="Your creator profile" title="Tell brands about you." helper="This is the first thing they read before inviting you.">
-                      <motion.div variants={rise} className="grid gap-4 sm:grid-cols-2">
+                      <motion.div variants={rise}>
+                      <Panel className="sm:p-7">
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Display name" required error={errors.name}>
                           {(p) => <input {...p} value={draft.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="name" className={inputClass} />}
                         </Field>
@@ -215,8 +216,8 @@ export default function CreatorOnboarding() {
                         <Field label="Age" required error={errors.age}>
                           {(p) => <input {...p} value={draft.age} onChange={(e) => patch({ age: e.target.value.replace(/\D/g, '').slice(0, 2) })} inputMode="numeric" placeholder="24" className={inputClass} />}
                         </Field>
-                      </motion.div>
-                      <motion.div variants={rise} className="mt-4">
+                      </div>
+                      <div className="mt-4">
                         <Field label="Short bio" hint="One or two lines about what you film and who watches." error={errors.bio}>
                           {(p) => (
                             <div className="relative">
@@ -227,10 +228,12 @@ export default function CreatorOnboarding() {
                             </div>
                           )}
                         </Field>
-                      </motion.div>
-                      <motion.div variants={rise} className="mt-5">
+                      </div>
+                      <div className="mt-6 border-t border-neutral-900/5 pt-5">
                         <p className="mb-2 text-sm font-semibold text-neutral-900">Avatar color</p>
                         <ColorPicker value={draft.avatar_color} onChange={(avatar_color) => patch({ avatar_color })} name={draft.name} />
+                      </div>
+                      </Panel>
                       </motion.div>
                     </StepShell>
                   )}
@@ -263,7 +266,7 @@ export default function CreatorOnboarding() {
                         Continue
                       </Button>
                     ) : (
-                      <Button size="lg" rightIcon={ArrowRight} loading={finish.isPending} onClick={() => finish.mutate()}>
+                      <Button variant="black" size="lg" rightIcon={ArrowRight} loading={finish.isPending} onClick={() => finish.mutate()}>
                         Find your first job
                       </Button>
                     )}
@@ -285,7 +288,7 @@ export default function CreatorOnboarding() {
               <Button variant="outline" onClick={() => setConfirmClose(false)}>
                 Keep going
               </Button>
-              <Button variant="black" onClick={() => navigate({ to: '/' })}>
+              <Button variant="dark" onClick={() => navigate({ to: '/' })}>
                 Leave
               </Button>
             </>
@@ -304,13 +307,13 @@ function StepShell({ eyebrow, title, helper, children }) {
       <motion.p variants={rise} className="text-xs font-semibold uppercase tracking-[0.1em] text-neutral-500">
         {eyebrow}
       </motion.p>
-      <motion.h1 variants={rise} className="mt-2 text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em] text-neutral-950 sm:text-[40px]">
+      <motion.h1 variants={rise} className="mt-2 text-[30px] font-medium leading-[1.1] tracking-[-0.025em] text-neutral-950 sm:text-[40px]">
         {title}
       </motion.h1>
       <motion.p variants={rise} className="mt-3 text-base text-neutral-500">
         {helper}
       </motion.p>
-      <div className="mt-10 sm:mt-12">{children}</div>
+      <div className="mt-8 sm:mt-10">{children}</div>
     </>
   )
 }
@@ -318,7 +321,7 @@ function StepShell({ eyebrow, title, helper, children }) {
 function FieldLabel({ label, required, hint, error }) {
   return (
     <motion.div variants={rise} className="mb-3">
-      <p className="flex items-center gap-1.5 text-[15px] font-semibold text-neutral-950">
+      <p className="flex items-center gap-1.5 text-[15px] font-medium text-neutral-950">
         {label}
         {required && <span className="text-red-500" aria-hidden>*</span>}
         <Info className="size-3.5 text-neutral-400" aria-hidden />

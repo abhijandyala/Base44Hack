@@ -2,14 +2,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { MessageSquare, Search, SearchX, SlidersHorizontal, Sprout, Star, TrendingUp, UserRound, Users, X } from 'lucide-react'
+import { MessageSquare, Search, SearchX, SendHorizontal, SlidersHorizontal, Sprout, Star, TrendingUp, UserRound, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { CreatorCard } from '@/components/creatory/cards'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, EmptyState, ErrorState, UnderlineTabs, stagger } from '@/components/creatory/ui'
+import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, stagger } from '@/components/creatory/ui'
 import { DiscoverFilters, EMPTY_FILTERS, applyFilters, countApplied } from './talent/DiscoverFilters'
 import { InviteModal } from './talent/InviteModal'
 import { GRID, MenuPanel, TalentCardSkeleton } from './talent/parts'
@@ -93,19 +93,22 @@ export default function Discover() {
   const closeMenu = useCallback(() => setMenuFor(null), [])
 
   return (
-    <AppPage title="Discover" subtitle="Find creators who make short videos for your ads, and invite them to a campaign.">
+    <AppPage title="Discover" subtitle="Find creators who film short, affordable videos for your brand, and invite them to a campaign.">
       {/* Search + filters */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         <form
           role="search"
-          className={cn('relative flex-1 rounded-full transition-shadow', tipsOpen && 'z-50 ring-[3px] ring-neutral-950')}
+          className={cn(
+            'relative flex h-14 flex-1 items-center rounded-full border border-white/80 bg-white/75 shadow-[0_14px_36px_-16px_rgba(40,30,80,0.22)] backdrop-blur-xl transition-shadow focus-within:bg-white/90',
+            tipsOpen && 'z-50 ring-[3px] ring-neutral-950',
+          )}
           onSubmit={(e) => {
             e.preventDefault()
             dismissTips()
             runSearch(draft)
           }}
         >
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-neutral-400" aria-hidden />
+          <Search className="pointer-events-none absolute left-5 top-1/2 size-[18px] -translate-y-1/2 text-neutral-400" aria-hidden />
           <input
             ref={inputRef}
             value={draft}
@@ -116,7 +119,7 @@ export default function Discover() {
             onFocus={onFocus}
             placeholder="Describe who you want, or type @ and a name or handle"
             aria-label="Describe who you want, or type @ and a name or handle"
-            className="h-12 w-full rounded-full border border-transparent bg-zinc-100 pl-11 pr-12 text-[15px] placeholder:text-neutral-400 transition focus:border-blue-500 focus:bg-white focus:outline-none"
+            className="h-full min-w-0 flex-1 rounded-full bg-transparent pl-12 pr-2 text-[15px] placeholder:text-neutral-400 focus:outline-none"
           />
           {draft && (
             <button
@@ -127,11 +130,19 @@ export default function Discover() {
                 runSearch('')
                 inputRef.current?.focus()
               }}
-              className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-zinc-200 hover:text-neutral-700"
+              className="mr-1 grid size-9 shrink-0 place-items-center rounded-2xl text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
             >
-              <X className="size-4" aria-hidden />
+              <X className="size-5" strokeWidth={1.7} aria-hidden />
             </button>
           )}
+          <button
+            type="submit"
+            aria-label="Search creators"
+            title="Search"
+            className="mr-2 grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25"
+          >
+            <SendHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
+          </button>
           <SearchTips
             open={tipsOpen}
             onClose={dismissTips}
@@ -143,22 +154,22 @@ export default function Discover() {
           />
         </form>
         <SearchTipsBackdrop open={tipsOpen} onClose={dismissTips} />
-        <Button variant="outline" className="h-12 rounded-full px-5" leftIcon={SlidersHorizontal} onClick={() => setFiltersOpen(true)} aria-label={`Filters${applied ? `, ${applied} applied` : ''}`}>
+        <Button variant="soft" className="h-14 px-5 shadow-[0_14px_36px_-16px_rgba(40,30,80,0.22)] backdrop-blur-xl" leftIcon={SlidersHorizontal} onClick={() => setFiltersOpen(true)} aria-label={`Filters${applied ? `, ${applied} applied` : ''}`}>
           <span className="hidden sm:inline">Filters</span>
-          {applied > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-blue-500 px-1 text-[11px] font-bold leading-5 text-white">{applied}</span>}
+          {applied > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-neutral-950 px-1 text-[11px] font-bold leading-5 text-white">{applied}</span>}
         </Button>
       </div>
 
       {/* Tabs */}
-      <div className="mt-4 flex items-end gap-4">
-        <UnderlineTabs className="min-w-0 flex-1" tabs={TABS.map((t) => ({ ...t, count: all ? counts[t.value] : undefined }))} value={tab} onChange={setTab} />
+      <div className="mt-5 max-w-full overflow-x-auto">
+        <SegmentedControl options={TABS.map((t) => ({ value: t.value, label: t.label, icon: t.icon, count: all ? counts[t.value] : undefined }))} value={tab} onChange={setTab} />
       </div>
 
       {/* Result summary */}
       {all && (q || applied > 0) && (
         <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-neutral-500" aria-live="polite">
           <span>
-            <strong className="font-semibold text-neutral-900">{results.length}</strong> {results.length === 1 ? 'creator' : 'creators'}
+            <strong className="font-medium text-neutral-900">{results.length}</strong> {results.length === 1 ? 'creator' : 'creators'}
             {q && (
               <>
                 {' '}
@@ -169,7 +180,7 @@ export default function Discover() {
           </span>
           <button
             type="button"
-            className="font-medium text-blue-600 hover:underline"
+            className="rounded-full border border-neutral-300/70 bg-white/60 px-3 py-1 text-xs font-medium text-neutral-800 backdrop-blur hover:bg-white"
             onClick={() => {
               setFilters(EMPTY_FILTERS)
               setDraft('')
@@ -248,20 +259,20 @@ export default function Discover() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="fixed inset-x-0 bottom-6 z-30 flex justify-center px-4 lg:pl-[256px]"
+            className="fixed inset-x-0 bottom-6 z-30 flex justify-center px-4 lg:pl-[104px]"
           >
-            <div role="region" aria-label="Selected creators" className="flex max-w-full items-center gap-3 rounded-2xl bg-neutral-950 py-2 pl-3 pr-2 text-white shadow-2xl shadow-black/30">
+            <div role="region" aria-label="Selected creators" className="flex max-w-full items-center gap-3 rounded-full bg-neutral-950 py-2 pl-3 pr-2 text-white shadow-2xl shadow-black/30">
               <span className="hidden -space-x-2 sm:flex">
                 {selected.slice(0, 4).map((id) => {
                   const c = byId.get(id)
-                  return c ? <Avatar key={id} name={c.name} color={c.avatar_color} size={28} className="rounded-full ring-2 ring-neutral-950" /> : null
+                  return c ? <Avatar key={id} name={c.name} color={c.avatar_color} src={c.avatar_url} size={28} className="rounded-full ring-2 ring-neutral-950" /> : null
                 })}
               </span>
               <span className="whitespace-nowrap text-sm font-medium">{selected.length} selected</span>
-              <button type="button" onClick={() => setSelected([])} className="rounded-lg px-2 py-1 text-sm text-white/70 hover:bg-white/10 hover:text-white">
+              <button type="button" onClick={() => setSelected([])} className="rounded-full px-3 py-1 text-sm text-white/70 hover:bg-white/10 hover:text-white">
                 Clear
               </button>
-              <Button size="md" onClick={() => setInviteFor(selected.map((id) => byId.get(id)).filter(Boolean))}>
+              <Button size="md" variant="primary" onClick={() => setInviteFor(selected.map((id) => byId.get(id)).filter(Boolean))}>
                 Invite {selected.length} {selected.length === 1 ? 'creator' : 'creators'}
               </Button>
             </div>
