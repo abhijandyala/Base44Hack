@@ -3,6 +3,7 @@ import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
+import { SessionProvider } from "@/lib/creatory/session";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -12,8 +13,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Product Proof" },
-      { name: "description", content: "Product Proof turns repeated buying questions into one verified product clip." },
+      { title: "Creatory" },
+      { name: "description", content: "Creatory is a marketplace where brands hire creators for short-form video." },
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
@@ -29,8 +30,10 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <AuthProvider>
-      <Outlet />
-      <Toaster />
+      <SessionProvider>
+        <Outlet />
+        <Toaster />
+      </SessionProvider>
     </AuthProvider>
   );
 }
