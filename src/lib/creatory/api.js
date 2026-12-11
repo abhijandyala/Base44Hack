@@ -6,7 +6,7 @@
 import { loadDb, nextId, now, resetDb, saveDb } from './db'
 import { getVideoUrl, saveVideo } from './media'
 
-const DEFAULT_MODE = 'fixtures'
+const DEFAULT_MODE = 'live' // live backend (Base44 functions); set VITE_CREATORY_API=fixtures for offline fixtures
 export const API_MODE = (import.meta.env.VITE_CREATORY_API || DEFAULT_MODE) === 'live' ? 'live' : 'fixtures'
 
 export class ApiError extends Error {
@@ -395,7 +395,17 @@ const handlers = {
 }
 
 async function call(name, payload = {}) {
-  if (API_MODE === 'live') return invokeLive(name, payload)
+  if (API_MODE === 'live') {
+    if (name === 'upload_video') {
+      // Live upload has no byte progress: show progress around the request.
+      const { onProgress, ...rest } = payload
+      onProgress?.(15)
+      const out = await invokeLive(name, rest)
+      onProgress?.(100)
+      return out
+    }
+    return invokeLive(name, payload)
+  }
   await delay()
   const handler = handlers[name]
   if (!handler) throw new ApiError({ code: 'not_found', message: `Unknown function ${name}` })

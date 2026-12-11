@@ -1,0 +1,47 @@
+{
+  "name": "StateEvent",
+  "type": "object",
+  "description": "History of status changes: who changed what, when.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "entity": {
+      "type": "string",
+      "description": "Entity name, e.g. FilmTask"
+    },
+    "entity_id": {
+      "type": "string"
+    },
+    "from_status": {
+      "type": "string"
+    },
+    "to_status": {
+      "type": "string"
+    },
+    "actor_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "entity",
+    "entity_id",
+    "to_status",
+    "at"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

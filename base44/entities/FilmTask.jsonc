@@ -1,0 +1,68 @@
+{
+  "name": "FilmTask",
+  "type": "object",
+  "description": "A commissioned clip for one approved group. One active task per group.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "group_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "submitted",
+        "revision_requested",
+        "evidence_approved"
+      ],
+      "default": "approved"
+    },
+    "brief": {
+      "type": "string"
+    },
+    "shot_outline": {
+      "type": "string"
+    },
+    "setup": {
+      "type": "string"
+    },
+    "contributor_email": {
+      "type": "string",
+      "description": "Lowercased email of the assigned contributor",
+      "format": "email"
+    },
+    "reward_cents": {
+      "type": "integer",
+      "description": "Demo reward, fixed at 1500",
+      "default": 1500
+    },
+    "reward_is_simulated": {
+      "type": "boolean",
+      "description": "Always true in the MVP: no real payment",
+      "default": true
+    },
+    "latest_evidence_id": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "group_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

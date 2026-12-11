@@ -1,0 +1,56 @@
+{
+  "name": "Question",
+  "type": "object",
+  "description": "One accepted shopper question. Never deduplicated on wording, only on (retailer_id, source, source_record_id).",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "System it came from, e.g. zendesk"
+    },
+    "source_record_id": {
+      "type": "string",
+      "description": "The record's id in that system"
+    },
+    "shopper_ref": {
+      "type": "string",
+      "description": "SHA-256 hash of the shopper identifier; never raw contact details"
+    },
+    "question_text": {
+      "type": "string",
+      "description": "Sanitized text: emails and phone numbers removed"
+    },
+    "asked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "retailer_id",
+    "batch_id",
+    "product_id",
+    "question_text"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

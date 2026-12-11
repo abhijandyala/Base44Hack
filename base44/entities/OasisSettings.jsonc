@@ -1,0 +1,51 @@
+{
+  "name": "OasisSettings",
+  "type": "object",
+  "description": "The app's Oasis wiring, written by oasis_setup: one row with key 'default'. Holds no secrets.",
+  "properties": {
+    "key": {
+      "type": "string",
+      "default": "default"
+    },
+    "org_id": {
+      "type": "string"
+    },
+    "org_name": {
+      "type": "string"
+    },
+    "room_id": {
+      "type": "string"
+    },
+    "room_name": {
+      "type": "string"
+    },
+    "planner_agent_id": {
+      "type": "string"
+    },
+    "producer_agent_id": {
+      "type": "string"
+    },
+    "concierge_agent_id": {
+      "type": "string"
+    },
+    "imessage_connected": {
+      "type": "boolean",
+      "description": "As seen in Oasis Settings \u2192 Connections when set up"
+    },
+    "updated_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "key",
+    "org_id",
+    "room_id",
+    "planner_agent_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -102,6 +102,7 @@ export const BRAND_NAV = [
     { to: '/brand', label: 'Home', icon: Home, exact: true },
     { to: '/brand/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'messages' },
     { to: '/brand/discover', label: 'Discover', icon: Compass },
+    { to: '/brand/oasis', label: 'Oasis', icon: Sparkles },
   ] },
   { group: 'Manage', items: [
     { to: '/brand/campaigns', label: 'Campaigns', icon: Megaphone },

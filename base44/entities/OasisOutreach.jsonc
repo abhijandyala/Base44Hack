@@ -1,0 +1,120 @@
+{
+  "name": "OasisOutreach",
+  "type": "object",
+  "description": "One message Creatory asked an Oasis teammate to deliver (Producer to a creator, Concierge to opted-in shoppers) and what came back.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "creator_commission",
+        "creator_reminder",
+        "shopper_answer",
+        "brand_approval"
+      ]
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "answer_id": {
+      "type": "string"
+    },
+    "group_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "description": "pending until Oasis has the message; sent once posted; acknowledged when the teammate reports it delivered; replied when the creator or a shopper answered; failed",
+      "enum": [
+        "pending",
+        "sent",
+        "acknowledged",
+        "replied",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "correlation_token": {
+      "type": "string"
+    },
+    "dedupe_key": {
+      "type": "string",
+      "description": "Same key, same outreach: stops double posts on retries and repeated approvals"
+    },
+    "teammate_agent_id": {
+      "type": "string"
+    },
+    "request_message_id": {
+      "type": "string",
+      "description": "Oasis message id of Creatory's request"
+    },
+    "channel": {
+      "type": "string",
+      "description": "Channel the teammate reported",
+      "enum": [
+        "imessage",
+        "room",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "last_event": {
+      "type": "string"
+    },
+    "last_reply": {
+      "type": "string",
+      "description": "The teammate's note, at most 1000 characters"
+    },
+    "answered": {
+      "type": "boolean",
+      "description": "shopper_answer: whether the shopper said the clip answered their question"
+    },
+    "recipients_count": {
+      "type": "integer"
+    },
+    "applied_reply_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Oasis message ids already applied (idempotent sync)"
+    },
+    "operation_id": {
+      "type": "string"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "acknowledged_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "replied_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "action_result": {
+      "type": "string",
+      "description": "brand_approval: what Creatory did with the brand's YES/NO (e.g. task_approved:<task id>, rejected, or the error)"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "kind",
+    "status",
+    "correlation_token",
+    "dedupe_key"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,82 +1,66 @@
 import { getCaller, requireStaffRetailer } from "../../shared/auth.ts";
-import { oasisConfig, oasisFindTeammate, oasisRequest, oasisWorkspace } from "../../shared/oasis.ts";
+import { oasisConfig, oasisFindTeammate, oasisGetRoom, oasisListAgents, oasisRequest, oasisWorkspace } from "../../shared/oasis.ts";
 import { handle } from "../../shared/response.ts";
 
 // Staff-only Oasis connection check. Read-only: posts nothing to Oasis.
-// Reports whether each secret is set (never its value) and whether the key,
-// workspace, room and teammate all line up. HTTP statuses are included so a
-// failure is diagnosable; response bodies and the key are never returned.
+// Reports whether the key is set (never its value) and whether the workspace,
+// room and the three Creatory teammates line up (set up by oasis_setup).
 export default handle(async ({ req }) => {
-  requireStaffRetailer(await getCaller(req));
-
-  const config = oasisConfig();
+  const caller = await getCaller(req);
+  requireStaffRetailer(caller);
+  const cfg = await oasisConfig(caller.base44);
   const result = {
-    key: config.api_key !== null,
-    room: config.room_id !== null,
-    teammate: config.teammate_name !== null,
+    key: cfg.api_key !== null,
+    configured: cfg.settings !== null || cfg.room_id !== null,
     org_ok: false,
+    room: cfg.room_id !== null,
     room_ok: false,
-    teammate_found: false,
-    teammate_in_room: false,
-    workspace_id: null,
+    planner: { found: false, in_room: false },
+    producer: { found: false, in_room: false },
+    concierge: { found: false, in_room: false },
     workspace_name: null,
     room_name: null,
-    teammate_id: null,
+    imessage_connected: cfg.settings?.imessage_connected ?? null,
     statuses: {},
     problems: [],
   };
-
-  if (!result.key) result.problems.push("OASIS_API_KEY is not set.");
-  if (!result.room) result.problems.push("OASIS_ROOM_ID is not set.");
-  if (!result.teammate) result.problems.push("OASIS_TEAMMATE_NAME is not set.");
-  if (!result.key) return result;
-
-  const workspace = await oasisWorkspace(config.api_key);
-  result.statuses.organization = workspace.status;
-  result.org_ok = workspace.org_id !== null;
-  result.workspace_id = workspace.org_id;
-  result.workspace_name = workspace.org_name;
-  if (!result.org_ok) {
-    result.problems.push(
-      workspace.status === 401
-        ? "Oasis rejected the key (401): it is missing, mistyped or revoked."
-        : `Could not read the Oasis workspace (status ${workspace.status}).`,
-    );
+  if (!result.key) {
+    result.problems.push("OASIS_API_KEY is not set (Base44 editor → Dashboard → Secrets).");
     return result;
   }
-
-  if (result.room) {
-    const room = encodeURIComponent(config.room_id);
-    const messages = await oasisRequest(config.api_key, `/rooms/${room}/messages?limit=1`);
-    result.statuses.room_messages = messages.status;
-    const listed = await oasisRequest(
-      config.api_key,
-      `/organizations/${encodeURIComponent(workspace.org_id)}/rooms?room_ids=${room}`,
-    );
-    result.statuses.room_list = listed.status;
-    const roomRecord = Array.isArray(listed.body) ? listed.body.find((r) => r?.id === config.room_id) : undefined;
-    result.room_ok = messages.ok && roomRecord !== undefined;
-    result.room_name = roomRecord?.name ?? null;
-    if (!result.room_ok) {
-      result.problems.push(
-        `The room is not reachable with this key (messages ${messages.status}, listed ${roomRecord !== undefined}).`,
-      );
-    }
-
-    if (result.teammate) {
-      const found = await oasisFindTeammate(config.api_key, workspace.org_id, config.teammate_name);
-      result.statuses.teammates = found.status;
-      result.teammate_found = found.teammate !== null;
-      result.teammate_id = found.teammate?.agent_id ?? null;
-      result.teammate_in_room =
-        found.teammate !== null && (roomRecord?.agent_participants ?? []).includes(found.teammate.agent_id);
-      if (!result.teammate_found) {
-        result.problems.push("No teammate in this workspace has the name in OASIS_TEAMMATE_NAME.");
-      } else if (!result.teammate_in_room) {
-        result.problems.push("The teammate is not a participant of the room, so a mention will not wake it.");
-      }
-    }
+  const ws = await oasisWorkspace(cfg.api_key);
+  result.statuses.organization = ws.status;
+  result.org_ok = ws.org_id !== null;
+  result.workspace_name = ws.org_name;
+  if (!result.org_ok) {
+    result.problems.push(ws.status === 401 ? "Oasis rejected the key (401)." : `Could not read the Oasis workspace (status ${ws.status}).`);
+    return result;
   }
+  if (!result.room) {
+    result.problems.push("No Oasis room configured yet: an admin runs oasis_setup.");
+    return result;
+  }
+  const { status: roomStatus, room } = await oasisGetRoom(cfg.api_key, ws.org_id, cfg.room_id);
+  const messages = await oasisRequest(cfg.api_key, `/rooms/${encodeURIComponent(cfg.room_id)}/messages?limit=1`);
+  result.statuses.room = roomStatus;
+  result.statuses.room_messages = messages.status;
+  result.room_ok = room !== null && messages.ok;
+  result.room_name = room?.name ?? null;
+  if (!result.room_ok) result.problems.push("The configured room is not reachable with this key.");
 
+  const { agents } = await oasisListAgents(cfg.api_key, ws.org_id);
+  const participants = room?.agent_participants ?? [];
+  for (const role of ["planner", "producer", "concierge"]) {
+    const id = cfg[`${role}_agent_id`];
+    result[role].found = id !== null && agents.some((a) => a.agent_id === id);
+    result[role].in_room = id !== null && participants.includes(id);
+    if (!result[role].found) result.problems.push(`The ${role} teammate was not found: run oasis_setup.`);
+    else if (!result[role].in_room) result.problems.push(`The ${role} teammate is not in the room: run oasis_setup.`);
+  }
+  // Legacy single-teammate secret, still honoured.
+  if (cfg.teammate_name) {
+    const legacy = await oasisFindTeammate(cfg.api_key, ws.org_id, cfg.teammate_name);
+    result.legacy_teammate_found = legacy.teammate !== null;
+  }
   return result;
 });

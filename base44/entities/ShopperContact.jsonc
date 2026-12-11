@@ -1,0 +1,39 @@
+{
+  "name": "ShopperContact",
+  "type": "object",
+  "description": "A shopper's contact, kept ONLY with their consent to be told when their question is answered. Never returned by any read; sent only to the Oasis Concierge for that one notification.",
+  "properties": {
+    "retailer_id": {
+      "type": "string"
+    },
+    "question_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "contact": {
+      "type": "string",
+      "description": "Phone or email as the shopper gave it"
+    },
+    "consent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "retailer_id",
+    "question_id",
+    "contact",
+    "consent_at"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
