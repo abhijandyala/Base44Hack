@@ -272,8 +272,8 @@ export function AppPage({ title, subtitle, actions, children, searchPlaceholder 
         </form>
         <div className="flex items-center gap-2">
           {actions}
-          <IconButton icon={Bell} label="Notifications" />
-          {user && <Avatar name={user.name} size={40} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} />}
+          <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
+          {user && <Avatar name={user.name} size={40} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} className="hidden sm:inline-block" />}
         </div>
       </header>
       <div className={cn('flex-1 overflow-y-auto px-6 py-6 lg:px-8', contentClassName)}>{children}</div>

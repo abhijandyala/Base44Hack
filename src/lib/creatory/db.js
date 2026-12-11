@@ -2,7 +2,7 @@
 // Only api.js should import this file.
 import * as seed from './fixtures'
 
-const KEY = 'creatory.db.v1'
+const KEY = 'creatory.db.v2'
 const COLLECTIONS = ['brands', 'creators', 'campaigns', 'applications', 'submissions', 'conversations', 'messages']
 
 function fresh() {

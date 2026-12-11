@@ -5,6 +5,7 @@ import Launch from '@/components/creatory/onboarding/Launch'
 // Full-screen flow (no sidebar).
 export const Route = createFileRoute('/brand_/onboarding/launch')({
   ssr: false,
+  validateSearch: (s) => ({ draft: typeof s.draft === 'string' ? s.draft : undefined }),
   component: RouteComponent,
 })
 

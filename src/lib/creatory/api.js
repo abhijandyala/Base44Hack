@@ -311,13 +311,13 @@ const handlers = {
     await saveVideo(video_ref, file)
     return { video_ref }
   },
-  submit_content({ campaign_id, creator_id, video_ref, caption }) {
+  submit_content({ campaign_id, creator_id, video_ref, caption, platform }) {
     const db = loadDb()
     const application = db.applications.find((a) => a.campaign_id === campaign_id && a.creator_id === creator_id && a.status === 'accepted')
     if (!application) fail('invalid_state', 'You can submit once the brand accepts you.')
     if (!video_ref) fail('invalid_input', 'Upload your video first.', [{ field: 'file', message: 'Upload your video first.' }])
     const revision = db.submissions.filter((s) => s.campaign_id === campaign_id && s.creator_id === creator_id).length + 1
-    const submission = { id: nextId('sub'), campaign_id, creator_id, application_id: application.id, video_ref, caption: caption || '', status: 'in_review', feedback: '', revision, created_at: now() }
+    const submission = { id: nextId('sub'), campaign_id, creator_id, application_id: application.id, video_ref, caption: caption || '', platform: platform || null, status: 'in_review', feedback: '', revision, created_at: now() }
     db.submissions.push(submission)
     saveDb()
     return { submission: withPeople(db, submission) }

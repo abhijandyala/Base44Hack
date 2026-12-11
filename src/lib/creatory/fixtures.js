@@ -91,11 +91,17 @@ export const applications = [
   { id: 'app_6', campaign_id: 'campaign_northwind_morning', creator_id: 'creator_priya', status: 'accepted', fit: 'great', pitch: 'Coffee is half my content already.', created_at: ago(6) },
   { id: 'app_7', campaign_id: 'campaign_northwind_morning', creator_id: 'creator_marco', status: 'applied', fit: 'great', pitch: 'Home barista, I can do latte art too.', created_at: ago(2) },
   { id: 'app_8', campaign_id: 'campaign_pixelpaws_feeder', creator_id: 'creator_nina', status: 'accepted', fit: 'great', pitch: 'Biscuit is ready for his close-up.', created_at: ago(8) },
+  { id: 'app_9', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_hana', status: 'accepted', fit: 'great', pitch: 'Weekend trips are my whole feed. I pack light and film everything.', created_at: ago(18) },
+  { id: 'app_10', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_omar', status: 'accepted', fit: 'good', pitch: 'I can pack it for a trail-run weekend.', created_at: ago(16) },
+  { id: 'app_11', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_ava', status: 'applied', fit: 'fair', pitch: 'Gym-to-weekend packing could be fun.', created_at: ago(0.8) },
 ]
 
 export const submissions = [
   { id: 'sub_1', campaign_id: 'campaign_lumen_routine', creator_id: 'creator_maya', application_id: 'app_4', caption: 'Night routine with the calm serum, day 1.', video_ref: null, status: 'in_review', feedback: '', revision: 1, created_at: ago(0.4) },
   { id: 'sub_2', campaign_id: 'campaign_northwind_morning', creator_id: 'creator_priya', application_id: 'app_6', caption: 'Slow morning pour-over with Northwind Ethiopia.', video_ref: null, status: 'approved', feedback: 'Love the lighting.', revision: 1, created_at: ago(4) },
+  { id: 'sub_4', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_hana', application_id: 'app_9', platform: 'instagram', caption: 'Everything I packed for two days in Big Sur.', video_ref: null, status: 'approved', feedback: 'Perfect pocket-by-pocket walkthrough.', revision: 1, created_at: ago(9) },
+  { id: 'sub_5', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_hana', application_id: 'app_9', platform: 'youtube', caption: 'Long version: weekend pack, every pocket.', video_ref: null, status: 'approved', feedback: '', revision: 1, created_at: ago(5) },
+  { id: 'sub_6', campaign_id: 'campaign_trailhead_trip', creator_id: 'creator_omar', application_id: 'app_10', platform: 'instagram', caption: 'Trail-run weekend, packed in 3 minutes.', video_ref: null, status: 'in_review', feedback: '', revision: 1, created_at: ago(0.2) },
   { id: 'sub_3', campaign_id: 'campaign_pixelpaws_feeder', creator_id: 'creator_nina', application_id: 'app_8', caption: 'Biscuit vs the robot feeder.', video_ref: null, status: 'changes_requested', feedback: 'Can you show the app scheduling screen for 2 seconds?', revision: 1, created_at: ago(5) },
 ]
 
@@ -103,6 +109,7 @@ export const conversations = [
   { id: 'conv_1', brand_id: 'brand_lumen', creator_id: 'creator_maya', campaign_id: 'campaign_lumen_routine', updated_at: ago(0.3) },
   { id: 'conv_2', brand_id: 'brand_northwind', creator_id: 'creator_priya', campaign_id: 'campaign_northwind_morning', updated_at: ago(2) },
   { id: 'conv_3', brand_id: 'brand_trailhead', creator_id: 'creator_leo', campaign_id: 'campaign_trailhead_fit', updated_at: ago(1) },
+  { id: 'conv_4', brand_id: 'brand_trailhead', creator_id: 'creator_hana', campaign_id: 'campaign_trailhead_trip', updated_at: ago(5) },
 ]
 
 export const messages = [
@@ -110,5 +117,6 @@ export const messages = [
   { id: 'msg_2', conversation_id: 'conv_1', sender_role: 'creator', body: 'Thank you! First video is uploaded for review.', created_at: ago(0.3), read_by: ['creator'] },
   { id: 'msg_3', conversation_id: 'conv_2', sender_role: 'creator', body: 'Shot it this morning, the light was perfect.', created_at: ago(4), read_by: ['brand', 'creator'] },
   { id: 'msg_4', conversation_id: 'conv_2', sender_role: 'brand', body: 'Approved, it looks great. Thank you!', created_at: ago(2), read_by: ['brand', 'creator'] },
+  { id: 'msg_6', conversation_id: 'conv_4', sender_role: 'brand', body: 'Both videos approved. The Big Sur one is already our best performer!', created_at: ago(5), read_by: ['brand', 'creator'] },
   { id: 'msg_5', conversation_id: 'conv_3', sender_role: 'creator', body: 'I can show the 24-70 fitting with the dividers moved. Want both lens options?', created_at: ago(1), read_by: ['creator'] },
 ]
