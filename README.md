@@ -1,47 +1,39 @@
-# Base44Hack · Product Proof (frontend)
+# Base44 App — TanStack Start
 
-Retailer, contributor and shopper screens for Product Proof. Built to drop into the shared Base44 app
-(Vite + React + Tailwind, pages in `src/pages`, API adapter in `src/lib/productProofApi.js`).
+A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
 
-## Run
+## What is in the starter
+
+| Route | File |
+| --- | --- |
+| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+
+## Run locally
 
 ```bash
-npm install
-npm run dev
+npm ci
+base44 login   # one-time per machine
+base44 link    # one-time per clone
+base44 dev     # local backend + app together
 ```
 
-Runs on fixture data by default. To call the real Base44 functions, copy `.env.example` to `.env`:
+## Build and publish
 
+```bash
+npm run build         # -> dist/client (assets) + dist/server (the Worker)
+base44 deploy         # or publish from the Base44 builder
 ```
-VITE_PRODUCT_PROOF_API=live
-VITE_BASE44_APP_ID=<app id>
-```
 
-## Routes
+There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
 
-| Route | Who | Screen |
-|---|---|---|
-| `/questions` | Retailer | Product variant, batches, sample load, CSV import, Draft with Oasis |
-| `/groups/:groupId?` | Retailer | Group review: sources, editable brief and setup, approve task |
-| `/tasks/:taskId?` | Retailer | Task list, evidence review, publish, copy public URL |
-| `/answers` | Retailer | Published answers |
-| `/contribute/:taskId` | Contributor | Filming task and clip submission |
-| `/a/:slug` | Shopper (signed out) | Public answer and setup lookup |
+## How the pieces fit
 
-The **Demo role** switch in the header only changes what is shown. The backend enforces access.
-
-## Notes for the backend teammate
-
-Pages only call `productProofApi.*`. Every function name and field matches the PRD contract verbatim.
-These are the places where the frontend had to guess. Please confirm or rename:
-
-- **`get_workspace` also reads `answers`** (optional): `[{ id, slug, task_id, status, display_name, observed_result, published_at }]` for the Published Answers page.
-- **`get_task` also reads `answer`** (optional): `{ slug, status }`, so publish or withdraw state survives a reload.
-- **Evidence playback URL** is read from `evidence.video_url`. Evidence also keeps `video_ref`.
-- **`brief` and `setup`** are plain strings (multi-line allowed).
-- **`confirmed_setup`** is a boolean (the contributor ticks "I filmed exactly this setup").
-- **`row_errors`** items are `{ row, field, message }`, with `row` numbered from 1 in the data rows (header not counted).
-- **Error body**: `{ code, message, field_errors?: { [field]: message }, row_errors? }`, either at the top level or under `error`.
-- **`upload_evidence`** is called as `base44.functions.invoke('upload_evidence', { task_id, file })`, which the SDK sends as multipart form data.
-- **Sample fixture IDs**: products `product_trailhead_20l_gen2` / `product_trailhead_20l_gen1`, `product_key` `trailhead-20l`, variants `gen-2` / `gen-1`.
-  The sample batch matches the handoff gate (5 compatible, 1 duplicate, 1 unknown model, 1 other variant). See `src/lib/fixtures.js`.
+- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
+- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
+- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
+- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. Routes for callers without a Base44 login go under `src/routes/api/public-routes/`, the only prefix a Private app leaves open; one whose caller can prove itself (webhook, signed link) checks it with `verifyCaller` from `src/lib/auth-middleware.js`. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
+- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
+- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
+- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
+- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
+- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.

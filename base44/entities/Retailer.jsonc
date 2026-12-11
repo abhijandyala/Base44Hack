@@ -1,0 +1,29 @@
+{
+  "name": "Retailer",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name, e.g. Demo Gear Co"
+    },
+    "slug": {
+      "type": "string",
+      "description": "Stable unique key used by seeds, e.g. demo-gear-co"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for synthetic demo data"
+    }
+  },
+  "required": [
+    "name",
+    "slug"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

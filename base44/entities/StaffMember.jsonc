@@ -1,0 +1,25 @@
+{
+  "name": "StaffMember",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Lowercased email of the Base44 user"
+    },
+    "retailer_id": {
+      "type": "string",
+      "description": "Retailer.id this user is staff of"
+    }
+  },
+  "required": [
+    "user_email",
+    "retailer_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
