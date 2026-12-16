@@ -96,44 +96,6 @@ return {
       },
     }
   },
-  // brand_id and the fields were checked by guard.ts. A real brand's marketplace
-  // record uses its v1 Brand id.
-  save_brand({ brand_id, ...fields }) {
-    let brand = brand_id && byId(db.brands, brand_id)
-    if (brand) Object.assign(brand, fields)
-    else {
-      brand = { id: brand_id || nextId('brand'), is_verified: false, niches: [], logo_color: '#3B82F6', created_at: now(), ...fields }
-      db.brands.push(brand)
-    }
-    return { brand }
-  },
-  create_campaign(fields) {
-    if (!String(fields.title || '').trim()) fail('invalid_input', 'Give the campaign a name.', [{ field: 'title', message: 'Give the campaign a name.' }])
-    const campaign = {
-      id: nextId('campaign'),
-      status: 'active',
-      is_on_marketplace: true,
-      categories: [],
-      platforms: [],
-      deliverables: [],
-      rate: { amount: 0, unit: 'video', bonus_per_1k_views: 0 },
-      requirements: { min_followers: 0, locations: [], age_min: 18 },
-      starts_at: now(),
-      ends_at: null,
-      spots: 10,
-      created_at: now(),
-      ...fields,
-    }
-    campaign.cover_seed = campaign.cover_seed || campaign.id
-    db.campaigns.push(campaign)
-    return { campaign: withBrand(db, campaign) }
-  },
-  update_campaign({ campaign_id, ...patch }) {
-    const campaign = byId(db.campaigns, campaign_id)
-    if (!campaign) fail('not_found', 'Campaign not found.')
-    Object.assign(campaign, patch)
-    return { campaign: withBrand(db, campaign) }
-  },
   list_applications({ brand_id, campaign_id, creator_id, status, fit } = {}) {
     const brandCampaigns = brand_id ? new Set(db.campaigns.filter((c) => c.brand_id === brand_id).map((c) => c.id)) : null
     const applications = db.applications
@@ -181,45 +143,6 @@ return {
     submission.status = action === 'approve' ? 'approved' : 'changes_requested'
     submission.feedback = feedback || submission.feedback
     return { submission: withPeople(db, submission) }
-  },
-  get_brand_dashboard({ brand_id }) {
-    const campaigns = db.campaigns.filter((c) => c.brand_id === brand_id)
-    const ids = new Set(campaigns.map((c) => c.id))
-    const apps = db.applications.filter((a) => ids.has(a.campaign_id))
-    const subs = db.submissions.filter((s) => ids.has(s.campaign_id))
-    const approved = subs.filter((s) => s.status === 'approved')
-    const checklist = [
-      { key: 'campaign', title: 'Create your first campaign', description: 'Set the brief and who can join.', done: campaigns.length > 0, href: '/brand/campaigns/new' },
-      { key: 'message', title: 'Message your applicants', description: 'Reach out to the creators who applied.', done: db.conversations.some((c) => c.brand_id === brand_id), href: '/brand/messages' },
-      { key: 'accept', title: 'Accept a creator', description: 'Pick who films for you.', done: apps.some((a) => a.status === 'accepted'), href: '/brand/applicants' },
-      { key: 'review', title: 'Review your first video', description: 'Approve it or ask for changes.', done: subs.some((s) => s.status !== 'in_review'), href: '/brand/submissions' },
-      { key: 'results', title: 'Track your results', description: 'See views and top posts as they land.', done: approved.length > 0, href: '/brand/analytics' },
-    ]
-    // Views and engagement aren't recorded in v1 yet (answer plays arrive in Phase 7),
-    // so the series is honest zeros rather than a made-up curve.
-    const series = Array.from({ length: 30 }, (_, i) => ({
-      date: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10),
-      views: 0,
-      engagement: 0,
-    }))
-    return {
-      checklist,
-      totals: {
-        views: series.reduce((s, d) => s + d.views, 0),
-        engagement: series.reduce((s, d) => s + d.engagement, 0),
-        active_campaigns: campaigns.filter((c) => c.status === 'active').length,
-        creators: apps.filter((a) => a.status === 'accepted').length,
-        approved_videos: approved.length,
-      },
-      series,
-      needs_attention: [
-        ...apps.filter((a) => a.status === 'applied').slice(0, 3).map((a) => ({ kind: 'application', id: a.id, title: `${byId(db.creators, a.creator_id)?.name} applied`, subtitle: byId(db.campaigns, a.campaign_id)?.title, href: '/brand/applicants' })),
-        ...subs.filter((s) => s.status === 'in_review').map((s) => ({ kind: 'submission', id: s.id, title: `New video from ${byId(db.creators, s.creator_id)?.name}`, subtitle: byId(db.campaigns, s.campaign_id)?.title, href: '/brand/submissions' })),
-      ],
-      recent_activity: [...apps.map((a) => ({ id: a.id, at: a.created_at, text: `${byId(db.creators, a.creator_id)?.name} ${a.status === 'invited' ? 'was invited to' : 'applied to'} ${byId(db.campaigns, a.campaign_id)?.title}` })), ...subs.map((s) => ({ id: s.id, at: s.created_at, text: `${byId(db.creators, s.creator_id)?.name} submitted a video` }))]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 6),
-    }
   },
 
   // Creator

@@ -47,15 +47,6 @@ const strList = (maxItems, maxLen) => (v, f) => {
   if (!Array.isArray(v) || v.length > maxItems || v.some((x) => typeof x !== "string" || x.length > maxLen)) throw bad(f, `${f} must be a list of at most ${maxItems} short texts`);
   return v;
 };
-const isoOrNull = (v, f) => {
-  if (v === null) return null;
-  if (typeof v !== "string" || v.length > 40 || Number.isNaN(Date.parse(v))) throw bad(f, `${f} must be a date`);
-  return v;
-};
-const shape = (spec) => (v, f) => {
-  if (!isPlain(v)) throw bad(f, `${f} must be an object`);
-  return pick(v, spec, `${f}.`);
-};
 const listOf = (maxItems, spec) => (v, f) => {
   if (!Array.isArray(v) || v.length > maxItems) throw bad(f, `${f} must be a list of at most ${maxItems}`);
   return v.map((item, i) => {
@@ -76,24 +67,6 @@ export function pick(input, spec, prefix = "") {
 }
 
 const PLATFORM = oneOf(["tiktok", "instagram", "youtube", "facebook", "x", "linkedin"]);
-const BRAND_FIELDS = { name: str(80), domain: str(120), description: str(1000), niches: strList(6, 40), logo_color: str(16) };
-const CAMPAIGN_FIELDS = {
-  title: str(120),
-  description: str(4000),
-  content_type: str(40),
-  platforms: strList(6, 20),
-  deliverables: listOf(6, { platform: PLATFORM, count: num(1, 20) }),
-  shot_list: strList(12, 300),
-  categories: strList(6, 40),
-  requirements: shape({ min_followers: num(0, 100_000_000), locations: strList(20, 40), age_min: num(13, 99) }),
-  rate: shape({ amount: num(0, 100_000), unit: oneOf(["video", "month"]), bonus_per_1k_views: num(0, 1000) }),
-  starts_at: isoOrNull,
-  ends_at: isoOrNull,
-  spots: num(1, 500),
-  cover_seed: str(64),
-  status: oneOf(["draft", "active", "paused", "archived"]),
-  is_on_marketplace: bool,
-};
 const CREATOR_FIELDS = {
   name: str(80),
   handle: str(40),
@@ -190,21 +163,6 @@ export const RULES = {
     return pick(input, { domain: str(200) });
   },
 
-  // Brand
-  async save_brand(input, db, ctx) {
-    const brand_id = await asBrand(ctx, input?.brand_id, { write: true });
-    return { brand_id, ...pick(input, BRAND_FIELDS) };
-  },
-  async create_campaign(input, db, ctx) {
-    const brand_id = await asBrand(ctx, input?.brand_id, { write: true });
-    return { brand_id, ...pick(input, CAMPAIGN_FIELDS) };
-  },
-  async update_campaign(input, db, ctx) {
-    const campaign = byId(db.campaigns, requireId(input?.campaign_id, "campaign_id"));
-    if (!campaign) throw notFound("Campaign");
-    await asBrand(ctx, campaign.brand_id, { write: true });
-    return { campaign_id: campaign.id, ...pick(input, CAMPAIGN_FIELDS) };
-  },
   async list_applications(input, db, ctx) {
     return scopedList(input, db, ctx, { fit: str(20) });
   },
@@ -236,9 +194,6 @@ export const RULES = {
     await asBrand(ctx, campaign.brand_id, { write: true });
     if (!safe.action) throw bad("action", "action is required");
     return safe;
-  },
-  async get_brand_dashboard(input, db, ctx) {
-    return { brand_id: await asBrand(ctx, input?.brand_id) };
   },
 
   // Creator

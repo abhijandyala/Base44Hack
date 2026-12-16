@@ -21,6 +21,8 @@ export function brandOut(brand, role = null) {
     logo_url: brand.logo_url ?? null,
     colors: brand.colors ?? {},
     category: brand.category ?? null,
+    description: brand.description ?? "",
+    niches: brand.niches ?? [],
     status: brand.status,
     ...(role ? { role } : {}),
   };
@@ -71,6 +73,16 @@ export function brandPatch(data) {
     if (!BRAND_CATEGORIES.includes(data.category)) throw invalid("category", `category must be one of ${BRAND_CATEGORIES.join(", ")}`);
     patch.category = data.category;
   }
+  if (data.description !== undefined) {
+    if (typeof data.description !== "string" || data.description.length > 600) throw invalid("description", "description must be at most 600 characters");
+    patch.description = data.description.replace(/[ \t]+/g, " ").trim();
+  }
+  if (data.niches !== undefined) {
+    if (!Array.isArray(data.niches) || data.niches.length > 8) throw invalid("niches", "niches must be a list of at most 8");
+    const niches = [...new Set(data.niches.map((n) => (typeof n === "string" ? n.replace(/\s+/g, " ").trim() : "")).filter(Boolean))];
+    if (niches.some((n) => n.length > 30)) throw invalid("niches", "each niche must be at most 30 characters");
+    patch.niches = niches;
+  }
   if (data.slug !== undefined) {
     const slug = String(data.slug).trim().toLowerCase();
     if (slug !== slugify(slug) || slug.length < 2 || RESERVED_SLUGS.has(slug)) {
@@ -112,6 +124,8 @@ export async function mirrorBrandToMarket(db, brand) {
     name: brand.name,
     logo_url: brand.logo_url ?? null,
     logo_color: brand.colors?.primary ?? payload.logo_color ?? "#1269C1",
+    description: brand.description ?? payload.description ?? "",
+    niches: brand.niches ?? payload.niches ?? [],
   };
   const json = JSON.stringify(next);
   if (json !== row.payload) await db.MarketRecord.update(row.id, { payload: json });

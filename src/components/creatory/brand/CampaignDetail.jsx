@@ -3,15 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Archive,
-  ArchiveRestore,
   ArrowLeft,
   ArrowRight,
   CalendarDays,
   ExternalLink,
   Film,
   MessageSquare,
-  Rocket,
   SearchX,
   UserPlus,
   Users,
@@ -21,8 +18,7 @@ import { api } from '@/lib/creatory/api'
 import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatDate, platformLabel, rateLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, CoverImage, EmptyState, ErrorState, PlatformIcon, Pill, SegmentedControl, Skeleton, Switch, VideoThumb } from '@/components/creatory/ui'
-import { useCampaignActions } from './core/CampaignRow'
+import { Avatar, Button, CoverImage, EmptyState, ErrorState, PlatformIcon, Pill, SegmentedControl, Skeleton, VideoThumb } from '@/components/creatory/ui'
 import { campaignStatus, countryName, MiniEmpty, RowsSkeleton } from './core/widgets'
 
 const SUB_STATUS = { in_review: { label: 'In review', tone: 'neutral' }, approved: { label: 'Approved', tone: 'dark' }, changes_requested: { label: 'Changes requested', tone: 'neutral' } }
@@ -45,7 +41,7 @@ export default function BrandCampaignDetail() {
             title="Campaign not found"
             description="It may have been removed, or it belongs to another brand."
             action={
-              <Link to="/brand/campaigns">
+              <Link to="/brand/postings">
                 <Button variant="outline" leftIcon={ArrowLeft}>
                   Back to campaigns
                 </Button>
@@ -60,11 +56,8 @@ export default function BrandCampaignDetail() {
 }
 
 function Detail({ campaign }) {
-  const actions = useCampaignActions()
+  // Old marketplace campaigns are read-only now; postings replace them (Phase 5 moves applying).
   const status = campaignStatus(campaign)
-  const update = (patch, message) => actions.mutate({ campaign_id: campaign.id, patch, message })
-  const archived = campaign.status === 'archived'
-  const draft = campaign.status === 'draft'
   const tags = [CONTENT_TYPE_LABELS[campaign.content_type] ?? 'Campaign', ...campaign.platforms.map(platformLabel), ...(campaign.categories ?? [])]
   const stats = [
     { label: 'Applicants', value: campaign.applicants_count },
@@ -78,20 +71,6 @@ function Detail({ campaign }) {
       subtitle={`${CONTENT_TYPE_LABELS[campaign.content_type] ?? 'Campaign'} · created ${timeAgo(campaign.created_at)}`}
       actions={
         <>
-          {campaign.status === 'active' && (
-            <span className="flex h-10 items-center rounded-full border border-white/80 bg-white/70 px-4 shadow-sm backdrop-blur">
-              <Switch checked={campaign.is_on_marketplace} onChange={(v) => update({ is_on_marketplace: v }, v ? 'Listed on the marketplace' : 'Hidden from the marketplace')} label="On marketplace" />
-            </span>
-          )}
-          {draft ? (
-            <Button variant="primary" leftIcon={Rocket} loading={actions.isPending} onClick={() => update({ status: 'active', is_on_marketplace: true }, 'Campaign published to the marketplace')}>
-              Publish
-            </Button>
-          ) : (
-            <Button variant="outline" leftIcon={archived ? ArchiveRestore : Archive} disabled={actions.isPending} onClick={() => update({ status: archived ? 'active' : 'archived' }, archived ? 'Campaign restored' : 'Campaign archived')}>
-              {archived ? 'Unarchive' : 'Archive'}
-            </Button>
-          )}
           <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }}>
             <Button variant="outline" leftIcon={ExternalLink}>
               Public listing
@@ -108,7 +87,7 @@ function Detail({ campaign }) {
           </CoverImage>
           <div className="flex min-h-[300px] flex-col gap-6 p-6 sm:min-h-[340px]">
             <div className="flex items-start justify-between gap-3">
-              <Link to="/brand/campaigns" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/40 bg-white/20 px-3.5 text-sm font-medium backdrop-blur transition hover:bg-white/35">
+              <Link to="/brand/postings" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/40 bg-white/20 px-3.5 text-sm font-medium backdrop-blur transition hover:bg-white/35">
                 <ArrowLeft className="size-4" aria-hidden /> All campaigns
               </Link>
               <span className="inline-flex items-center rounded-full border border-white/50 px-3 py-1 text-xs font-medium backdrop-blur">{status.label}</span>

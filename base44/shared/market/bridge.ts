@@ -7,7 +7,7 @@
 import { getById } from "../access.ts";
 import { DEMO_BRAND_IDS, DEMO_CREATOR_IDS } from "./guard.ts";
 
-const BRAND_ID_FNS = new Set(["get_brand", "save_brand", "create_campaign", "get_brand_dashboard"]);
+const BRAND_ID_FNS = new Set(["get_brand"]);
 const CREATOR_ID_FNS = new Set(["get_creator", "save_creator", "get_creator_dashboard", "apply_to_campaign", "submit_content"]);
 
 const hostOf = (url) => {
@@ -28,8 +28,8 @@ export async function bridgeV1(name, input, db, base44) {
         id: brand.id,
         name: brand.name,
         domain: hostOf(brand.website_url),
-        description: "",
-        niches: [],
+        description: brand.description ?? "",
+        niches: brand.niches ?? [],
         logo_color: brand.colors?.primary ?? "#1269C1",
         is_verified: false,
         created_at: brand.created_date ?? new Date().toISOString(),

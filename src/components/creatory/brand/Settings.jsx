@@ -86,7 +86,8 @@ export default function BrandSettings() {
 function CompanyForm({ brand }) {
   const qc = useQueryClient()
   const isV1 = !!brand.brand_id
-  const canEdit = !isV1 || ['owner', 'admin'].includes(brand.role)
+  // Demo brands (no v1 brand_id) are read-only.
+  const canEdit = isV1 && ['owner', 'admin'].includes(brand.role)
   const [uploading, setUploading] = useState(false)
   const initial = useMemo(() => toForm(brand), [brand])
   const [form, setForm] = useState(initial)
@@ -98,10 +99,8 @@ function CompanyForm({ brand }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
 
   const save = useMutation({
-    mutationFn: async ({ name, domain, description, niches, logo_color, logo_url, category }) => {
-      if (!isV1) return api.saveBrand({ brand_id: brand.id, name, domain, description, niches, logo_color })
-      await api.updateBrand({ brand_id: brand.id, name, logo_url, colors: { ...(brand.colors ?? {}), primary: logo_color.toLowerCase() }, ...(category ? { category } : {}) })
-      return api.saveBrand({ brand_id: brand.id, description, niches })
+    mutationFn: async ({ name, description, niches, logo_color, logo_url, category }) => {
+      return api.updateBrand({ brand_id: brand.id, name, logo_url, description, niches, colors: { ...(brand.colors ?? {}), primary: logo_color.toLowerCase() }, ...(category ? { category } : {}) })
     },
     onSuccess: () => {
       toast.success('Company profile saved')

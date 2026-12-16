@@ -15,7 +15,7 @@ import { Avatar, Button, ErrorState, Pill, SegmentedControl, Skeleton, VideoThum
 import { ActivityHeatmap, CountryBars, FadeIn, halfDelta, IconDot, MetricsChart, MetricTile, MiniEmpty, PANEL, rangeLabel, RowsSkeleton, WidgetCard } from './core/widgets'
 
 const CHART_METRICS = [
-  { key: 'views', label: 'Views', color: '#2563EB' },
+  { key: 'views', label: 'Answer plays', color: '#2563EB' },
   { key: 'engagement', label: 'Engagement', color: '#171717' },
   { key: 'videos', label: 'Videos', color: '#171717', dash: true },
 ]
@@ -23,12 +23,22 @@ const CHART_METRICS = [
 export default function BrandAnalytics() {
   const { user } = useSession()
   const brand_id = user.brand_id
-  const dashboard = useQuery({ queryKey: ['dashboard', { brand_id }], queryFn: () => api.getBrandDashboard({ brand_id }), enabled: !!brand_id })
+  const dashboard = useQuery({ queryKey: ['brand-home', { brand_id }], queryFn: () => api.getBrandHome({ brand_id }), enabled: !!brand_id })
   const subs = useQuery({ queryKey: ['submissions', { brand_id }], queryFn: () => api.listSubmissions({ brand_id }), enabled: !!brand_id })
   const apps = useQuery({ queryKey: ['applications', { brand_id }], queryFn: () => api.listApplications({ brand_id }), enabled: !!brand_id })
   const camps = useQuery({ queryKey: ['campaigns', { brand_id, only_marketplace: false }], queryFn: () => api.listCampaigns({ brand_id, only_marketplace: false }), enabled: !!brand_id })
 
-  const d = dashboard.data
+  // 30 days ending today: answer plays from the brand home (null until an answer goes live,
+  // so the line only appears once there is real data); engagement isn't recorded yet.
+  const d = useMemo(() => {
+    if (!dashboard.data) return null
+    const plays = new Map((dashboard.data.plays_7d ?? []).map((p) => [p.date, p.plays]))
+    const series = Array.from({ length: 30 }, (_, i) => {
+      const date = new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10)
+      return { date, views: plays.get(date) ?? 0, engagement: 0 }
+    })
+    return { series, totals: { views: series.reduce((t, r) => t + r.views, 0), engagement: 0, open_postings: dashboard.data.counts.postings_open } }
+  }, [dashboard.data])
   const submissions = useMemo(() => subs.data?.submissions ?? [], [subs.data])
   const applications = useMemo(() => apps.data?.applications ?? [], [apps.data])
   const campaigns = camps.data?.campaigns ?? []
@@ -65,7 +75,7 @@ export default function BrandAnalytics() {
   }
 
   const kpis = [
-    totalViews > 0 && { icon: Eye, label: 'Views', value: formatCompact(totalViews), delta: halfDelta(series, 'views') },
+    totalViews > 0 && { icon: Eye, label: 'Answer plays', value: formatCompact(totalViews), delta: halfDelta(series, 'views') },
     totalEngagement > 0 && { icon: TrendingUp, label: 'Engagement', value: formatCompact(totalEngagement), delta: halfDelta(series, 'engagement') },
     { icon: Film, label: 'Videos submitted', value: submissions.length },
     { icon: CheckCircle2, label: 'Approved videos', value: approved.length },
@@ -74,11 +84,11 @@ export default function BrandAnalytics() {
   ].filter(Boolean)
 
   const side = [
-    totalViews > 0 && { icon: Eye, label: 'Total views', value: formatCompact(totalViews) },
-    totalViews > 0 && approved.length > 0 && { icon: FileVideo, label: 'Avg views/video', value: formatCompact(Math.round(totalViews / approved.length)) },
+    totalViews > 0 && { icon: Eye, label: 'Answer plays', value: formatCompact(totalViews) },
+    totalViews > 0 && approved.length > 0 && { icon: FileVideo, label: 'Plays per video', value: formatCompact(Math.round(totalViews / approved.length)) },
     { icon: Percent, label: 'Approval rate', value: reviewed.length ? formatPercent((approved.length / reviewed.length) * 100, 0) : '—' },
     { icon: Clock, label: 'Waiting review', value: submissions.length - reviewed.length },
-    { icon: Megaphone, label: 'Active campaigns', value: d?.totals.active_campaigns ?? 0 },
+    { icon: Megaphone, label: 'Open postings', value: d?.totals.open_postings ?? 0 },
     { icon: Users, label: 'Open spots', value: openSpots },
   ].filter(Boolean)
 
@@ -91,7 +101,7 @@ export default function BrandAnalytics() {
           <Button variant="outline" leftIcon={Download} onClick={exportCsv} disabled={!series.length}>
             Export
           </Button>
-          <Link to="/brand/campaigns">
+          <Link to="/brand/postings">
             <Button variant="outline" leftIcon={Megaphone}>
               Campaigns
             </Button>

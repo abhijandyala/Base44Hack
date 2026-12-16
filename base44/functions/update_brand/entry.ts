@@ -7,7 +7,7 @@ import { brandOut, brandPatch, mirrorBrandToMarket } from "../../shared/v1/brand
 // onboarding (status onboarding → active): it's the "confirm name, logo, colors" step.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
-  const data = allowFields(input, ["brand_id", "name", "logo_url", "colors", "category", "slug"]);
+  const data = allowFields(input, ["brand_id", "name", "logo_url", "colors", "category", "slug", "description", "niches"]);
   const { brand, member } = await requireBrandMember(caller, data.brand_id, "admin");
   await rateLimit(caller, { name: "update_brand", limit: 60, windowSeconds: 3600 });
   const { brand_id: _id, ...fields } = data;

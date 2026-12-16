@@ -35,8 +35,9 @@ export default handle(async ({ req, input }) => {
           brand: {
             ...brandOut(brand, me.role),
             id: brand.id,
-            description: profile.description,
-            niches: profile.niches,
+            // Moved to the Brand row in Phase 3; older brands still have them on the market record.
+            description: brand.description ?? profile.description,
+            niches: brand.niches ?? profile.niches,
             domain,
             logo_color: brand.colors?.primary ?? "#1269C1",
             is_verified: false,

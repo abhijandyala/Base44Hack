@@ -141,8 +141,9 @@ export default function PostingBuilder() {
     )
   }
 
-  const draft = posting.status === 'draft'
-  const live = posting.status === 'open' || posting.status === 'paused'
+  const readOnly = !!q.data.read_only
+  const draft = posting.status === 'draft' && !readOnly
+  const live = (posting.status === 'open' || posting.status === 'paused') && !readOnly
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
   const priceCents = Math.round(Number(form.price) * 100) || 0
   const perVideo = priceCents + feeOf(priceCents)

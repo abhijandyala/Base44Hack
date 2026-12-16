@@ -41,6 +41,16 @@
         "other"
       ]
     },
+    "description": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "What the brand makes, shown to creators"
+    },
+    "niches": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Up to 8 short tags, e.g. outdoor, skincare"
+    },
     "status": {
       "type": "string",
       "enum": [
