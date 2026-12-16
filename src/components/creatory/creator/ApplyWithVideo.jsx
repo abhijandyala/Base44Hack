@@ -49,11 +49,11 @@ export function ApplyWithVideo({ viewer, posting }) {
   const waiting = mine?.status === 'processing' || mine?.status === 'checking'
   useEffect(() => {
     if (!waiting || demo) return
-    const t = setInterval(() => qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), 5000)
+    const t = setInterval(() => Promise.all([qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), qc.invalidateQueries({ queryKey: ['job-workspace', posting.id] })]), 5000)
     return () => clearInterval(t)
   }, [waiting, demo, qc, posting.id])
 
-  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), qc.invalidateQueries({ queryKey: ['marketplace'] }), qc.invalidateQueries({ queryKey: ['creator-home'] })])
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), qc.invalidateQueries({ queryKey: ['marketplace'] }), qc.invalidateQueries({ queryKey: ['creator-home'] }), qc.invalidateQueries({ queryKey: ['job-workspace', posting.id] })])
 
   async function send(file) {
     setError(null)

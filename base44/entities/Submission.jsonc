@@ -64,6 +64,10 @@
           "type": "string"
         },
         "preview_playback_id": {
+          "type": "string",
+          "description": "The watermarked copy brands watch before they pick (Mux only)"
+        },
+        "preview_asset_id": {
           "type": "string"
         },
         "duration_s": {

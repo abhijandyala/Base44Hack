@@ -329,7 +329,7 @@ function JobStages({ d }) {
 function JobTile({ job }) {
   const line = (STAGE_LINE[job.status] ?? (() => ''))(job.brand?.name ?? 'The brand')
   return (
-    <Link to="/creator/marketplace/$campaignId" params={{ campaignId: job.posting_id }} className="group block rounded-card border border-white/80 bg-white/70 p-2 shadow-sm backdrop-blur transition hover:bg-white">
+    <Link to="/creator/jobs/$campaignId" params={{ campaignId: job.posting_id }} className="group block rounded-card border border-white/80 bg-white/70 p-2 shadow-sm backdrop-blur transition hover:bg-white">
       <span className="relative block">
         {job.product?.image_url ? (
           <img src={job.product.image_url} alt="" className="aspect-[4/3] w-full rounded-inner object-cover" />

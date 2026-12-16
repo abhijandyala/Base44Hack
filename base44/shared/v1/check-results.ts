@@ -141,7 +141,7 @@ export async function applyCheckResult({ db, railway, notify, body, now = new Da
     }
     if (next === "ready") {
       for (const user_id of await brandUserIds(db, sub.brand_id)) {
-        await send({ user_id, event: "submission_ready", data: { posting_id: sub.posting_id, question: label, creator_name: creator?.first_name ?? creator?.display_name ?? "A creator", human_needed: check.human_needed } });
+        await send({ user_id, event: "submission_ready", data: { posting_id: sub.posting_id, submission_id: sub.id, question: label, creator_name: creator?.first_name ?? creator?.display_name ?? "A creator", human_needed: check.human_needed } });
       }
     }
   }

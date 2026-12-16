@@ -389,6 +389,23 @@ await t("rw_check_result", "extra", "fake a check result as a signed-in user", "
 // Phase 5 card 2: only Railway can fire a timer (it would expire a creator's upload).
 await t("rw_timer_fired", "anon", "fake a timer, unsigned", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
 await t("rw_timer_fired", "extra", "fake a timer as a signed-in user", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
+// Phase 5 card 5: the job workspace shows only the caller's own videos; brand previews
+// only to that brand's team.
+const strangerOnOpen = openPosting ? await one(E.Submission, { creator_id: SC, posting_id: openPosting.id, status: "checking" }, { posting_id: openPosting.id, brand_id: SB, creator_id: SC, attempt: 1, status: "checking", price_cents: 2500, fee_cents: 0, money_state: "none", mux: { provider: "dev", file_url: "https://base44.app/sec-stranger.mp4" } }) : null;
+await t("get_job_workspace", "anon", "a workspace, signed out", "401", { posting_id: openPosting?.id });
+await t("get_job_workspace", "me", "an open job: my videos only", "ok", { posting_id: openPosting?.id }, (r) => {
+  const text = JSON.stringify(r.data);
+  if (strangerOnOpen && (text.includes(strangerOnOpen.id) || text.includes("sec-stranger.mp4"))) return "saw another creator's video";
+  if (/fee_cents|funded_cents|wallet_|sentiment|"check":/.test(text)) return "leaked money, sentiment or raw check fields";
+  return Array.isArray(r.data.my_submissions) && Array.isArray(r.data.other_open_questions_for_product) ? null : "missing fields";
+});
+await t("get_job_workspace", "me", "another creator's id in creator_id", "ok", { posting_id: openPosting?.id, creator_id: SC }, (r) => (JSON.stringify(r.data).includes("sec-stranger.mp4") ? "read the stranger's workspace" : null));
+await t("get_job_workspace", "me", "another brand's draft", "404", { posting_id: strangerPosting.id });
+await t("get_job_workspace", "me", "a made-up posting id", "404", { posting_id: "0123456789abcdef01234567" });
+await t("get_submission_preview", "anon", "a preview, signed out", "401", { submission_id: strangerSub.id });
+await t("get_submission_preview", "me", "another brand's video", "404", { submission_id: strangerSub.id });
+if (strangerOnOpen) await t("get_submission_preview", "wrong", "another brand's video on an open job", "404", { submission_id: strangerOnOpen.id });
+await t("get_submission_preview", "me", "a made-up id", "404", { submission_id: "0123456789abcdef01234567" });
 
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];

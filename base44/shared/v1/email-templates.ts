@@ -74,17 +74,17 @@ export const TEMPLATES = {
     paragraph: `${(data.problems ?? []).join(" ") || "Something in the video didn't pass."} Your spot is saved, and trying again doesn't use your one change request.`,
     cta: { label: "Try again", path: `/creator/marketplace/${data.posting_id}` },
   }),
-  // data: { posting_id, question, creator_name, human_needed }
+  // data: { posting_id, submission_id, question, creator_name, human_needed }
   submission_ready: (data) => ({
     title: `${data.creator_name} answered "${data.question}"`,
     body: data.human_needed ? "Ready to pick. Some checks need your eye." : "It passed the checks and is ready to pick.",
-    link: `/brand/postings/${data.posting_id}`,
+    link: data.submission_id ? `/brand/videos/${data.submission_id}` : `/brand/postings/${data.posting_id}`,
     subject: `New video: "${data.question}"`,
     heading: `${data.creator_name} sent a video.`,
     paragraph: data.human_needed
       ? `It's ready to pick for "${data.question}". Our automatic checks didn't cover everything, so watch it before you pick.`
       : `It passed our checks and is ready to pick for "${data.question}".`,
-    cta: { label: "Watch it", path: `/brand/postings/${data.posting_id}` },
+    cta: { label: "Watch it", path: data.submission_id ? `/brand/videos/${data.submission_id}` : `/brand/postings/${data.posting_id}` },
   }),
   ownership_verified: (data) => ({
     title: `Your ${data.item_label} is verified`,

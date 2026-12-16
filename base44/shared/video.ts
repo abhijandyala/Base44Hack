@@ -25,10 +25,11 @@ export function durationOk(purpose, seconds) {
 }
 
 // What a webhook carries to find its record: "intro:<creator profile id>" or,
-// from Phase 5, "submission:<submission id>".
+// from Phase 5, "submission:<submission id>" and "preview:<submission id>" (the
+// watermarked copy brands watch before they pick).
 export const passthroughFor = (purpose, id) => `${purpose}:${id}`;
 export function readPassthrough(value) {
-  const m = typeof value === "string" ? /^(intro|submission):([A-Za-z0-9_-]{1,64})$/.exec(value) : null;
+  const m = typeof value === "string" ? /^(intro|submission|preview):([A-Za-z0-9_-]{1,64})$/.exec(value) : null;
   return m ? { purpose: m[1], id: m[2] } : null;
 }
 
@@ -59,12 +60,29 @@ export async function verifyMuxSignature(rawBody, header, secret, nowMs = Date.n
 
 // A Mux signed-playback token (RS256 JWT). The signing key Mux gives is a
 // base64-encoded PEM of an RSA private key (PKCS#1 or PKCS#8).
+// The key is imported once per function start (importing RSA is the slow part) and
+// kept in memory only, never logged.
+const signingKeys = new Map();
+export const signingKeyImports = { count: 0 };
+function signingKey(keyId, privateKeyB64) {
+  const cacheKey = `${keyId}:${privateKeyB64.length}:${privateKeyB64.slice(-16)}`;
+  if (!signingKeys.has(cacheKey)) {
+    const imported = (async () => {
+      signingKeyImports.count++;
+      const pem = atob(privateKeyB64.trim());
+      const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+      let der = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+      if (pem.includes("BEGIN RSA PRIVATE KEY")) der = pkcs1ToPkcs8(der);
+      return crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+    })();
+    imported.catch(() => signingKeys.delete(cacheKey)); // a bad key isn't cached
+    signingKeys.set(cacheKey, imported);
+  }
+  return signingKeys.get(cacheKey);
+}
+
 export async function muxToken({ keyId, privateKeyB64, playbackId, audience = "v", seconds = 3600, nowMs = Date.now() }) {
-  const pem = atob(privateKeyB64.trim());
-  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  let der = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
-  if (pem.includes("BEGIN RSA PRIVATE KEY")) der = pkcs1ToPkcs8(der);
-  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const key = await signingKey(keyId, privateKeyB64);
   const header = b64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT", kid: keyId })));
   const claims = b64url(enc.encode(JSON.stringify({ sub: playbackId, aud: audience, exp: Math.floor(nowMs / 1000) + seconds, kid: keyId })));
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(`${header}.${claims}`));
@@ -102,6 +120,9 @@ export function videoProvider({ get, fetchImpl = fetch } = {}) {
       async playback(video) {
         return video?.file_url ? { kind: "file", url: video.file_url, poster: null } : null;
       },
+      // No watermarked copy in dev mode: brands see the original file under a
+      // "Preview" label, which is not real protection.
+      createPreview: async () => null,
       verifyWebhook: async () => ({ ok: false, reason: "not_configured" }),
     };
   }
@@ -151,6 +172,29 @@ export function videoProvider({ get, fetchImpl = fetch } = {}) {
         return { kind: "hls", url: `https://stream.mux.com/${id}.m3u8?token=${vt}`, poster: `https://image.mux.com/${id}/thumbnail.jpg?token=${tt}` };
       }
       return { kind: "hls", url: `https://stream.mux.com/${id}.m3u8`, poster: `https://image.mux.com/${id}/thumbnail.jpg?time=1` };
+    },
+    // The watermarked copy brands watch before they pick: a second asset made from the
+    // first with the watermark image laid over it. Its ready event carries
+    // "preview:<submission id>". The clean original stays private until approval.
+    async createPreview({ assetId, submissionId, watermarkUrl }) {
+      const res = await fetchImpl(`${MUX_API}/assets`, {
+        method: "POST",
+        headers: { authorization: auth, "content-type": "application/json" },
+        body: JSON.stringify({
+          inputs: [
+            { url: `mux://assets/${assetId}` },
+            { url: watermarkUrl, overlay_settings: { vertical_align: "middle", horizontal_align: "center", width: "80%", opacity: "55%" } },
+          ],
+          playback_policies: [v.signing === "signed" ? "signed" : "public"],
+          passthrough: passthroughFor("preview", submissionId),
+          video_quality: "basic",
+          max_resolution_tier: "720p",
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`Mux preview failed (${res.status})`);
+      const { data } = await res.json();
+      return { asset_id: data.id };
     },
     verifyWebhook: (rawBody, header) => verifyMuxSignature(rawBody, header, v.webhookSecret),
   };
