@@ -1,17 +1,21 @@
 // Shared response contract for every Product Proof backend function.
 //
 // Success: 200 { data }.
-// Failure: { code, message, field_errors?, row_errors? } with a fixed status per code.
+// Failure: { code, message, reason?, field_errors?, row_errors? } with a fixed status per code.
+//   reason:       a short machine word the UI can show a specific message for
+//                 (e.g. invalid_state + "posting_full"; see docs/build/api-contract.md §0)
 //   field_errors: [{ field, message }]
 //   row_errors:   [{ row, field?, message }]   (row is 1-based, for CSV imports)
 //
 // Import from a function with: import { handle, ok, fail, ApiError, validate } from "../../shared/response.ts";
 
 export const STATUS_BY_CODE = {
-  unauthorized: 401,
-  not_found: 404,
+  unauthorized: 401, // not signed in, or a bad signature
+  forbidden: 403, // signed in but not allowed
+  not_found: 404, // doesn't exist, or the caller can't see it (never say which)
   invalid_input: 400,
   invalid_state: 409,
+  rate_limited: 429,
   temporary_failure: 503,
 };
 
@@ -38,13 +42,20 @@ export function fail(code, message, extras = {}) {
     code: known ? code : "temporary_failure",
     message: known ? message : "Something went wrong. Try again.",
   };
+  if (known && typeof extras.reason === "string" && extras.reason !== "") {
+    body.reason = extras.reason;
+  }
   if (Array.isArray(extras.field_errors) && extras.field_errors.length > 0) {
     body.field_errors = extras.field_errors;
   }
   if (Array.isArray(extras.row_errors) && extras.row_errors.length > 0) {
     body.row_errors = extras.row_errors;
   }
-  return Response.json(body, { status: known ? STATUS_BY_CODE[code] : 503 });
+  const headers = {};
+  if (code === "rate_limited" && Number.isInteger(extras.retry_after_seconds) && extras.retry_after_seconds > 0) {
+    headers["retry-after"] = String(extras.retry_after_seconds);
+  }
+  return Response.json(body, { status: known ? STATUS_BY_CODE[code] : 503, headers });
 }
 
 // Wraps a function's work. `fn({ req, input })` returns the success data (or a Response),

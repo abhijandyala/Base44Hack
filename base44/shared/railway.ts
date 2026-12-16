@@ -28,6 +28,15 @@ export class RailwayCallError extends Error {
     this.path = path;
     this.status = status;
     this.body = body;
+    // Railway errors use the same { code, message, reason } shape as Base44.
+    try {
+      const parsed = JSON.parse(body);
+      this.code = typeof parsed?.code === "string" ? parsed.code : null;
+      this.reason = typeof parsed?.reason === "string" ? parsed.reason : null;
+    } catch {
+      this.code = null;
+      this.reason = null;
+    }
   }
 }
 
