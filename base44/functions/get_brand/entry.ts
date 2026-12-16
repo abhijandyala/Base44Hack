@@ -2,6 +2,7 @@ import { getById, getUser, isRecordId } from "../../shared/access.ts";
 import { runMarket } from "../../shared/market/run.ts";
 import { handle } from "../../shared/response.ts";
 import { brandOut, marketProfile, memberOut, widgetOut } from "../../shared/v1/brand.ts";
+import { randomKey } from "../../shared/v1/me.ts";
 import { appUrlFrom } from "../../shared/v1/notify.ts";
 
 // v1 (api-contract §2 Phase 3): a team member of a real brand gets
@@ -23,6 +24,11 @@ export default handle(async ({ req, input }) => {
           .filter((m) => m.status !== "removed")
           .sort((a, b) => (a.status === b.status ? 0 : a.status === "active" ? -1 : 1))
           .map(memberOut);
+        // Brands made before widget keys existed get one the first time a teammate opens it.
+        if (!brand.widget_key) {
+          brand.widget_key = randomKey(24);
+          await db.Brand.update(brand.id, { widget_key: brand.widget_key });
+        }
         const profile = await marketProfile(db, brand_id);
         const domain = profile.domain ?? (() => {
           try {

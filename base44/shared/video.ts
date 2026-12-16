@@ -213,6 +213,8 @@ export function videoProvider({ get, fetchImpl = fetch } = {}) {
             { url: overlayUrl, overlay_settings: { vertical_align: "bottom", vertical_margin: "6%", horizontal_align: "left", horizontal_margin: "5%", width: "62%", opacity: "100%" } },
           ],
           playback_policies: ["public"],
+          // The widget plays this MP4 (no player script on brand sites).
+          static_renditions: [{ resolution: "highest" }],
           passthrough: passthroughFor("answer", answerId),
           video_quality: "basic",
           max_resolution_tier: "1080p",

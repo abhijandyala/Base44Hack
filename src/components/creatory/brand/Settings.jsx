@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Building2, Check, Globe, ImagePlus, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
+import { Building2, Check, Code2, Globe, ImagePlus, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -14,12 +14,14 @@ import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
 import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton, Spinner } from '@/components/creatory/ui'
 import { BRAND_CATEGORIES, InviteRow } from '@/components/creatory/join/BrandSetup'
+import InstallWidget, { sampleWidget } from './InstallWidget'
 
 const PALETTE = ['#0A0A0A', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#E58FB0', '#EF4444', '#F59E0B', '#22C55E', '#2F6B4F', '#0EA5E9', '#7C4A2D']
 
 const SECTIONS = [
   { value: 'company', label: 'Company', icon: Building2 },
   { value: 'team', label: 'Team', icon: Users },
+  { value: 'install', label: 'Install', icon: Code2 },
   { value: 'account', label: 'Account', icon: ShieldAlert },
 ]
 
@@ -75,6 +77,7 @@ export default function BrandSettings() {
                 <CompanyForm brand={q.data.brand} />
               ))}
             {active === 'team' && <TeamCard user={user} data={q.data} />}
+            {active === 'install' && (q.isLoading ? <FormSkeleton /> : <InstallWidget widget={q.data?.widget ?? (user.method === 'demo' ? sampleWidget() : null)} />)}
             {active === 'account' && <DangerZone user={user} />}
           </motion.div>
         </AnimatePresence>

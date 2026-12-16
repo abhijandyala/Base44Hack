@@ -39,9 +39,12 @@ export function memberOut(m) {
   };
 }
 
+// The install snippet. The widget finds the product from the page address; a Shopify
+// product id or SKU can be added as data-shopify-product-id / data-sku.
 export function widgetOut(brand, appUrl) {
   return {
     key: brand.widget_key,
+    script_url: `${appUrl}/widget.js`,
     snippet: `<script src="${appUrl}/widget.js" data-creatory-key="${brand.widget_key}" async></script>`,
   };
 }

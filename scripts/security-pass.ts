@@ -445,6 +445,15 @@ if (demoAnswer) {
 await t("list_my_jobs", "anon", "My jobs signed out", "401", { tab: "active" });
 await t("list_my_jobs", "me", "a made-up tab", "400", { tab: "everything" });
 await t("list_my_jobs", "me", "asking for another creator's jobs shows only mine", "ok", { creator_id: SC, tab: "active" }, (r) => (JSON.stringify(r.data).includes(strangerSub.id) ? "showed the stranger's job" : null));
+// Phase 7 card 2: the public widget lookup.
+const STRANGER_KEY = "SecTestStrangerKey234567";
+if (strangerBrand.widget_key !== STRANGER_KEY) await E.Brand.update(SB, { widget_key: STRANGER_KEY });
+await E.BrandProduct.update(strangerProduct.id, { url: "https://sec-test-stranger.example/products/private" });
+await t("get_widget_answers", "anon", "an unknown widget key", "404", { widget_key: "Zzzzzzzzzzzzzzzzzzzzzzzz", product: { url: "https://x.example/p" } });
+await t("get_widget_answers", "anon", "a malformed widget key", "404", { widget_key: "<script>", product: { url: "https://x.example/p" } });
+await t("get_widget_answers", "anon", "no product", "400", { widget_key: STRANGER_KEY });
+await t("get_widget_answers", "anon", "a ready (unpublished) answer stays hidden", "ok", { widget_key: STRANGER_KEY, product: { url: "https://sec-test-stranger.example/products/private" } }, (r) => (r.data?.answers?.length === 0 && !JSON.stringify(r.data).includes("private.mp4") ? null : "showed an unpublished answer"));
+await t("get_widget_answers", "anon", "extra fields are ignored", "ok", { widget_key: STRANGER_KEY, product: { url: "https://sec-test-stranger.example/products/private" }, status: "ready", brand_id: SB }, (r) => (r.data?.answers?.length === 0 ? null : "extra fields changed the result"));
 // Phase 6 card 3: v1 messages (one thread per brand-creator pair).
 const strangerConvo = await one(E.Conversation, { brand_id: SB, creator_id: SC }, { brand_id: SB, creator_id: SC, status: "open", unread_brand: 0, unread_creator: 1, last_preview: "private" });
 await one(E.Message, { conversation_id: strangerConvo.id }, { conversation_id: strangerConvo.id, sender: "brand", sender_user_id: "sec:stranger", body: "private" });
