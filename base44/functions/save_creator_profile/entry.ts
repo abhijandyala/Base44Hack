@@ -2,6 +2,7 @@ import { allowFields, getUser, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle, isString, maxLength, validate } from "../../shared/response.ts";
 import { isHttpsUrl } from "../../shared/v1/me.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
 // Phase 2 (smallest version): creates or updates the caller's own creator profile
 // with a first name and photo. A profile with both is active; Phase 4 adds region,
@@ -46,6 +47,11 @@ export default handle(async ({ req, input }) => {
       await caller.base44.auth.updateMe({ active_mode: "creator" });
     } catch (error) {
       console.warn("save_creator_profile: couldn't set active_mode", error?.message);
+    }
+    try {
+      await notify(caller, { user_id: caller.user_id, email: caller.email, event: "welcome", data: { side: "creator", name: merged.first_name }, app_url: appUrlFrom(req) });
+    } catch (error) {
+      console.warn("save_creator_profile: welcome notification failed", error?.message);
     }
   }
   const saved = { ...merged, ...(profile ?? {}), status };

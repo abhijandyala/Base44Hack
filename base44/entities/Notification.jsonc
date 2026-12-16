@@ -11,6 +11,7 @@
     "event": {
       "type": "string",
       "enum": [
+        "welcome",
         "brand_invite",
         "submission_received",
         "submission_failed_check",

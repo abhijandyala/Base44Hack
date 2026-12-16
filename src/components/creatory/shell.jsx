@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { Avatar, Button, IconButton, Spinner } from './ui'
+import { useUnreadCount } from './inbox/useInbox'
 import { CreatoryLockup, CreatoryMark } from './brand-mark'
 
 // The Creatory mark (C + play, three blue layers); compact shows the mark alone.
@@ -307,7 +308,7 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
           <DemoSwitch />
           <SideSwitcher />
           {actions}
-          <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
+          <InboxBell />
           {user && (
             <span className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/70 py-1 pl-1 pr-4 shadow-sm backdrop-blur sm:flex">
               <Avatar name={user.name} size={32} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} />
@@ -318,6 +319,23 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
       </header>
       <div className={cn('flex-1 px-5 py-6 sm:px-8 lg:px-12', contentClassName)}>{children}</div>
     </div>
+  )
+}
+
+// ---------- Inbox bell ----------
+function InboxBell() {
+  const { user } = useSession()
+  const unread = useUnreadCount()
+  if (!user) return null
+  return (
+    <Link to={`/${user.role}/inbox`} aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="relative grid size-10 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white">
+      <Bell className="size-5" aria-hidden />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 grid min-w-[22px] place-items-center rounded-full bg-[#1269C1] px-1.5 text-[13px] font-semibold leading-[22px] text-white" aria-hidden>
+          {unread > 49 ? '50+' : unread}
+        </span>
+      )}
+    </Link>
   )
 }
 

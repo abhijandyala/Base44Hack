@@ -2,6 +2,7 @@ import { allowFields, getUser, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle, isString, maxLength, required, validate } from "../../shared/response.ts";
 import { normalizeWebsite, randomKey, uniqueSlug } from "../../shared/v1/me.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
 const MAX_OWNED_BRANDS = 5;
 
@@ -39,6 +40,11 @@ export default handle(async ({ req, input }) => {
     await caller.base44.auth.updateMe({ active_mode: "brand" });
   } catch (error) {
     console.warn("create_brand: couldn't set active_mode", error?.message);
+  }
+  try {
+    await notify(caller, { user_id: caller.user_id, email: caller.email, event: "welcome", data: { side: "brand", name: caller.user?.full_name, brand_name: name }, app_url: appUrlFrom(req) });
+  } catch (error) {
+    console.warn("create_brand: welcome notification failed", error?.message);
   }
   return { brand: { brand_id: brand.id, name: brand.name, slug: brand.slug, website_url, status: brand.status, role: "owner" } };
 });
