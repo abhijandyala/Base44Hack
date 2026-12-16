@@ -1,5 +1,6 @@
 import { allowFields, getUser } from "../../shared/access.ts";
 import { marketContext } from "../../shared/market/guard.ts";
+import { eventsUrl, statsTokenFor } from "../../shared/railway.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { brandForWidget, matchProduct, readProductInput, WIDGET_KEY, widgetAnswers } from "../../shared/v1/widget.ts";
@@ -22,10 +23,15 @@ export default handle(async ({ req, input }) => {
   const [brand] = await db.Brand.filter({ widget_key: data.widget_key }, undefined, 1);
   if (!brand || brand.status === "suspended" || (brand.is_demo && marketContext(caller, req).isLive)) throw notFound();
   const found = matchProduct(await db.BrandProduct.filter({ brand_id: brand.id }, "-created_date", 500), product);
+  const answers = found ? await widgetAnswers(db, { brand, product: found }) : [];
+  // Play counting (card 5): each answer's stats token for Railway's /public/events.
+  const url = eventsUrl();
+  for (const a of answers) a.stats_token = url ? await statsTokenFor(a.id, brand.id) : null;
   return {
     brand: brandForWidget(brand),
     product: found ? { id: found.id, title: found.title ?? null } : null,
-    answers: found ? await widgetAnswers(db, { brand, product: found }) : [],
+    answers,
     ask_enabled: !!found,
+    events_url: url && answers.some((a) => a.stats_token) ? url : null,
   };
 });

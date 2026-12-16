@@ -8,6 +8,7 @@ import { ArrowRight, CheckCircle2, Film, Megaphone, MessageCircleQuestion, Play 
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
+import { count, watchTime } from '@/lib/creatory/stats'
 import { AppPage } from '../shell'
 import { Button, ErrorState, Skeleton } from '../ui'
 import { money, PostingRow } from './Postings'
@@ -159,6 +160,8 @@ function Plays({ days }) {
     )
   }
   const total = days.reduce((t, d) => t + d.plays, 0)
+  const watched = days.reduce((t, d) => t + (d.watch_ms ?? 0), 0)
+  const carts = days.reduce((t, d) => t + (d.add_to_cart ?? 0), 0)
   const max = Math.max(1, ...days.map((d) => d.plays))
   return (
     <section className={cn(CARD, 'space-y-5')}>
@@ -174,6 +177,16 @@ function Plays({ days }) {
           </div>
         ))}
       </div>
+      <dl className="grid grid-cols-2 gap-4 border-t border-neutral-900/10 pt-4">
+        <div>
+          <dt className="text-[17px] text-neutral-800">Watched</dt>
+          <dd className="text-[24px] font-medium tracking-tight tabular-nums text-neutral-950">{watchTime(watched)}</dd>
+        </div>
+        <div>
+          <dt className="text-[17px] text-neutral-800">Add to cart</dt>
+          <dd className="text-[24px] font-medium tracking-tight tabular-nums text-neutral-950">{count(carts)}</dd>
+        </div>
+      </dl>
     </section>
   )
 }

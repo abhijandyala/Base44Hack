@@ -468,6 +468,12 @@ await t("get_answer_page", "anon", "a ready (unpublished) answer", "404", { answ
 await t("get_answer_page", "anon", "a malformed id", "404", { answer_id: "../etc" });
 await t("get_answer_page", "anon", "a made-up answer", "404", { answer_id: "0123456789abcdef01234567" });
 await t("get_widget_answers", "anon", "questions and shopper emails never leak", "ok", { widget_key: STRANGER_KEY, product: askProduct }, (r) => (/askers|example\.invalid|times_asked/.test(JSON.stringify(r.data)) ? "leaked question data" : null));
+// Phase 7 card 5: play counting. Only Railway may write stats.
+const fakeStats = { rows: [{ answer_id: strangerAnswer.id, date: new Date().toISOString().slice(0, 10), impressions: 0, plays: 999999, watch_ms: 0, add_to_cart: 999 }] };
+const statsUnchanged = async () => ((await E.AnswerStatDaily.filter({ answer_id: strangerAnswer.id, plays: 999999 })).length ? "stats written" : null);
+await t("rw_stats_rollup", "anon", "fake plays, unsigned", "401", fakeStats, statsUnchanged);
+await t("rw_stats_rollup", "extra", "fake plays as a signed-in user", "401", fakeStats, statsUnchanged);
+await t("rw_stats_rollup", "me", "fake plays as a signed-in admin", "401", fakeStats, statsUnchanged);
 // Phase 6 card 3: v1 messages (one thread per brand-creator pair).
 const strangerConvo = await one(E.Conversation, { brand_id: SB, creator_id: SC }, { brand_id: SB, creator_id: SC, status: "open", unread_brand: 0, unread_creator: 1, last_preview: "private" });
 await one(E.Message, { conversation_id: strangerConvo.id }, { conversation_id: strangerConvo.id, sender: "brand", sender_user_id: "sec:stranger", body: "private" });

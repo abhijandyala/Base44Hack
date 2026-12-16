@@ -40,6 +40,32 @@ export class RailwayCallError extends Error {
   }
 }
 
+// Widget play counting (Phase 7 card 5). The widget sends events straight to Railway's
+// open POST /public/events, each with this answer's stats token: "<brand_id>.<sig>",
+// sig = HMAC-SHA256(SIGNING_SECRET_BASE44_TO_RAILWAY, "stats:v1:<answer_id>:<brand_id>")
+// as base64url, first 22 characters (services/railway/src/stats.ts checks it). Null
+// when Railway isn't connected, so the widget simply doesn't count.
+export async function statsTokenFor(answerId, brandId, secret = null) {
+  let key;
+  try {
+    key = secret ?? env("SIGNING_SECRET_BASE44_TO_RAILWAY");
+  } catch {
+    return null;
+  }
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`stats:v1:${answerId}:${brandId}`)));
+  const b64 = btoa(String.fromCharCode(...mac)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${brandId}.${b64.slice(0, 22)}`;
+}
+
+export function eventsUrl() {
+  try {
+    return `${env("RAILWAY_URL").replace(/\/+$/, "")}/public/events`;
+  } catch {
+    return null;
+  }
+}
+
 // Sends a signed JSON call to the Railway service, e.g. callRailway("/v1/ping", { hello: 1 }).
 // POST by default; PUT and DELETE for timers (DELETE sends no body).
 export async function callRailway(path, payload, { timeoutMs = 15_000, method = "POST" } = {}) {

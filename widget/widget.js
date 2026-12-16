@@ -5,7 +5,8 @@
 // data-target (a CSS selector to render into; default: right after the tag).
 // It asks get_widget_answers when it scrolls near the viewport, renders in a
 // shadow root, and loads each video only when its poster is tapped. When the page
-// is a known product it also shows an Ask owners box (ask_owners).
+// is a known product it also shows an Ask owners box (ask_owners). Plays, watch
+// time and add-to-cart clicks after a play go to Railway's /public/events.
 (function () {
   // Every tag on the page gets its own widget. Tags put in later (Shopify's theme
   // editor re-renders a section without running its scripts) are picked up on
@@ -83,6 +84,50 @@
 
     var playing = null
 
+    // Play counting (card 5): impressions, one play per answer per page view, watch
+    // time, and an add-to-cart click after an answer was played. Sent in batches of up
+    // to 50 to Railway's /public/events, each with the answer's stats token.
+    var stats = { url: null, q: [], t: 0, open: [] }
+    function track(a, type, ms) {
+      if (!stats.url || !a.stats_token) return
+      var e = { answer_id: a.id, token: a.stats_token, type: type }
+      if (ms) e.ms = ms
+      stats.q.push(e)
+      if (stats.q.length >= 50) flush()
+      else if (!stats.t) stats.t = setTimeout(flush, 3000)
+    }
+    function flush(beacon) {
+      clearTimeout(stats.t)
+      stats.t = 0
+      while (stats.q.length) {
+        var body = JSON.stringify({ widget_key: key, events: stats.q.splice(0, 50) })
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon(stats.url, new Blob([body], { type: 'text/plain' }))
+        else fetch(stats.url, { method: 'POST', body: body, headers: { 'content-type': 'text/plain' }, keepalive: true, credentials: 'omit' }).catch(function () {})
+      }
+    }
+    function leaving() {
+      for (var i = 0; i < stats.open.length; i++) stats.open[i]()
+      flush(true)
+    }
+    addEventListener('pagehide', leaving)
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leaving() })
+    if (!window.__creatoryCart) {
+      window.__creatoryCart = 1
+      var onCart = function () {
+        var l = window.__creatoryLast
+        if (l && !l.sent) {
+          l.sent = 1
+          l.track(l.a, 'add_to_cart')
+          l.flush()
+        }
+      }
+      document.addEventListener('submit', function (e) { if (/\/cart\/add/.test((e.target && e.target.getAttribute && e.target.getAttribute('action')) || '')) onCart() }, true)
+      document.addEventListener('click', function (e) {
+        var t = e.target
+        if (t && t.closest && t.closest('[name="add"],[data-add-to-cart],.add-to-cart,.product-form__submit,.add_to_cart')) onCart()
+      }, true)
+    }
+
     function card(a, brandColor) {
       var c = el('article', 'c')
       if (a.question_text) c.appendChild(el('p', 'q', a.question_text))
@@ -122,10 +167,33 @@
           t.src = cap
           video.appendChild(t)
         }
+        var played = false
+        var last = 0
+        var acc = 0
+        function watched() {
+          var ms = Math.round(acc)
+          acc = 0
+          if (ms >= 1) track(a, 'watch', Math.min(ms, 600000))
+        }
+        stats.open.push(watched)
         video.addEventListener('play', function () {
           if (playing && playing !== video) playing.pause()
           playing = video
+          if (!played) {
+            played = true
+            track(a, 'play')
+          }
+          window.__creatoryLast = { a: a, track: track, flush: flush }
         })
+        video.addEventListener('timeupdate', function () {
+          var d = video.currentTime - last
+          last = video.currentTime
+          if (d > 0 && d < 2) acc += d * 1000
+          if (acc >= 30000) watched()
+        })
+        video.addEventListener('seeking', function () { last = video.currentTime })
+        video.addEventListener('pause', watched)
+        video.addEventListener('ended', watched)
         v.replaceChildren(video, label)
         label.style.bottom = '56px'
         var p = video.play()
@@ -229,6 +297,8 @@
         var row = el('div', 'row')
         for (var i = 0; i < answers.length; i++) row.appendChild(card(answers[i], color))
         w.appendChild(row)
+        stats.url = safe(data.events_url)
+        for (var j = 0; j < answers.length; j++) track(answers[j], 'impression')
       }
       if (data.ask_enabled) w.appendChild(askBox())
       root.replaceChildren(style, w)

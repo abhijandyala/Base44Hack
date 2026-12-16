@@ -58,12 +58,19 @@ export function nextAction({ brand, counts, postings, questions, readyBy }) {
   return null;
 }
 
-// Plays for the last 7 days ending today (UTC), zeros filled. null when the brand
-// has never had an answer go live, so the screen shows an empty state, not a flat line.
+// Plays, watch time and add-to-cart clicks for the last 7 days ending today (UTC),
+// zeros filled, from the widget roll-up (AnswerStatDaily). null when the brand has
+// never had an answer go live, so the screen shows an empty state, not a flat line.
 export function plays7d(stats, answers, now = Date.now()) {
   if (!answers.some((a) => a.status === "published" || a.status === "withdrawn")) return null;
   const days = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * DAY).toISOString().slice(0, 10));
-  const plays = new Map(days.map((d) => [d, 0]));
-  for (const s of stats) if (plays.has(s.date)) plays.set(s.date, plays.get(s.date) + (s.plays ?? 0));
-  return days.map((date) => ({ date, plays: plays.get(date) }));
+  const by = new Map(days.map((d) => [d, { date: d, plays: 0, watch_ms: 0, add_to_cart: 0 }]));
+  for (const s of stats) {
+    const day = by.get(s.date);
+    if (!day) continue;
+    day.plays += s.plays ?? 0;
+    day.watch_ms += s.watch_ms ?? 0;
+    day.add_to_cart += s.add_to_cart ?? 0;
+  }
+  return days.map((d) => by.get(d));
 }
