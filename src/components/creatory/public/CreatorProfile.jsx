@@ -5,12 +5,16 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, Pencil, UserX } from 'lucide-react'
 import { api } from '@/lib/creatory/api'
+import { canReport } from '@/lib/creatory/report-block'
+import { useSession } from '@/lib/creatory/session'
 import { EmptyState, ErrorState, Skeleton } from '../ui'
+import { SafetyMenu } from '../ReportBlock'
 import CreatorProfileView from '../creator/CreatorProfileView'
 
 export default function CreatorProfile() {
   const { creatorId } = useParams({ strict: false })
   const { posting } = useSearch({ strict: false })
+  const { user } = useSession()
   const q = useQuery({
     queryKey: ['creator-profile', creatorId, posting ?? null],
     queryFn: () => api.getCreatorProfile({ creator_id: creatorId, ...(posting ? { posting_id: posting } : {}) }),
@@ -38,14 +42,29 @@ export default function CreatorProfile() {
         <CreatorProfileView
           data={q.data}
           heroActions={
-            q.data.viewer === 'self' && (
+            q.data.viewer === 'self' ? (
               <Link to="/creator/profile" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1269C1] px-5 text-[16px] font-semibold text-white hover:bg-[#0f5aa6]">
                 <Pencil className="size-4" aria-hidden /> Edit your profile
               </Link>
+            ) : (
+              <ProfileMenu profileId={q.data.profile?.id ?? creatorId} name={q.data.profile?.first_name} user={user} />
             )
           }
         />
       )}
     </div>
+  )
+}
+
+// ⋯ on someone else's profile: Report the profile, and Block the creator when viewing as a brand member.
+function ProfileMenu({ profileId, name, user }) {
+  if (!canReport(user, { creator_id: profileId })) return null
+  const asBrand = user?.role === 'brand' && !!user?.brand_id
+  return (
+    <SafetyMenu
+      label="Profile options"
+      report={{ kind: 'profile', id: profileId }}
+      block={asBrand ? { as: 'brand', target: { brand_id: user.brand_id, creator_id: profileId }, name: name ?? 'this creator' } : null}
+    />
   )
 }

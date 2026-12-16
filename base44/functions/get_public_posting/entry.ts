@@ -10,7 +10,8 @@ const MINE = ["uploading", "processing", "checking", "ready", "changes_requested
 
 // One open posting for anyone, with the brief. viewer says whether the caller is signed
 // in and, for a creator, whether they listed this product and their own submission.
-// Drafts, closed postings and suspended brands are not_found.
+// Drafts, closed postings and suspended brands are not_found. brand.id lets a creator
+// Block the brand; viewer.own (Phase 10) is true for the brand's team (no Report button).
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["posting_id", "creator_id"]);
@@ -30,6 +31,9 @@ export default handle(async ({ req, input }) => {
   if (!isListed(posting, brand) && !stillMine) throw new ApiError("not_found", "This job isn't open.");
 
   const viewer = { signed_in: caller.is_signed_in || demoCreator };
+  if (caller.is_signed_in) {
+    viewer.own = isRecordId(posting.brand_id) && (await db.BrandMember.filter({ brand_id: posting.brand_id, user_id: caller.user_id, status: "active" }, "-created_date", 1)).length > 0;
+  }
   if (caller.is_signed_in || demoCreator) {
     if (creator) {
       const items = await db.Ownership.filter({ creator_id: creator.id }, "-created_date", 200);

@@ -21,13 +21,21 @@ async function sha256Hex(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// A salted SHA-256 of an IP (hex), never the IP itself. Rate limits key on its first 32
+// characters. (Signed-out reports use their own keyed hash: reporterKey in v1/reports.ts.)
+export async function ipHash(ip) {
+  return sha256Hex(`creatory-ip:${ip ?? "unknown"}`);
+}
+
 // The counter key for a caller: per user when signed in (unless by: "ip"), else per IP.
 export async function rateLimitKey(caller, name, by = "user") {
   if (!NAME.test(name)) throw new Error(`Bad rate limit name: ${name}`);
   if (by === "user" && caller?.user_id) return `${name}:u:${caller.user_id}`;
   // { by: "brand:<id>" } counts every teammate of one brand together.
   if (typeof by === "string" && /^brand:[0-9a-f]{24}$/i.test(by)) return `${name}:b:${by.slice(6)}`;
-  return `${name}:ip:${(await sha256Hex(`creatory-ip:${caller?.ip ?? "unknown"}`)).slice(0, 32)}`;
+  // { by: "all" } is one counter for every caller (a ceiling on a whole feature).
+  if (by === "all") return `${name}:all`;
+  return `${name}:ip:${(await ipHash(caller?.ip)).slice(0, 32)}`;
 }
 
 // `deps` lets tests replace the Railway call and the connection check.

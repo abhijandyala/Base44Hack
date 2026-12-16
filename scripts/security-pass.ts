@@ -53,8 +53,8 @@ for (const [collection, record_id, payload] of market) {
 }
 
 // ---------- callers ----------
-async function anon(fn: string, body: unknown = {}) {
-  const res = await fetch(`${BASE}/api/apps/${APP_ID}/functions/${fn}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function anon(fn: string, body: unknown = {}, headers: Record<string, string> = {}) {
+  const res = await fetch(`${BASE}/api/apps/${APP_ID}/functions/${fn}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
   const json = await res.json().catch(() => ({}));
   return { status: res.status, code: json?.code ?? null, reason: json?.reason ?? null, data: json?.data ?? null };
 }
@@ -68,19 +68,25 @@ async function asMe(fn: string, body: unknown = {}) {
   }
 }
 
-// expect: "deny" (401/403/404, or 400 that names the problem), "401", "403", "404", "400", "ok"
+// expect: "deny" (401/403/404, or 400 that names the problem), "401", "403", "404", "400", "ok",
+// or statuses joined by "|" ("404|429": either is a pass)
 function judge(expect: string, r: any) {
+  if (expect.includes("|")) return expect.split("|").includes(String(r.status));
   // create_brand caps brands per account and per hour; after a few runs a cap answers instead.
   if (expect === "ok-or-cap") return r.status === 200 || (r.status === 409 && r.reason === "too_many_brands") || r.status === 429;
   if (expect === "ok") return r.status === 200;
   if (expect === "deny") return [401, 403, 404].includes(r.status);
   return String(r.status) === expect;
 }
+// Consecutive calls get different addresses (a random start, so runs differ too).
+let spoofN = Math.floor(Math.random() * 250);
+const spoofedIp = () => ({ "x-forwarded-for": `203.0.113.${(++spoofN % 250) + 1}` });
 // A short pause between cases: back-to-back calls get throttled by Base44 (503s).
 const PAUSE_MS = 400;
 async function t(fn: string, as: string, what: string, expect: string, body: unknown, check?: (r: any) => Promise<string | null> | string | null) {
   await new Promise((done) => setTimeout(done, PAUSE_MS));
-  const r = as === "anon" ? await anon(fn, body) : await asMe(fn, body);
+  // "spoof": signed out, with a made-up x-forwarded-for (a new TEST-NET address each call).
+  const r = as === "anon" ? await anon(fn, body) : as === "spoof" ? await anon(fn, body, spoofedIp()) : await asMe(fn, body);
   let pass = judge(expect, r);
   let note = "";
   if (pass && check) {
@@ -652,6 +658,68 @@ await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in u
 await t("rw_discovery_results", "anon", "Railway-only question results, unsigned", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
 await t("rw_discovery_results", "extra", "Railway-only question results, as a signed-in user", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
+
+// ---------- Phase 10 card 2: report and block ----------
+// Signed in, report_content allows 10 a day and block/unblock 30 a day per user: this part
+// uses 5 and 6 of them, so it can run twice a day before its own limits answer. Signed out
+// it's 5 a day per IP, and the limit runs before the lookup: the last case uses them up, so
+// on a second run the same day the signed-out answer case gets 429 instead of 404 (both pass).
+const [strangerMsg] = await E.Message.filter({ conversation_id: strangerConvo.id }, "-created_date", 1);
+const answerReport = { target_kind: "answer", target_id: strangerAnswer.id, reason_code: "spam" };
+await t("report_content", "anon", "report a posting, signed out", "401", { target_kind: "posting", target_id: strangerPosting.id, reason_code: "spam" });
+await t("report_content", "anon", "report a profile, signed out", "401", { target_kind: "profile", target_id: SC, reason_code: "spam" });
+await t("report_content", "anon", "report an unpublished answer, signed out", "404|429", answerReport);
+await t("report_content", "me", "a made-up reason", "400", { target_kind: "profile", target_id: SC, reason_code: "rude" });
+await t("report_content", "wrong", "report a message in another pair's thread", "404", { target_kind: "message", target_id: strangerMsg?.id ?? "0123456789abcdef01234567", reason_code: "harassment" });
+await t("report_content", "wrong", "report another brand's video", "404", { target_kind: "submission", target_id: strangerSub.id, reason_code: "not_owner" });
+await t("report_content", "wrong", "report another brand's draft job", "404", { target_kind: "posting", target_id: strangerPosting.id, reason_code: "spam" });
+await t("report_content", "me", "report my own creator profile", "409", { target_kind: "profile", target_id: STAGING_CREATOR, reason_code: "spam" }, (r) => (r.reason === "own_content" ? null : `reason ${r.reason}`));
+await t("report_content", "extra", "report the stranger's profile + status, reporter, resolution", "ok", { target_kind: "profile", target_id: SC, reason_code: "other", note: "SECURITY TEST report", status: "resolved", resolution: "dismissed", reporter_user_id: STRANGER_USER, reporter_key: "sec", resolved_by: STRANGER_USER }, async (r) => {
+  const [row] = await E.Report.filter({ id: r.data.report_id });
+  if (!row) return "no report written";
+  return row.status === "open" && row.reporter_user_id === me.id && !row.reporter_key && !row.resolution && !row.resolved_by ? null : "took my fields";
+});
+const noStrangerBlocks = async () => ((await E.Block.filter({ brand_id: SB })).length || (await E.Block.filter({ creator_id: SC })).length ? "a block was written for the stranger" : null);
+await t("block_user", "anon", "block, signed out", "401", { conversation_id: strangerConvo.id });
+await t("unblock_user", "anon", "unblock, signed out", "401", { conversation_id: strangerConvo.id });
+await t("list_blocks", "anon", "a block list, signed out", "401", { as: "creator" });
+await t("block_user", "wrong", "block from another pair's thread", "404", { conversation_id: strangerConvo.id }, noStrangerBlocks);
+await t("block_user", "wrong", "block as a brand I'm not on", "404", { brand_id: SB, creator_id: SC, as: "brand" }, noStrangerBlocks);
+await t("block_user", "wrong", "block as a creator I'm not", "404", { brand_id: SB, creator_id: SC, as: "creator" }, noStrangerBlocks);
+await t("unblock_user", "wrong", "unblock another pair", "404", { brand_id: SB, creator_id: SC, as: "brand" });
+await t("list_blocks", "wrong", "another brand's blocks", "404", { as: "brand", brand_id: SB });
+await t("list_blocks", "me", "a made-up side", "400", { as: "admin" });
+// My own pair (the owner is on STAGING_BRAND and owns STAGING_CREATOR): block as the brand
+// with fields of my choosing, then lift it, then put the blocked test thread back. The
+// finally puts things back even if the run stops part way: no brand block left on my pair,
+// and the test thread blocked again (unblocking reopened it).
+const myBrandBlocks = () => E.Block.filter({ brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR, by: "brand" });
+try {
+  await t("block_user", "extra", "block my own pair + by, blocker, blocked user", "ok", { brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR, as: "brand", by: "creator", blocker_user_id: STRANGER_USER, blocked_user_id: STRANGER_USER }, async (r) => {
+    const rows = await E.Block.filter({ brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR });
+    const mine = rows.filter((b: any) => b.by === "brand");
+    if (r.data?.blocked !== true || mine.length !== 1) return `blocked ${r.data?.blocked}, brand rows ${mine.length}`;
+    return mine[0].blocker_user_id === me.id && !mine[0].blocked_user_id && !rows.some((b: any) => b.blocker_user_id === STRANGER_USER) ? null : "took my fields";
+  });
+  await t("list_blocks", "extra", "my brand's blocks: mine, no audit fields", "ok", { as: "brand", brand_id: STAGING_BRAND, creator_id: SC }, (r) => {
+    const row = r.data.blocks.find((b: any) => b.creator_id === STAGING_CREATOR && b.by === "brand");
+    if (!row || row.mine !== true) return "my block isn't listed as mine";
+    return JSON.stringify(r.data).includes("blocker_user_id") ? "leaked who pressed it" : null;
+  });
+  await t("unblock_user", "me", "lift my own block", "ok", { brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR, as: "brand" }, async () =>
+    (await myBrandBlocks()).length ? "the block is still there" : null);
+} finally {
+  if ((await myBrandBlocks()).length) await asMe("unblock_user", { brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR, as: "brand" });
+  await E.Conversation.update(blockedConvo.id, { status: "blocked" });
+}
+// The limit goes last: it uses up this IP's signed-out reports (5 a day).
+for (let i = 0; i < 5; i++) await anon("report_content", answerReport);
+await t("report_content", "anon", "signed-out reports past 5 a day", "429", answerReport);
+// The same burst with a different made-up x-forwarded-for on each call must still be
+// limited: the per-IP key has to come from the address Base44's proxy records, not one the
+// caller sets (phase-10-review item 8; clientIp in base44/shared/access.ts).
+for (let i = 0; i < 5; i++) await anon("report_content", answerReport, spoofedIp());
+await t("report_content", "spoof", "signed-out reports past 5 a day, new x-forwarded-for each call", "429", answerReport);
 
 const failed = results.filter((r) => !r.pass);
 // Release the brand this run created: mark its owner membership removed (nothing is

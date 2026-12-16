@@ -19,6 +19,7 @@ import {
   reportReasonLabel,
   resolutionConfirm,
   RESOLUTIONS,
+  reportedBy,
   targetLabel,
 } from '@/lib/creatory/admin'
 import { Button, Pill } from '../ui'
@@ -78,6 +79,7 @@ function ReportCard({ item, dispute }) {
             Open <ExternalLink className="size-4" aria-hidden />
           </a>
         )}
+        <p className="text-[17px] text-neutral-800">{reportedBy(item)}</p>
       </div>
       {item.note && <p className="text-[16px] text-neutral-900">“{item.note}”</p>}
       <NoteInput value={note} onChange={setNote} />

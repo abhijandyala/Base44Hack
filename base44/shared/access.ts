@@ -36,10 +36,14 @@ async function currentUser(base44) {
 }
 
 // The caller's IP, from the proxy headers Base44 forwards. Used only for rate limits.
+// Checked on staging (2026-12-16): Cloudflare sets cf-connecting-ip (and true-client-ip) to the
+// caller and refuses a request that sends its own cf-connecting-ip (403). The first
+// x-forwarded-for entry is whatever the caller sent, and x-real-ip is an internal hop, so
+// neither is trusted while Cloudflare's header is there. x-forwarded-for stays as the last
+// resort for local runs and tests.
 export function clientIp(req) {
-  const forwarded = req?.headers?.get?.("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return req?.headers?.get?.("cf-connecting-ip") ?? req?.headers?.get?.("x-real-ip") ?? "unknown";
+  const h = (name) => req?.headers?.get?.(name)?.trim() || null;
+  return h("cf-connecting-ip") ?? h("true-client-ip") ?? h("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
 }
 
 // Who is calling. Never throws for a signed-out caller.

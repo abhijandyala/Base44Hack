@@ -7,6 +7,7 @@ import { callRailway } from "../../shared/railway.ts";
 import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
 import { checkDeadline, checkPrice, feeCents, MAX_NOTIFY, postingOut } from "../../shared/v1/postings.ts";
 import { reserveFor } from "../../shared/v1/money.ts";
+import { postingMatchCreatorIds } from "../../shared/v1/block-guards.ts";
 
 // A brand admin opens a draft for submissions. The brand's wallet sets aside
 // answers_wanted × (price + fee) first (Phase 8; funding "wallet"); not enough money
@@ -59,11 +60,11 @@ export default handle(async ({ req, input }) => {
   await db.BrandQuestion.update(question.id, { status: "posted" });
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.publish", target_kind: "posting", target_id: posting.id, after: { price_cents: posting.price_cents, fee_cents: patch.fee_cents, funding: "wallet", reserved_cents: reserved?.reserved_cents ?? null } });
 
-  // Creators who listed this product (Ownership rows arrive in Phase 4).
+  // Creators who listed this product (Ownership rows arrive in Phase 4), except those in a
+  // block with the brand, either side (Phase 10).
   let notified = 0;
-  const owners = (await db.Ownership.filter({ product_id: product.id }, "-created_date", MAX_NOTIFY)).filter((o) => !o.is_demo);
   const app_url = appUrlFrom(req);
-  for (const creator_id of [...new Set(owners.map((o) => o.creator_id))]) {
+  for (const creator_id of await postingMatchCreatorIds(db, { brand_id: brand.id, product_id: product.id, max: MAX_NOTIFY })) {
     try {
       const [creator] = await db.CreatorProfile.filter({ id: creator_id });
       if (!creator?.user_id || creator.status !== "active") continue;

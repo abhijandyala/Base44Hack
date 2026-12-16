@@ -28,6 +28,7 @@ import { REMOVED_BODY } from "./messages.ts";
 import { movePosting } from "./posting-status.ts";
 import { feeCents, LIVE } from "./postings.ts";
 import { CRITERIA } from "./review.ts";
+import { SHOPPER_NAME, SIGNED_OUT } from "./reports.ts";
 
 export const QUEUES = ["checks_needing_review", "ownership", "reports", "disputes", "payout_holds", "people"];
 export const PAGE_SIZE = 25;
@@ -368,11 +369,12 @@ async function userNames(db, ids) {
 
 const reportOut = (r, names = new Map()) => ({
   report_id: r.id,
-  reporter_name: names.get(r.reporter_user_id) ?? null,
+  // A shopper reporting an answer while signed out has no account (Phase 10 card 2).
+  reporter_name: r.reporter_user_id === SIGNED_OUT ? SHOPPER_NAME : (names.get(r.reporter_user_id) ?? null),
   target_kind: r.target_kind,
   target_id: r.target_id,
   reason_code: r.reason_code,
-  note: r.note ?? null,
+  note: r.note || null,
   status: r.status,
   resolution: r.resolution ?? null,
   resolved_by: r.resolved_by ?? null,

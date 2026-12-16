@@ -1,11 +1,11 @@
 import { allowFields, getUser, requireCreator, requireSignedIn } from "../../shared/access.ts";
+import { completeUploadUnlessBlocked } from "../../shared/v1/block-guards.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { introOut } from "../../shared/v1/creator-profile.ts";
 import { promote } from "../../shared/v1/intro-video.ts";
 import { appIdFrom, isAppFile } from "../../shared/v1/ownership-proof.ts";
-import { completeSubmissionUpload } from "../../shared/v1/submissions.ts";
 import { checkDevFile } from "../../shared/video.ts";
 
 const bad = (field, message, reason) => new ApiError("invalid_input", message, { reason, field_errors: [{ field, message }] });
@@ -13,7 +13,9 @@ const bad = (field, message, reason) => new ApiError("invalid_input", message, {
 // Dev video mode only: the browser uploaded the intro (or, with submission_id, a
 // job video) with UploadFile and confirms
 // it here. The file must be this app's upload, a video, at most 100 MB. It's ready
-// straight away and replaces the current intro. With Mux, mux_webhook does this.
+// straight away and replaces the current intro. With Mux, mux_webhook does this. A job
+// video whose brand and creator blocked each other since the upload started is withdrawn
+// and refused (invalid_state:blocked).
 export default handle(async ({ req, input }) => {
   const caller = requireSignedIn(await getUser(req));
   await rateLimit(caller, { name: "complete_video_upload", limit: 20, windowSeconds: 3600 });
@@ -28,7 +30,7 @@ export default handle(async ({ req, input }) => {
         throw bad("file_url", msg, check.reason);
       }
     };
-    return await completeSubmissionUpload({ db: caller.base44.asServiceRole.entities, profile, input: data, railway: callRailway, checkFile });
+    return await completeUploadUnlessBlocked({ db: caller.base44.asServiceRole.entities, profile, input: data, railway: callRailway, checkFile });
   }
   const profile = await requireCreator(caller, { allowOnboarding: true });
   const intro = profile.intro ?? { status: "none" };

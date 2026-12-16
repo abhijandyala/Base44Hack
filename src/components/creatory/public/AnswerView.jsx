@@ -6,7 +6,10 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, BadgeCheck, Play, ShieldQuestion, UserRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { api } from '@/lib/creatory/api'
+import { canReport } from '@/lib/creatory/report-block'
+import { useSession } from '@/lib/creatory/session'
 import { Logo } from '@/components/creatory/shell'
+import { SafetyMenu } from '@/components/creatory/ReportBlock'
 import { Button, EmptyState, Skeleton } from '@/components/creatory/ui'
 
 const CARD = 'rounded-card border border-white/80 bg-white/80 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)]'
@@ -45,7 +48,11 @@ export default function AnswerView({ answerId }) {
 
 function Answer({ page }) {
   const { answer: a, brand, product } = page
+  const { user } = useSession()
   const verified = a.label.startsWith('Verified')
+  // Anyone can report a published answer, signed out too; never your own: get_answer_page's
+  // answer.mine is true for its creator and its brand's team (brand.id covers a stale session).
+  const reportable = canReport(user, { mine: a.mine, brand_id: brand.id })
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" style={{ '--brand': brand.color }}>
       <section className={`${CARD} grid place-items-center bg-neutral-950 p-4`}>
@@ -69,7 +76,10 @@ function Answer({ page }) {
       </section>
       <aside className="flex flex-col gap-4">
         <section className={`${CARD} space-y-5 p-6`}>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-neutral-950">{a.question_text || `A question about ${product?.title ?? brand.name}`}</h1>
+          <div className="flex items-start gap-4">
+            <h1 className="min-w-0 flex-1 text-[28px] font-semibold leading-tight tracking-tight text-neutral-950">{a.question_text || `A question about ${product?.title ?? brand.name}`}</h1>
+            {reportable && <SafetyMenu label="Answer options" report={{ kind: 'answer', id: a.id }} className="-mr-2 -mt-1" />}
+          </div>
           <p className="flex items-center gap-2 text-[17px] font-medium text-neutral-900">
             {verified && <BadgeCheck className="size-5 shrink-0" style={{ color: brand.color }} aria-hidden />}
             {a.label}

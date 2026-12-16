@@ -34,7 +34,9 @@ const creatorParty = (c, id) => ({ id: c?.id ?? id, name: c?.first_name ?? c?.di
 const brandParty = (b, id) => ({ id: b?.id ?? id, name: b?.name ?? "A brand", photo_url: b?.logo_url ?? null });
 
 /** The inbox for one side: brand (brand row) or creator (profile row). */
-export async function listConversations(db, { side, self, cursor = 0, now = new Date() }) {
+// `skipCreators`: creator ids left out of can_start (those in a block with the brand, Phase 10;
+// block-guards.ts inboxFor fills it).
+export async function listConversations(db, { side, self, cursor = 0, skipCreators = null, now = new Date() }) {
   const key = side === "brand" ? { brand_id: self.id } : { creator_id: self.id };
   const rows = (await db.Conversation.filter(key, "-last_message_at", 1000)).sort(newest);
   const page = rows.slice(cursor, cursor + PAGE);
@@ -65,9 +67,10 @@ export async function listConversations(db, { side, self, cursor = 0, now = new 
     unread_total: rows.reduce((n, c) => n + (c[unreadKey] ?? 0), 0),
     next_cursor: rows.length > cursor + PAGE ? String(cursor + PAGE) : null,
   };
-  // Brands may start a thread with any creator who sent them a video and has none yet.
+  // Brands may start a thread with any creator who sent them a video and has none yet,
+  // unless either side blocked the other.
   if (side === "brand") {
-    const talking = new Set(rows.map((c) => c.creator_id));
+    const talking = new Set([...rows.map((c) => c.creator_id), ...(skipCreators ?? [])]);
     const subs = await db.Submission.filter({ brand_id: self.id }, "-created_date", 1000);
     const ids = [...new Set(subs.filter((s) => !NOT_SENT.has(s.status) && !talking.has(s.creator_id)).map((s) => s.creator_id))].filter(isRecordId).slice(0, 50);
     const creators = ids.length ? await db.CreatorProfile.filter({ id: { $in: ids } }, undefined, 50) : [];

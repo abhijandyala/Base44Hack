@@ -333,3 +333,12 @@ test('userStatusDone: failed payout holds become a warning naming the profiles',
   assert.deepEqual(admin.userStatusDone(person, 'active', { ok: true, details: { holds_failed: ['c1'] } }), { tone: 'success', message: 'Unsuspended', failed: [] })
   assert.equal(admin.holdsFailedText(person, []), '')
 })
+
+test('reportedBy: shows the reporter name, "A shopper" for signed-out, else someone', () => {
+  assert.equal(admin.reportedBy({ reporter_name: 'A shopper' }), 'Reported by A shopper')
+  assert.equal(admin.reportedBy({ reporter_name: 'Dana Lee' }), 'Reported by Dana Lee')
+  assert.equal(admin.reportedBy({ reporter_name: null }), 'Reported by someone')
+  assert.equal(admin.reportedBy({ reporter_name: '   ' }), 'Reported by someone')
+  assert.equal(admin.reportedBy({}), 'Reported by someone')
+  assert.equal(admin.reportedBy(undefined), 'Reported by someone')
+})

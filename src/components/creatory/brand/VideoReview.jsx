@@ -19,6 +19,9 @@ import { LICENSE_TEXT, LICENSE_VERSION } from '@/legal/license'
 import { Button, ErrorState, Modal, Skeleton } from '../ui'
 import AnswerActions from './AnswerActions'
 import { VideoPreview } from '../VideoPreview'
+import { SafetyMenu } from '../ReportBlock'
+import { useSession } from '@/lib/creatory/session'
+import { canReport } from '@/lib/creatory/report-block'
 import { fitLine } from './PostingVideos'
 
 const CARD = 'rounded-card border border-white/80 bg-white/90 p-6 shadow-sm'
@@ -61,6 +64,7 @@ const licenseAccepted = () => {
 export default function VideoReview() {
   const { submissionId } = useParams({ strict: false })
   const navigate = useNavigate()
+  const { user } = useSession()
   const qc = useQueryClient()
   const rootRef = useRef(null)
   const [modal, setModal] = useState(null) // license | decline | changes | message | help | bulk
@@ -172,6 +176,8 @@ export default function VideoReview() {
       const t = e.target
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       if (modal) return
+      // The ⋯ menu or its Report / Block dialog is open: keys belong to it.
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return
       const k = e.key.toLowerCase()
       if (e.key === ' ') {
         e.preventDefault()
@@ -205,6 +211,13 @@ export default function VideoReview() {
         )}
         <h1 className="min-w-0 flex-1 truncate text-[19px] font-medium tracking-tight text-neutral-950">{v ? `“${v.posting.question_text}”` : 'Review'}</h1>
         {v && <p className="hidden text-[17px] text-neutral-800 sm:block">{v.posting.approved_count} of {v.posting.answers_wanted} picked</p>}
+        {v && !v.read_only && (
+          <SafetyMenu
+            label="Video options"
+            report={canReport(user, { creator_id: v.creator?.id }) ? { kind: 'submission', id: v.submission_id } : null}
+            block={v.creator?.id && v.posting?.brand_id && v.creator.id !== user?.creator_id ? { as: 'brand', target: { brand_id: v.posting.brand_id, creator_id: v.creator.id }, name: v.creator.first_name } : null}
+          />
+        )}
         <button type="button" onClick={() => setModal('help')} aria-label="Keyboard shortcuts" className="grid size-10 place-items-center rounded-full hover:bg-neutral-100">
           <Keyboard className="size-5" aria-hidden />
         </button>

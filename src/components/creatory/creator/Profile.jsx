@@ -15,6 +15,7 @@ import { AppPage } from '../shell'
 import { Button, ErrorState, Modal, Skeleton } from '../ui'
 import CreatorProfileView, { viewAs } from './CreatorProfileView'
 import { IntroRecorder } from './IntroVideo'
+import { BlockedList } from '../ReportBlock'
 
 const VIEWS = [
   { value: 'self', label: 'You' },
@@ -96,6 +97,7 @@ export default function Profile() {
               )
             }
           />
+          {as === 'self' && user.method !== 'demo' && <BlockedList as="creator" />}
           {editing && <EditDetails open onClose={() => setEditing(false)} profile={q.data.profile} onSaved={reload} />}
         </div>
       )}

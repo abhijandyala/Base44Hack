@@ -96,6 +96,12 @@ export const reportReasonLabel = (code) => REPORT_REASONS[code] ?? 'Report'
 export const TARGET_LABELS = { message: 'Message', submission: 'Video', answer: 'Answer page', profile: 'Profile', posting: 'Posting' }
 export const targetLabel = (kind) => TARGET_LABELS[kind] ?? 'Item'
 
+/** Who filed a report: the server's reporter_name ("A shopper" for signed-out reports), else "someone". */
+export const reportedBy = (item) => {
+  const name = typeof item?.reporter_name === 'string' ? item.reporter_name.trim() : ''
+  return `Reported by ${name || 'someone'}`
+}
+
 export const RESOLUTIONS = [
   { value: 'dismissed', label: 'Dismiss', destructive: false },
   { value: 'content_removed', label: 'Remove content', destructive: true },

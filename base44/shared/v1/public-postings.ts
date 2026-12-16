@@ -23,7 +23,8 @@ export function matchesSearch(item, q) {
   return words.every((w) => hay.includes(w));
 }
 
-const brandCard = (b) => ({ name: b.name, logo_url: b.logo_url ?? null, slug: b.slug ?? null, category: b.category ?? null });
+// id lets a creator Block the brand from the job page (Phase 10).
+const brandCard = (b) => ({ id: b.id ?? null, name: b.name, logo_url: b.logo_url ?? null, slug: b.slug ?? null, category: b.category ?? null });
 // id lets "I own this" on a job page add that product to My stuff in one step.
 const productCard = (p) => (p ? { id: p.id, title: p.title, image_url: p.image_url ?? null } : null);
 

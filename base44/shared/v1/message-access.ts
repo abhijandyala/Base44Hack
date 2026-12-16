@@ -8,13 +8,13 @@ import { ApiError } from "../response.ts";
 const notFound = () => new ApiError("not_found", "That conversation doesn't exist.");
 export const SIDES = ["brand", "creator"];
 
-async function ownProfile(caller) {
+export async function ownProfile(caller) {
   if (!caller?.user_id) return null;
   const [p] = await caller.base44.asServiceRole.entities.CreatorProfile.filter({ user_id: caller.user_id });
   return p && p.status !== "suspended" ? p : null;
 }
 
-async function isMember(caller, brand_id) {
+export async function isMember(caller, brand_id) {
   try {
     await requireBrandMember(caller, brand_id);
     return true;

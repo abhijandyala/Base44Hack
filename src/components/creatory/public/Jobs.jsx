@@ -8,9 +8,11 @@ import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleHelp, Package, Search, 
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/creatory/api'
 import { ATTRIBUTE_LABELS, attributeValue } from '@/lib/creatory/attributes'
+import { canReport } from '@/lib/creatory/report-block'
 import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
 import { ApplyWithVideo } from '../creator/ApplyWithVideo'
+import { SafetyMenu } from '../ReportBlock'
 import { Button, ErrorState, Skeleton } from '../ui'
 
 export const JOB_CATEGORIES = [
@@ -263,7 +265,8 @@ export function JobPage({ postingId: idProp, creator = false, notFound } = {}) {
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-[16px] text-neutral-700">
                 {p.brand.logo_url && <img src={p.brand.logo_url} alt="" className="size-8 rounded-full object-cover" />}
-                <span>{p.brand.name}</span>
+                <span className="min-w-0 flex-1 truncate">{p.brand.name}</span>
+                <JobMenu posting={p} viewer={viewer} user={user} />
               </div>
               <h1 className="text-[30px] font-medium leading-tight tracking-tight text-neutral-950 sm:text-[36px]">“{p.question_text}”</h1>
               {product?.title && <p className="text-[18px] text-neutral-800">{product.title}</p>}
@@ -307,6 +310,22 @@ export function JobPage({ postingId: idProp, creator = false, notFound } = {}) {
         </aside>
       </div>
     </div>
+  )
+}
+
+// ⋯ on a job: Report the posting and, for a creator, Block its brand (get_public_posting's
+// brand.id). Nothing on the brand's own job (viewer.own: a signed-in member of its brand).
+function JobMenu({ posting, viewer, user }) {
+  const brandId = posting.brand.id ?? null
+  if (!canReport(user, { mine: viewer?.own, brand_id: brandId })) return null
+  const asCreator = user?.role === 'creator' && !!user?.creator_id && !!brandId
+  return (
+    <SafetyMenu
+      label="Job options"
+      className="-my-1"
+      report={{ kind: 'posting', id: posting.id }}
+      block={asCreator ? { as: 'creator', target: { brand_id: brandId, creator_id: user.creator_id }, name: posting.brand.name } : null}
+    />
   )
 }
 

@@ -6,6 +6,7 @@ export const MORE_ANSWERS = 6;
 const isWebUrl = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
 
 // Returns the page, or null when the answer isn't published on the answer page.
+// brand.id (Phase 10) lets the page hide Report from the brand's own team.
 export async function answerPage(db, answer) {
   if (!answer || answer.status !== "published" || !(answer.placements ?? []).includes("answer_page")) return null;
   const [brand] = await db.Brand.filter({ id: answer.brand_id }, undefined, 1);
@@ -26,8 +27,20 @@ export async function answerPage(db, answer) {
   }
   return {
     answer: { ...main, published_at: answer.published_at ?? null },
-    brand: { ...brandForWidget(brand), logo_url: isWebUrl(brand.logo_url) ? brand.logo_url : null, website_url: isWebUrl(brand.website_url) ? brand.website_url : null },
+    brand: { id: brand.id, ...brandForWidget(brand), logo_url: isWebUrl(brand.logo_url) ? brand.logo_url : null, website_url: isWebUrl(brand.website_url) ? brand.website_url : null },
     product: product ? { title: product.title ?? null, url: isWebUrl(product.url) ? product.url : null, image_url: isWebUrl(product.image_url) ? product.image_url : null } : null,
     more,
   };
+}
+
+/**
+ * Whether the signed-in caller made this answer or is on its brand's team (get_answer_page's
+ * answer.mine, Phase 10): the page shows them no Report button. Never says who the creator is.
+ */
+export async function ownsAnswer(db, user_id, answer) {
+  if (!user_id || !answer) return false;
+  const [profile] = answer.creator_id ? await db.CreatorProfile.filter({ id: answer.creator_id }, undefined, 1) : [];
+  if (profile?.user_id === user_id) return true;
+  const rows = answer.brand_id ? await db.BrandMember.filter({ brand_id: answer.brand_id, user_id, status: "active" }, "-created_date", 1) : [];
+  return rows.length > 0;
 }

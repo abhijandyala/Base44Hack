@@ -6,7 +6,11 @@
   "properties": {
     "reporter_user_id": {
       "type": "string",
-      "description": "User.id"
+      "description": "User.id, or \"signed_out\" for a shopper reporting an answer while signed out"
+    },
+    "reporter_key": {
+      "type": "string",
+      "description": "Signed-out reports only: a salted SHA-256 of the IP, never the IP"
     },
     "target_kind": {
       "type": "string",

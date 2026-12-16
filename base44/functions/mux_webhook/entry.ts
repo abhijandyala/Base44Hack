@@ -2,6 +2,7 @@ import { createClientFromRequest } from "npm:@base44/sdk";
 import { applyMuxEvent } from "../../shared/v1/intro-video.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { sendForCheck } from "../../shared/v1/check-results.ts";
+import { dropUploadIfBlocked } from "../../shared/v1/block-guards.ts";
 import { makePreview } from "../../shared/v1/previews.ts";
 import { appUrlFrom } from "../../shared/v1/notify.ts";
 import { videoProvider } from "../../shared/video.ts";
@@ -31,7 +32,9 @@ export default async (req) => {
       await sendForCheck({ db, railway: callRailway, sub });
       await makePreview({ db, provider, sub, watermarkUrl: `${appUrlFrom(req)}/preview-watermark.png` });
     };
-    const result = await applyMuxEvent(db, event, { onChecking });
+    // A job video that finishes after its brand and creator blocked each other is withdrawn.
+    const dropIfBlocked = (sub) => dropUploadIfBlocked(db, callRailway, sub);
+    const result = await applyMuxEvent(db, event, { onChecking, dropIfBlocked });
     return reply(200, { data: { ok: true, ...result } });
   } catch (err) {
     console.error("mux_webhook", event?.type, err?.message);

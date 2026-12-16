@@ -2,20 +2,38 @@
 {
   "name": "Block",
   "type": "object",
-  "description": "One user blocking another; unique pair. Server-only.",
+  "description": "A brand or a creator blocking the other side of the pair. One row per (brand_id, creator_id, by). Server-only; written by block_user and unblock_user.",
   "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "creator_id": {
+      "type": "string",
+      "description": "CreatorProfile.id"
+    },
+    "by": {
+      "type": "string",
+      "enum": [
+        "brand",
+        "creator"
+      ],
+      "description": "The side that blocked"
+    },
     "blocker_user_id": {
       "type": "string",
-      "description": "User.id"
+      "description": "User.id of who pressed Block, for audit"
     },
     "blocked_user_id": {
       "type": "string",
-      "description": "User.id"
+      "description": "User.id, old rows only"
     }
   },
   "required": [
-    "blocker_user_id",
-    "blocked_user_id"
+    "brand_id",
+    "creator_id",
+    "by",
+    "blocker_user_id"
   ],
   "rls": {
     "create": false,

@@ -8,7 +8,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
+import { blockedText } from '@/lib/creatory/report-block'
 import { EmptyState, ErrorState, Skeleton } from '@/components/creatory/ui'
+import { SafetyMenu } from '@/components/creatory/ReportBlock'
 import { PartyAvatar, clockTime, dayLabel, groupMessages, postingLink } from './parts'
 
 export function Thread({ role, conversationId, pair, basePath, onBack }) {
@@ -44,7 +46,7 @@ export function Thread({ role, conversationId, pair, basePath, onBack }) {
     },
     onError: (err, body, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev)
-      toast.error(err.message)
+      toast.error(blockedText(err) ?? err.message)
       setDraft((d) => d || body)
     },
     onSuccess: (res) => {
@@ -90,13 +92,30 @@ export function Thread({ role, conversationId, pair, basePath, onBack }) {
       </div>
     )
   }
-  if (!convo && !q.data?.can_start)
+  // With no thread yet (pair mode) get_conversation still says which side blocked the pair.
+  const blockedByMe = !!(convo ? convo.blocked_by_me : q.data?.blocked_by_me)
+  const blockedByThem = !!(convo ? convo.blocked_by_them : q.data?.blocked_by_them)
+  if (!convo && !q.data?.can_start && !blockedByMe && !blockedByThem)
     return <EmptyState className="my-auto" title="You can message a creator once they send you a video." action={<BackButton onBack={onBack} label="Back to inbox" />} />
 
   const other = convo?.other ?? pair?.other ?? null
   const link = postingLink(role, convo?.posting)
   const groups = groupMessages(messages)
-  const closedLine = convo?.read_only ? 'Demo conversation: you can read, not reply.' : convo?.status === 'blocked' ? 'This conversation is blocked.' : null
+  const closedLine = convo?.read_only
+    ? 'Demo conversation: you can read, not reply.'
+    : blockedByMe
+      ? `You blocked ${other?.name ?? 'them'}.`
+      : convo?.status === 'blocked' || blockedByThem
+        ? 'This conversation is blocked.'
+        : null
+  // Report and Block live in ⋯ menus; never on a demo thread or your own messages.
+  const safety = !!convo && !convo.read_only
+  // Block / Unblock in the header: the thread's pair, or the pair being opened for the first time.
+  const headerBlock = safety
+    ? { as: role, target: { conversation_id: convo.id, brand_id: convo.brand_id, creator_id: convo.creator_id }, name: other?.name, blocked: blockedByMe }
+    : !convo && pair?.brand_id && pair?.creator_id
+      ? { as: role, target: { brand_id: pair.brand_id, creator_id: pair.creator_id }, name: other?.name, blocked: blockedByMe }
+      : null
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -111,29 +130,40 @@ export function Thread({ role, conversationId, pair, basePath, onBack }) {
             {convo.posting.question_text ?? 'Posting'}
           </Link>
         )}
+        {headerBlock && <SafetyMenu label="Conversation options" block={headerBlock} />}
       </header>
 
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-6" aria-live="polite">
         {groups.length === 0 ? (
-          <p className="pt-10 text-center text-base text-neutral-500">Say hello.</p>
+          canSend && <p className="pt-10 text-center text-base text-neutral-500">Say hello.</p>
         ) : (
           groups.map((g) => (
             <div key={g.key} className="space-y-1.5">
               {g.newDay && <p className="py-2 text-center text-sm font-medium text-neutral-500">{dayLabel(g.at)}</p>}
               <div className={cn('flex flex-col gap-1.5', g.mine ? 'items-end' : 'items-start')}>
-                {g.messages.map((m) => (
-                  <p
-                    key={m.id}
-                    title={m.created_at ? clockTime(m.created_at) : undefined}
-                    className={cn(
-                      'max-w-[75%] whitespace-pre-wrap break-words rounded-inner px-4 py-2.5 text-[15px] leading-snug',
-                      g.mine ? 'bg-blue-600 text-white' : 'bg-neutral-100 text-neutral-950',
-                      m.pending && 'opacity-60',
-                    )}
-                  >
-                    {m.body}
-                  </p>
-                ))}
+                {g.messages.map((m) => {
+                  const bubble = (
+                    <p
+                      key={m.id}
+                      title={m.created_at ? clockTime(m.created_at) : undefined}
+                      className={cn(
+                        'max-w-[75%] whitespace-pre-wrap break-words rounded-inner px-4 py-2.5 text-[15px] leading-snug',
+                        g.mine ? 'bg-blue-600 text-white' : 'bg-neutral-100 text-neutral-950',
+                        m.pending && 'opacity-60',
+                        m.removed && 'italic text-neutral-600',
+                      )}
+                    >
+                      {m.body}
+                    </p>
+                  )
+                  if (g.mine || !safety || m.removed || m.pending) return bubble
+                  return (
+                    <div key={m.id} className="group flex w-full items-center gap-1">
+                      {bubble}
+                      <SafetyMenu label="Message options" report={{ kind: 'message', id: m.id }} triggerClassName="size-9 opacity-100 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100 data-[state=open]:opacity-100" />
+                    </div>
+                  )
+                })}
               </div>
             </div>
           ))

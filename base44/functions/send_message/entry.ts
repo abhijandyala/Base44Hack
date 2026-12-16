@@ -2,14 +2,15 @@ import { allowFields, getById, getUser, requireSignedIn } from "../../shared/acc
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { conversationFor, sideOf } from "../../shared/v1/message-access.ts";
-import { sendMessage } from "../../shared/v1/messages.ts";
+import { sendMessageUnlessBlocked } from "../../shared/v1/block-guards.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
 // Sends a message (Phase 6 card 3). Into an existing thread by conversation_id, or by
 // (brand_id, creator_id): a brand may start a thread only with a creator who sent it a
 // video; a creator can only reply. Can tag a posting (the brand's) or a submission
 // (this pair's). 30 messages a minute per person. Blocked threads answer
-// invalid_state:blocked; demo threads are read-only. The other side is notified.
+// invalid_state:blocked, as does any Block row for the pair (Phase 10), checked before a
+// new thread is made; demo threads are read-only. The other side is notified.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   requireSignedIn(caller);
@@ -23,7 +24,7 @@ export default handle(async ({ req, input }) => {
   } else {
     side = await sideOf(caller, data.brand_id, data.creator_id, data.as);
   }
-  const out = await sendMessage(db, { convo, side, brand_id: data.brand_id, creator_id: data.creator_id, sender_user_id: caller.user_id, body: data.body, posting_id: data.posting_id, submission_id: data.submission_id });
+  const out = await sendMessageUnlessBlocked(db, { convo, side, brand_id: data.brand_id, creator_id: data.creator_id, sender_user_id: caller.user_id, body: data.body, posting_id: data.posting_id, submission_id: data.submission_id });
 
   // Tell the other side: the creator, or every active member of the brand.
   const app_url = appUrlFrom(req);

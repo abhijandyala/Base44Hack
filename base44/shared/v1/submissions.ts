@@ -58,7 +58,7 @@ export async function releaseSpot(db, railway, posting, holder) {
 }
 
 // Cancels the 24-hour upload timer; best effort, because rw_timer_fired re-checks.
-async function dropUploadTimer(railway, id) {
+export async function dropUploadTimer(railway, id) {
   try {
     await railway(`/v1/timers/${encodeURIComponent(`upload_expiry:${id}`)}`, null, { method: "DELETE" });
   } catch (err) {
@@ -233,8 +233,10 @@ export async function completeSubmissionUpload({ db, profile, input, railway = n
 }
 
 // Mux events for a submission (passthrough "submission:<id>"). Late or repeated events
-// for an older upload change nothing.
-export async function applySubmissionMuxEvent(db, event, { onChecking = null } = {}) {
+// for an older upload change nothing. `dropIfBlocked(sub)` (mux_webhook passes it, from
+// block-guards.ts) withdraws an upload that finished after a block landed and returns true;
+// the event then moves nothing on.
+export async function applySubmissionMuxEvent(db, event, { onChecking = null, dropIfBlocked = null } = {}) {
   const type = event?.type;
   const data = event?.data ?? {};
   const isUpload = typeof type === "string" && type.startsWith("video.upload.");
@@ -246,6 +248,8 @@ export async function applySubmissionMuxEvent(db, event, { onChecking = null } =
   const uploadId = isUpload ? data.id : data.upload_id;
   if (sub.mux?.provider !== "mux" || sub.mux?.upload_id !== uploadId) return { ignored: "stale" };
   if (!["uploading", "processing"].includes(sub.status)) return { ignored: "not_uploading" };
+  const arrived = type === "video.upload.asset_created" || type === "video.asset.ready";
+  if (sub.status === "uploading" && arrived && dropIfBlocked && (await dropIfBlocked(sub))) return { ignored: "blocked" };
 
   const mux = { ...sub.mux, ...(event.id ? { last_event_id: event.id } : {}) };
   let patch;

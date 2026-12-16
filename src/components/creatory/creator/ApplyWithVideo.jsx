@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
+import { blockedText } from '@/lib/creatory/report-block'
 import { readVideoMeta, uploadVideo } from '@/lib/creatory/video-upload'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui'
@@ -73,7 +74,7 @@ export function ApplyWithVideo({ viewer, posting }) {
       setProgress(1)
       await refresh()
     } catch (err) {
-      setError(err?.field_errors?.duration_s ?? err?.message ?? "That video didn't upload. Try again.")
+      setError(err?.field_errors?.duration_s ?? blockedText(err) ?? err?.message ?? "That video didn't upload. Try again.")
     } finally {
       setBusy(false)
       setProgress(null)

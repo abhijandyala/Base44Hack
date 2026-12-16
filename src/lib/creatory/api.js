@@ -135,4 +135,9 @@ export const api = {
   listConversations: (p) => call('list_conversations', p),
   getConversation: (p) => call('get_conversation', p),
   sendMessage: (p) => invokeLive('send_message', p),
+  // Phase 10 report and block (docs/build/report-block-design.md). Real records, never demo-stripped.
+  reportContent: (p) => invokeLive('report_content', p),
+  blockUser: (p) => invokeLive('block_user', p),
+  unblockUser: (p) => invokeLive('unblock_user', p),
+  listBlocks: (p) => invokeLive('list_blocks', p),
 }
