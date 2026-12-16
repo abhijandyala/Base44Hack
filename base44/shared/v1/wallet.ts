@@ -28,16 +28,21 @@ export function topupInput(data, req) {
 // Where Stripe Checkout returns the brand: this app's wallet page, on the site they came
 // from when that's a base44.app site or localhost, else the app's own site.
 export function walletReturnUrl(req) {
+  return siteReturnUrl(req, "/brand/wallet");
+}
+
+// The site the caller came from (a base44.app site or localhost), else the app's own.
+export function siteReturnUrl(req, path) {
   for (const header of ["origin", "referer"]) {
     try {
       const url = new URL(req?.headers?.get?.(header) ?? "");
       const local = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
-      if ((url.protocol === "https:" && url.hostname.endsWith(".base44.app")) || local) return `${url.origin}/brand/wallet`;
+      if ((url.protocol === "https:" && url.hostname.endsWith(".base44.app")) || local) return `${url.origin}${path}`;
     } catch {
       // not a URL
     }
   }
-  return `${appUrlFrom(req)}/brand/wallet`;
+  return `${appUrlFrom(req)}${path}`;
 }
 
 export function railwayMoneyError(error, fn) {

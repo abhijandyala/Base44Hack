@@ -217,6 +217,39 @@ export const TEMPLATES = {
     paragraph: `You have ${money(data.available_cents)} available for new postings.`,
     cta: { label: "See your wallet", path: "/brand/wallet" },
   }),
+  // To a creator: at the first paid approval (data: { price_cents, first: true }) or when a
+  // Friday payout skipped money waiting for them (data: { available_cents }).
+  payout_setup_needed: (data) => ({
+    title: "Set up payouts to get paid",
+    body: data.first
+      ? `Your ${money(data.price_cents)} is clearing. Add where to send it so it reaches you on payday.`
+      : `${money(data.available_cents)} is waiting for you. Add where to send it.`,
+    link: "/creator?payouts=setup",
+    subject: data.first ? "Set up payouts for your first earnings" : `${money(data.available_cents)} is waiting for you`,
+    heading: data.first ? "Where should we send your money?" : `${money(data.available_cents)} is waiting for you.`,
+    paragraph: "It takes a few minutes with Stripe. Payouts go out every Friday.",
+    cta: { label: "Set up payouts", path: "/creator?payouts=setup" },
+  }),
+  // To a creator when a payout leaves. data: { amount_cents, payout_id }
+  payout_sent: (data) => ({
+    title: `${money(data.amount_cents)} is on its way`,
+    body: "It usually reaches your bank in 1 to 2 business days.",
+    link: "/creator",
+    subject: `${money(data.amount_cents)} is on its way to you`,
+    heading: `${money(data.amount_cents)} is on its way.`,
+    paragraph: "It usually reaches your bank in 1 to 2 business days.",
+    cta: { label: "See your earnings", path: "/creator" },
+  }),
+  // To a creator when their bank turned a payout back. data: { amount_cents, payout_id }
+  payout_failed: (data) => ({
+    title: `Your ${money(data.amount_cents)} payout didn't go through`,
+    body: "Check your bank details. The money is safe and goes out again next Friday.",
+    link: "/creator?payouts=setup",
+    subject: "Your Creatory payout didn't go through",
+    heading: `Your ${money(data.amount_cents)} payout bounced back.`,
+    paragraph: "The money is safe with us. Check your bank details and it goes out again next Friday.",
+    cta: { label: "Check bank details", path: "/creator?payouts=setup" },
+  }),
   // To a brand's owners and admins when the wallet can't cover 2 more videos. data: { available_cents, video_cents }
   wallet_low: (data) => ({
     title: "Your wallet is running low",

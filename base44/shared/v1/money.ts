@@ -72,6 +72,7 @@ export async function approvalFor(railway, sub, posting) {
 // ---------- rw_money_update ----------
 
 const KINDS = { brand: "Brand", creator: "CreatorProfile", submission: "Submission" };
+const PAYOUT_STATUSES = new Set(["not_set_up", "pending", "ready", "on_hold"]);
 const STATES = ["none", "reserved", "clearing", "available", "paid", "released", "reversed"];
 const cents = (v) => Number.isSafeInteger(v) && v >= 0;
 
@@ -129,8 +130,24 @@ export async function applyMoneyUpdate(db, body, { notify = async () => {}, now 
   } else if (body.kind === "creator") {
     await db.CreatorProfile.update(row.id, {
       earnings: { ...(row.earnings ?? {}), clearing: v.clearing_cents, available: v.available_cents, in_transit: v.in_transit_cents, paid: v.paid_cents },
+      ...(PAYOUT_STATUSES.has(v.payout_status) ? { payout_status: v.payout_status, payouts_ready: v.payout_status === "ready" } : {}),
       money_version: body.version,
     });
+    for (const e of body.events ?? []) {
+      const input = e?.event === "payout_sent" && cents(e.amount_cents)
+        ? { event: "payout_sent", data: { amount_cents: e.amount_cents, payout_id: e.payout_id } }
+        : e?.event === "payout_failed" && cents(e.amount_cents)
+          ? { event: "payout_failed", data: { amount_cents: e.amount_cents, payout_id: e.payout_id } }
+          : e?.event === "payout_setup_needed" && cents(e.available_cents)
+            ? { event: "payout_setup_needed", data: { available_cents: e.available_cents } }
+            : null;
+      if (!input || !row.user_id) continue;
+      try {
+        await notify({ user_id: row.user_id, ...input });
+      } catch (err) {
+        console.warn("money notify failed", input.event, err?.message);
+      }
+    }
   } else {
     await db.Submission.update(row.id, { money_state: v.money_state, ...(v.clears_at ? { clears_at: v.clears_at } : {}), money_version: body.version });
   }

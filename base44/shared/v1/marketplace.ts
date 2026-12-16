@@ -81,11 +81,13 @@ export function earningsFor(submissions, postingsById = new Map()) {
 }
 
 // The one thing to do next, most urgent first.
-export function nextAction({ jobs, missing, items, forMyItems }) {
+export function nextAction({ jobs, missing, items, forMyItems, payouts = null }) {
   const fix = jobs.find((j) => j.status === "changes_requested");
   if (fix) return { kind: "fix_video", posting_id: fix.posting_id, brand: fix.brand, product: fix.product, href: `/creator/marketplace/${fix.posting_id}` };
   const upload = jobs.find((j) => j.status === "uploading");
   if (upload) return { kind: "finish_upload", posting_id: upload.posting_id, brand: upload.brand, product: upload.product, href: `/creator/marketplace/${upload.posting_id}` };
+  // Money is owed but there's nowhere to send it (Phase 8 card 4).
+  if (payouts?.owed_cents > 0 && payouts.status !== "ready" && payouts.status !== "on_hold") return { kind: "set_up_payouts", owed_cents: payouts.owed_cents, status: payouts.status, href: "/creator?payouts=setup" };
   if (missing.includes("owned_item")) return { kind: "add_item", href: "/creator/stuff" };
   const apply = forMyItems.find((j) => !j.my_submission && j.match !== "does_not_meet");
   if (apply && apply.requires_proof && apply.proof !== "verified") return { kind: "prove_item", posting_id: apply.id, product: apply.product, brand: apply.brand, href: "/creator/stuff" };

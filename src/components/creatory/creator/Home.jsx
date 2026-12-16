@@ -1,11 +1,13 @@
 // Creator Home (Phase 4 card 6): one page from get_creator_home, real records only.
 // Greeting → money band (expected money; clearing and paid stay $0 until Phase 8) →
 // one "do this next" line → jobs by stage beside the inbox → open jobs for things you own.
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, Bell, Package, Plus, Store } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { errorToast } from '@/lib/creatory/error-toast'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { timeAgo } from '@/lib/creatory/format'
@@ -20,6 +22,7 @@ const money = (cents, { cents: withCents = false } = {}) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: withCents ? 2 : 0, maximumFractionDigits: withCents ? 2 : 0 })
 
 export default function CreatorHome() {
+  usePayoutReturn()
   const { user } = useSession()
   const q = useQuery({ queryKey: ['creator-home', user.creator_id], queryFn: () => api.getCreatorHome(user.method === 'demo' ? { creator_id: user.creator_id } : {}) })
   const d = q.data
@@ -250,6 +253,8 @@ function nextText(n, d) {
       return { text: n.product ? `Verify your ${n.product.title} to apply` : 'Verify something you own', cta: 'Verify it' }
     case 'apply':
       return { text: `${money(n.price_cents)} to film your ${n.product?.title ?? brand}`, cta: 'See the job' }
+    case 'set_up_payouts':
+      return { text: n.status === 'pending' ? 'Finish setting up payouts' : `Set up payouts to get your ${money(n.owed_cents)}`, cta: 'Set up payouts' }
     case 'finish_profile':
       return { text: d.missing.includes('photo') ? 'Add a photo so brands know you' : 'Record a 15-second hello', cta: 'Finish profile' }
     default:
@@ -265,13 +270,45 @@ function NextUp({ d }) {
     <section aria-label="Do this next" className="flex flex-wrap items-center gap-4 border-b border-neutral-900/10 pb-10">
       {n.product?.image_url && <img src={n.product.image_url} alt="" className="size-14 shrink-0 rounded-thumb object-cover" />}
       <h2 className="min-w-[12rem] flex-1 text-2xl font-medium tracking-tight text-neutral-950 sm:text-[28px]">{t.text}</h2>
-      <Link to={n.href} className="w-full sm:w-auto">
-        <Button size="lg" rightIcon={ArrowRight} className="w-full sm:w-auto">
-          {t.cta}
-        </Button>
-      </Link>
+      {n.kind === 'set_up_payouts' ? (
+        <PayoutButton label={t.cta} />
+      ) : (
+        <Link to={n.href} className="w-full sm:w-auto">
+          <Button size="lg" rightIcon={ArrowRight} className="w-full sm:w-auto">
+            {t.cta}
+          </Button>
+        </Link>
+      )}
     </section>
   )
+}
+
+// Opens Stripe's payout setup (or, with test money, sets payouts up at once and comes back).
+function PayoutButton({ label }) {
+  const go = useMutation({
+    mutationFn: () => api.startPayoutSetup(),
+    onSuccess: (out) => window.location.assign(out.onboarding_url),
+    onError: (err) => errorToast(err),
+  })
+  return (
+    <Button size="lg" rightIcon={ArrowRight} className="w-full sm:w-auto" loading={go.isPending} onClick={() => go.mutate()}>
+      {label}
+    </Button>
+  )
+}
+
+// Back from payout setup: say how it went, once, and refresh the home.
+function usePayoutReturn() {
+  const qc = useQueryClient()
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const state = url.searchParams.get('payouts')
+    if (state !== 'ready' && state !== 'returned') return
+    toast.success(state === 'ready' ? 'Payouts are set up' : 'Thanks. Stripe is checking your details.')
+    url.searchParams.delete('payouts')
+    window.history.replaceState(null, '', url.pathname + url.search)
+    qc.invalidateQueries({ queryKey: ['creator-home'] })
+  }, [qc])
 }
 
 // ---------- Jobs by stage ----------

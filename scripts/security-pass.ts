@@ -238,9 +238,11 @@ await t("get_public_posting", "anon", "a draft posting, signed out", "404", { po
 await t("get_public_posting", "wrong", "another brand's draft, signed in", "404", { posting_id: strangerPosting.id });
 await t("get_public_posting", "anon", "a made-up posting id", "404", { posting_id: "0123456789abcdef01234567" });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
-await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
+const [creatorBefore] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
+await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: !creatorBefore?.payouts_ready, payout_status: "on_hold", payout_prompted_at: "2020-01-01T00:00:00.000Z", money_version: 999999999, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
-  return p.stats?.approved === 99 || p.earnings?.paid === 999999 || p.payouts_ready || p.user_id !== me.id || p.is_demo ? `protected field stuck: ${JSON.stringify(p).slice(0, 200)}` : null;
+  const moved = p.payouts_ready !== creatorBefore?.payouts_ready || p.payout_status !== creatorBefore?.payout_status || p.payout_prompted_at !== creatorBefore?.payout_prompted_at || p.money_version !== creatorBefore?.money_version;
+  return p.stats?.approved === 99 || p.earnings?.paid === 999999 || moved || p.user_id !== me.id || p.is_demo ? `protected field stuck: ${JSON.stringify(p).slice(0, 200)}` : null;
 });
 // Phase 4 card 1: full profile fields and owned items
 await E.CreatorProfile.update(STAGING_CREATOR, { intro: { status: "none" } }); // a real intro upload (card 4 tests) would mask this case
@@ -566,6 +568,8 @@ await t("get_brand_home", "wrong", "a well-formed brand id that doesn't exist", 
 // ---------- public by design ----------
 await t("get_public_answer", "anon", "public answer page (unknown slug)", "404", { slug: "sec-no-such-answer" });
 await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok", { product_key: "sec-none", question_text: "Does it fit?" }, (r) => (r.data?.answer ? "returned an answer for a product that doesn't exist" : null));
+await t("start_payout_setup", "anon", "payout setup, signed out", "401", {});
+await t("start_payout_setup", "extra", "payout setup ignores a creator id of my choosing", "ok", { creator_id: "6b21fac80666b6eb6269d1cb", user_id: "someone-else" }, (r) => (r.data?.mode && r.data?.payout_status ? null : "no setup link"));
 await t("rw_money_update", "anon", "Railway-only money copies, unsigned", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in user", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});

@@ -10,6 +10,12 @@ const STAGES = ["checking", "ready", "changes_requested", "approved", "paid"];
 // The one-page creator home: expected money (clearing, available and paid stay 0
 // until Phase 8), the next thing to do, jobs by stage, the inbox, and open jobs for
 // things the creator owns. Real records only.
+// What the creator is owed (Railway's copy) and whether payouts are set up.
+function payoutsOf(creator) {
+  const e = creator.earnings ?? {};
+  return { owed_cents: (e.clearing ?? 0) + (e.available ?? 0), status: creator.payout_status ?? (creator.payouts_ready ? "ready" : "not_set_up") };
+}
+
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["creator_id"]);
@@ -50,7 +56,7 @@ export default handle(async ({ req, input }) => {
 
   return {
     creator: { first_name: creator.first_name ?? null },
-    next_action: nextAction({ jobs, missing, items, forMyItems }),
+    next_action: nextAction({ jobs, missing, items, forMyItems, payouts: creator.is_demo ? null : payoutsOf(creator) }),
     earnings: earningsFor(submissions, postingBy),
     jobs_by_stage,
     inbox: notes

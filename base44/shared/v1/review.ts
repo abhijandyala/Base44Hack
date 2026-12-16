@@ -146,6 +146,15 @@ async function approve(db, { sub, posting, actor, license_version, deps, now }) 
   const patch = { approved_count: count };
   await db.Posting.update(posting.id, patch);
   await tell(deps, creator, { event: "submission_approved", data: { ...about(posting, brand), submission_id: sub.id, price_cents: posting.price_cents ?? 0 } });
+  // First paid approval and payouts aren't set up: ask once (Phase 8 card 4).
+  if (isWallet(posting) && creator && !creator.payouts_ready && !creator.payout_prompted_at) {
+    try {
+      await db.CreatorProfile.update(creator.id, { payout_prompted_at: at });
+      await tell(deps, creator, { event: "payout_setup_needed", data: { price_cents: posting.price_cents ?? 0, first: true } });
+    } catch (err) {
+      console.warn("payout prompt failed", err?.message);
+    }
+  }
   let notPicked = 0;
   if (count >= wanted) notPicked = await completePosting(db, { ...posting, ...patch }, { actor, now, deps });
   return { approved_count: count, status: count >= wanted ? "completed" : posting.status, not_picked: notPicked };

@@ -79,6 +79,7 @@ export const api = {
   getDownloadUrl: (p) => invokeLive('get_download_url', p),
   listMarketplace: (p) => call('list_marketplace', p),
   getCreatorHome: (p) => call('get_creator_home', p),
+  startPayoutSetup: () => invokeLive('start_payout_setup', {}),
   listMyJobs: (p) => call('list_my_jobs', p),
   createPosting: (p) => invokeLive('create_posting', p),
   getPosting: (p) => invokeLive('get_posting', p),

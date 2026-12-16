@@ -118,6 +118,17 @@
       "description": "Mirror of Railway's ledger; written only by rw_money_update",
       "default": false
     },
+    "payout_status": {
+      "type": "string",
+      "enum": ["not_set_up", "pending", "ready", "on_hold"],
+      "description": "Mirror of Railway's payout account; written only by rw_money_update",
+      "default": "not_set_up"
+    },
+    "payout_prompted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the creator was first asked to set up payouts"
+    },
     "earnings": {
       "type": "object",
       "properties": {
