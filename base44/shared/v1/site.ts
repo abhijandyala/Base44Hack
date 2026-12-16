@@ -140,10 +140,10 @@ export async function safeFetch(raw, { maxBytes = PAGE_BYTES, accept = "text/htm
 }
 
 // ---------- reading the page ----------
-const decode = (s) =>
+export const decode = (s) =>
   s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 
-function attrs(tag) {
+export function attrs(tag) {
   const out = {};
   for (const m of tag.matchAll(/([a-zA-Z:-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g)) out[m[1].toLowerCase()] = decode(m[3] ?? m[4] ?? m[5] ?? "");
   return out;

@@ -25,6 +25,8 @@ async function sha256Hex(text) {
 export async function rateLimitKey(caller, name, by = "user") {
   if (!NAME.test(name)) throw new Error(`Bad rate limit name: ${name}`);
   if (by === "user" && caller?.user_id) return `${name}:u:${caller.user_id}`;
+  // { by: "brand:<id>" } counts every teammate of one brand together.
+  if (typeof by === "string" && /^brand:[0-9a-f]{24}$/i.test(by)) return `${name}:b:${by.slice(6)}`;
   return `${name}:ip:${(await sha256Hex(`creatory-ip:${caller?.ip ?? "unknown"}`)).slice(0, 32)}`;
 }
 

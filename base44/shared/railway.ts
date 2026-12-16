@@ -41,7 +41,7 @@ export class RailwayCallError extends Error {
 }
 
 // POSTs a signed JSON call to the Railway service, e.g. callRailway("/v1/ping", { hello: 1 }).
-export async function callRailway(path, payload) {
+export async function callRailway(path, payload, { timeoutMs = 15_000 } = {}) {
   if (!path.startsWith("/v1/")) throw new Error(`Railway paths start with /v1/: ${path}`);
   const body = JSON.stringify(payload ?? {});
   const headers = await signRequest({
@@ -54,7 +54,7 @@ export async function callRailway(path, payload) {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await response.text();
   if (!response.ok) throw new RailwayCallError(path, response.status, text.slice(0, 500));

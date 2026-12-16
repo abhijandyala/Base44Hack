@@ -17,6 +17,18 @@
     "image_url": {
       "type": "string"
     },
+    "price": {
+      "type": "object",
+      "description": "Read from the product page or Shopify; shown to brands only",
+      "properties": {
+        "amount_cents": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        }
+      }
+    },
     "variants": {
       "type": "array",
       "items": {

@@ -25,6 +25,7 @@ import {
   UserRound,
   Users,
   X,
+  Package,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -130,6 +131,7 @@ export const BRAND_NAV = [
     { to: '/brand/oasis', label: 'Oasis', icon: Sparkles },
   ] },
   { group: 'Manage', items: [
+    { to: '/brand/products', label: 'Products', icon: Package },
     { to: '/brand/campaigns', label: 'Campaigns', icon: Megaphone },
     { to: '/brand/applicants', label: 'Applicants', icon: Users, badgeKey: 'applicants' },
     { to: '/brand/submissions', label: 'Submissions', icon: Film, badgeKey: 'submissions' },

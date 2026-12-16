@@ -215,6 +215,20 @@ await t("accept_brand_invite", "wrong", "made-up invite token", "404", { token: 
 await t("remove_brand_member", "anon", "remove, signed out", "401", { brand_id: SB, member_id: strangerMember?.id });
 await t("remove_brand_member", "wrong", "remove someone from another brand", "403", { brand_id: SB, member_id: strangerMember?.id });
 await t("remove_brand_member", "extra", "remove another brand's member via own brand", "404", { brand_id: MB, member_id: strangerMember?.id });
+const strangerProduct = await one(E.BrandProduct, { brand_id: SB, title: "SECURITY TEST stranger product" }, { brand_id: SB, title: "SECURITY TEST stranger product", source: "manual", status: "active", variants: [] });
+await t("list_brand_products", "anon", "list products, signed out", "401", { brand_id: SB });
+await t("list_brand_products", "wrong", "list another brand's products", "403", { brand_id: SB });
+await t("add_products", "anon", "add products, signed out", "401", { brand_id: SB, urls: ["https://example.com"] });
+await t("add_products", "wrong", "add products to another brand", "403", { brand_id: SB, urls: ["https://example.com"] });
+await t("add_products", "extra", "private-address links are refused, nothing fetched", "ok", { brand_id: MB, urls: ["http://169.254.169.254/latest/meta-data", "https://localhost/x", "https://10.0.0.1/p"] }, (r) => (r.data.added.length || r.data.failed.length !== 3 ? `private links not all refused: ${JSON.stringify(r.data).slice(0, 200)}` : null));
+await t("update_product", "anon", "edit a product, signed out", "401", { product_id: strangerProduct.id, title: "x" });
+await t("update_product", "wrong", "edit another brand's product", "404", { product_id: strangerProduct.id, title: "Hijacked" }, async () => {
+  const [p] = await E.BrandProduct.filter({ id: strangerProduct.id });
+  return p.title !== "SECURITY TEST stranger product" ? "another brand's product changed" : null;
+});
+await t("connect_shopify", "anon", "connect Shopify, signed out", "401", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
+await t("connect_shopify", "wrong", "connect Shopify to another brand", "403", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
+await t("connect_shopify", "extra", "a non-Shopify host is refused before any call", "400", { brand_id: MB, shop_domain: "169.254.169.254", admin_token: "shpat_" + "a".repeat(32) });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
 await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
