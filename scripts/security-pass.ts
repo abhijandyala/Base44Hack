@@ -468,6 +468,23 @@ await t("get_answer_page", "anon", "a ready (unpublished) answer", "404", { answ
 await t("get_answer_page", "anon", "a malformed id", "404", { answer_id: "../etc" });
 await t("get_answer_page", "anon", "a made-up answer", "404", { answer_id: "0123456789abcdef01234567" });
 await t("get_widget_answers", "anon", "questions and shopper emails never leak", "ok", { widget_key: STRANGER_KEY, product: askProduct }, (r) => (/askers|example\.invalid|times_asked/.test(JSON.stringify(r.data)) ? "leaked question data" : null));
+// Phase 8 card 2: wallet and top-ups. Staging only ever gets test money.
+await t("get_wallet", "anon", "a brand's wallet, signed out", "401", { brand_id: SB });
+await t("get_wallet", "wrong", "another brand's wallet", "403", { brand_id: SB });
+await t("create_topup", "anon", "add money, signed out", "401", { brand_id: SB, amount_cents: 10_000, method: "test" });
+await t("create_topup", "wrong", "add money to another brand", "403", { brand_id: SB, amount_cents: 10_000, method: "test" });
+await t("create_topup", "extra", "too little", "400", { brand_id: MB, amount_cents: 4999, method: "test" });
+await t("create_topup", "extra", "unknown method", "400", { brand_id: MB, amount_cents: 10_000, method: "wire" });
+const walletBefore = (await asMe("get_wallet", { brand_id: MB })).data ?? null;
+await t("create_topup", "extra", "test money + someone else as requester, own return address", "ok", { brand_id: MB, amount_cents: 10_000, method: "test", requested_by: "attacker", return_url: "https://evil.example", wallet_available_cents: 9_999_999 }, async (r) => {
+  if (r.data.mode !== "simulated" || r.data.status !== "paid") return `mode ${r.data.mode} status ${r.data.status}`;
+  const after = (await asMe("get_wallet", { brand_id: MB })).data;
+  if (walletBefore && after.available_cents !== walletBefore.available_cents + 10_000) return `wallet moved by ${after.available_cents - walletBefore.available_cents}`;
+  const [log] = await E.AuditLog.filter({ action: "wallet.topup", target_id: MB }, "-created_date", 1);
+  return log?.actor_user_id === me.id ? null : "audit log missing or wrong actor";
+});
+await t("get_wallet", "extra", "own wallet: test money, test method only", "ok", { brand_id: MB }, (r) => (r.data.test_money && JSON.stringify(r.data.methods) === '["test"]' && r.data.can_add_money ? null : JSON.stringify({ m: r.data.methods, t: r.data.test_money })));
+
 // Phase 7 card 5: play counting. Only Railway may write stats.
 const fakeStats = { rows: [{ answer_id: strangerAnswer.id, date: new Date().toISOString().slice(0, 10), impressions: 0, plays: 999999, watch_ms: 0, add_to_cart: 999 }] };
 const statsUnchanged = async () => ((await E.AnswerStatDaily.filter({ answer_id: strangerAnswer.id, plays: 999999 })).length ? "stats written" : null);

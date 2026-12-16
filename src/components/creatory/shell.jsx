@@ -7,6 +7,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   BarChart3,
+  Wallet,
   Bell,
   Briefcase,
   ChevronDown,
@@ -135,6 +136,7 @@ export const BRAND_NAV = [
     { to: '/brand/postings', label: 'Postings', icon: Megaphone },
   ] },
   { group: 'Business', items: [
+    { to: '/brand/wallet', label: 'Wallet', icon: Wallet },
     { to: '/brand/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/brand/settings', label: 'Settings', icon: Settings },
   ] },
