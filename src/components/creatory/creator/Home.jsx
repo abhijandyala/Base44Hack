@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, Bell, Package, Plus, Store } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bell, FlaskConical, Package, Plus, Store } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { errorToast } from '@/lib/creatory/error-toast'
@@ -28,7 +28,7 @@ export default function CreatorHome() {
   const d = q.data
   return (
     <AppPage
-      title={<Greeting name={d?.creator?.first_name ?? firstName(user.name)} coming={d ? d.earnings.expected : null} />}
+      title={<Greeting name={d?.creator?.first_name ?? firstName(user.name)} coming={d ? d.earnings.expected + d.earnings.clearing : null} />}
       actions={
         <Link to="/creator/marketplace" className="hidden sm:block">
           <Button variant="dark" leftIcon={Store}>
@@ -117,8 +117,17 @@ function MoneyBand({ d }) {
       <div className="absolute inset-0 bg-gradient-to-r from-vc-950/70 via-vc-950/35 to-vc-950/10" aria-hidden />
       <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-12">
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-lg font-medium text-white/85">{e.paid > 0 ? 'Paid so far' : 'Coming your way'}</h2>
-          <BigMoney value={e.paid > 0 ? e.paid : e.expected} />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-medium text-white/85">{e.paid > 0 ? 'Paid so far' : 'Coming your way'}</h2>
+            {e.test_money && e.expected + e.clearing + e.paid > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-300 px-3 py-1 text-sm font-semibold text-amber-950">
+                <FlaskConical className="size-4" aria-hidden /> Test money
+              </span>
+            )}
+          </div>
+          <Link to="/creator/earnings" className="block w-fit rounded-inner focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            <BigMoney value={e.paid > 0 ? e.paid : e.expected + e.clearing} />
+          </Link>
           <dl className="mt-6 divide-y divide-white/15 border-y border-white/15">
             <LegendRow mark="dashed" label="Expected" value={e.expected} />
             <LegendRow mark="soft" label="Clearing" value={e.clearing} />
@@ -138,7 +147,7 @@ function MoneyBand({ d }) {
           <div className="mb-4 flex justify-end">
             <RangeSwitch value={range} onChange={setRange} />
           </div>
-          <MoneyChart points={points} range={range} empty={e.expected + e.paid === 0} />
+          <MoneyChart points={points} range={range} empty={e.expected + e.clearing + e.paid === 0} />
         </div>
       </div>
     </section>

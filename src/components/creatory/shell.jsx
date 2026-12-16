@@ -5,28 +5,7 @@
 //  - RequireRole: route guard (presentation only; the backend enforces access).
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  BarChart3,
-  Wallet,
-  Bell,
-  Briefcase,
-  ChevronDown,
-  Compass,
-  Home,
-  LogOut,
-  Megaphone,
-  Menu,
-  MessageCircleQuestion,
-  MessageSquare,
-  PanelLeft,
-  Search,
-  Settings,
-  Sparkles,
-  Store,
-  UserRound,
-  X,
-  Package,
-} from 'lucide-react'
+import { BarChart3, Wallet, Bell, Briefcase, ChevronDown, Compass, Home, LogOut, Megaphone, Menu, MessageCircleQuestion, MessageSquare, PanelLeft, Search, Settings, Sparkles, Store, UserRound, X, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
@@ -151,6 +130,7 @@ export const CREATOR_NAV = [
   { group: 'Work', items: [
     { to: '/creator/jobs', label: 'My jobs', icon: Briefcase },
     { to: '/creator/stuff', label: 'My stuff', icon: Package },
+    { to: '/creator/earnings', label: 'Earnings', icon: Wallet },
   ] },
   { group: 'Account', items: [
     { to: '/creator/profile', label: 'Profile', icon: UserRound },

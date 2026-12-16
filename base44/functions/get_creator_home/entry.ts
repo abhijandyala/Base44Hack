@@ -1,5 +1,6 @@
 import { allowFields, getUser, isRecordId } from "../../shared/access.ts";
 import { creatorForRead } from "../../shared/v1/creator-read.ts";
+import { marketContext } from "../../shared/market/guard.ts";
 import { handle } from "../../shared/response.ts";
 import { missingParts } from "../../shared/v1/creator-profile.ts";
 import { listedPostings } from "../../shared/v1/public-read.ts";
@@ -7,8 +8,8 @@ import { CREATOR_EVENTS, earningsFor, homeJob, liveItems, nextAction, rankJobs, 
 
 const STAGES = ["checking", "ready", "changes_requested", "approved", "paid"];
 
-// The one-page creator home: expected money (clearing, available and paid stay 0
-// until Phase 8), the next thing to do, jobs by stage, the inbox, and open jobs for
+// The one-page creator home: money (expected from Base44, clearing and paid from
+// Railway's copy), the next thing to do, jobs by stage, the inbox, and open jobs for
 // things the creator owns. Real records only.
 // What the creator is owed (Railway's copy) and whether payouts are set up.
 function payoutsOf(creator) {
@@ -19,7 +20,7 @@ function payoutsOf(creator) {
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["creator_id"]);
-  const { creator } = await creatorForRead(caller, req, data.creator_id);
+  const { creator, demo } = await creatorForRead(caller, req, data.creator_id);
   const db = caller.base44.asServiceRole.entities;
   const [submissions, rawItems, notes, listed] = await Promise.all([
     db.Submission.filter({ creator_id: creator.id }, "-created_date", 200),
@@ -57,7 +58,7 @@ export default handle(async ({ req, input }) => {
   return {
     creator: { first_name: creator.first_name ?? null },
     next_action: nextAction({ jobs, missing, items, forMyItems, payouts: creator.is_demo ? null : payoutsOf(creator) }),
-    earnings: earningsFor(submissions, postingBy),
+    earnings: { ...earningsFor(submissions, postingBy, creator.earnings, { demo }), test_money: !marketContext(caller, req).isLive },
     jobs_by_stage,
     inbox: notes
       .filter((n) => CREATOR_EVENTS.has(n.event))

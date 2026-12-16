@@ -529,9 +529,11 @@ await t("list_marketplace", "me", "a made-up category", "400", { category: "weap
 await t("list_marketplace", "me", "for_my_items that isn't true/false", "400", { for_my_items: "yes" });
 await t("list_marketplace", "me", "a negative cursor", "400", { cursor: "-5" });
 await t("get_creator_home", "anon", "a creator home, signed out", "401", {});
-await t("get_creator_home", "me", "my home: expected money only", "ok", { creator_id: SC }, (r) => {
+await t("get_creator_home", "me", "my home: money band matches my ledger", "ok", { creator_id: SC }, async (r) => {
   const e = r.data.earnings;
-  if (e.clearing || e.available || e.paid) return `Phase 8 money showed: ${JSON.stringify(e)}`;
+  const own = (await asMe("get_earnings", {})).data;
+  if (own && (e.clearing !== own.clearing_cents + own.available_cents || e.paid !== own.paid_cents + own.in_transit_cents)) return `band doesn't match the ledger: ${JSON.stringify(e)}`;
+  if (!e.test_money) return "test money not labelled on staging";
   const jobs = Object.values(r.data.jobs_by_stage).flat() as any[];
   if (jobs.some((j) => j.status === "uploading" ? false : !j.posting_id)) return "a job without a posting";
   if (!r.data.next_action?.kind || !r.data.next_action?.href?.startsWith("/creator")) return "no next step";
@@ -570,6 +572,22 @@ await t("get_public_answer", "anon", "public answer page (unknown slug)", "404",
 await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok", { product_key: "sec-none", question_text: "Does it fit?" }, (r) => (r.data?.answer ? "returned an answer for a product that doesn't exist" : null));
 await t("start_payout_setup", "anon", "payout setup, signed out", "401", {});
 await t("start_payout_setup", "extra", "payout setup ignores a creator id of my choosing", "ok", { creator_id: "6b21fac80666b6eb6269d1cb", user_id: "someone-else" }, (r) => (r.data?.mode && r.data?.payout_status ? null : "no setup link"));
+
+// ---- money screens (Phase 8 card 5) ----
+await t("get_earnings", "anon", "earnings, signed out", "401", {});
+const ownEarnings = (await asMe("get_earnings", {})).data;
+await t("get_earnings", "wrong", "someone else's id is ignored: own earnings come back", "ok", { creator_id: "6b21fac80666b6eb6269d1ff" }, (r) => (r.data.demo === false && JSON.stringify(r.data.items) === JSON.stringify(ownEarnings?.items) ? null : "returned something other than my own earnings"));
+await t("get_earnings", "extra", "own earnings: real ledger, test money labelled", "ok", { user_id: "someone-else" }, (r) => (r.data.demo === false && r.data.test_money === true && Array.isArray(r.data.items) ? null : "not own ledger earnings"));
+{
+  const w = (await asMe("get_wallet", { brand_id: MB })).data;
+  const top = w?.transactions?.find((x: any) => x.receipt);
+  const other = w?.transactions?.find((x: any) => !x.receipt);
+  await t("get_receipt", "anon", "a receipt, signed out", "401", { brand_id: MB, transaction_id: top?.id ?? "1" });
+  await t("get_receipt", "wrong", "another brand's receipt", "deny", { brand_id: SB, transaction_id: top?.id ?? "1" });
+  if (top) await t("get_receipt", "extra", "own top-up receipt", "ok", { brand_id: MB, transaction_id: top.id, amount_cents: 1 }, (r) => (r.data.amount_cents > 0 && r.data.test === true ? null : "wrong receipt"));
+  if (other) await t("get_receipt", "wrong", "a receipt for something that isn't a top-up", "404", { brand_id: MB, transaction_id: other.id });
+  await t("get_receipt", "wrong", "a made-up transaction id", "400", { brand_id: MB, transaction_id: "x1' OR 1=1" });
+}
 await t("rw_money_update", "anon", "Railway-only money copies, unsigned", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in user", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});

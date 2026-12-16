@@ -1,10 +1,10 @@
 // Brand wallet (Phase 8 card 2): money available, money set aside for postings, recent
 // movements, and adding money. Stripe Checkout (bank transfer or card) once Stripe is
 // connected; until then, on staging and localhost only, "Add test funds", clearly
-// labelled as test money. Card 5 adds receipts. UI rules: full width, main text and
+// labelled as test money. Card 5: what each movement was about, paging, receipts. UI rules: full width, main text and
 // visuals only, card rule.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, FlaskConical, Hourglass, Lock, Plus, Wallet as WalletIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, ExternalLink, FlaskConical, Hourglass, Lock, Plus, Printer, Receipt, Wallet as WalletIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
@@ -12,7 +12,7 @@ import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
 import { PixelBubbles } from '../landing/ui'
 import { AppPage } from '../shell'
-import { Button, Chip, ErrorState, inputClass, Skeleton } from '../ui'
+import { Button, Chip, ErrorState, inputClass, Modal, Skeleton } from '../ui'
 
 const CARD = 'rounded-card border border-white/80 bg-white/90 p-6 shadow-sm'
 const usd = (cents, { sign = false } = {}) => {
@@ -33,14 +33,13 @@ const KIND = {
 export default function BrandWallet() {
   const { user } = useSession()
   const brand_id = user.brand_id
-  const q = useQuery({ queryKey: ['wallet', { brand_id }], queryFn: () => api.getWallet({ brand_id }), enabled: !!brand_id })
-  const postings = useInfiniteQuery({
-    queryKey: ['brand-postings', { brand_id, for: 'wallet' }],
-    queryFn: ({ pageParam }) => api.listBrandPostings({ brand_id, ...(pageParam ? { cursor: pageParam } : {}) }),
+  const q = useInfiniteQuery({
+    queryKey: ['wallet', { brand_id }],
+    queryFn: ({ pageParam }) => api.getWallet({ brand_id, ...(pageParam ? { cursor: pageParam } : {}) }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
-    enabled: !!brand_id && (q.data?.by_posting?.length ?? 0) > 0,
+    enabled: !!brand_id,
   })
-  const postingName = new Map((postings.data?.pages.flatMap((p) => p.items) ?? []).map((p) => [p.id, p.question_text || p.product?.title || 'Posting']))
+  const [receiptFor, setReceiptFor] = useState(null)
 
   // Back from Stripe Checkout.
   useEffect(() => {
@@ -52,7 +51,8 @@ export default function BrandWallet() {
     window.history.replaceState(null, '', window.location.pathname)
   }, [])
 
-  const w = q.data
+  const w = q.data?.pages[0]
+  const transactions = q.data?.pages.flatMap((p) => p.transactions) ?? []
   return (
     <AppPage title="Wallet">
       <div className="space-y-4 pb-10">
@@ -88,28 +88,19 @@ export default function BrandWallet() {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
               <div className={CARD}>
                 <h2 className="text-lg font-semibold text-neutral-950">Activity</h2>
-                {w.transactions.length === 0 ? (
+                {transactions.length === 0 ? (
                   <p className="mt-4 text-base text-neutral-600">No money has moved yet.</p>
                 ) : (
                   <ul className="mt-4 divide-y divide-neutral-100">
-                    {w.transactions.map((t) => {
-                      const k = KIND[t.kind] ?? { label: t.kind, icon: WalletIcon }
-                      const amount = t.wallet_cents || t.reserved_cents
-                      const Icon = k.icon
-                      return (
-                        <li key={t.id} className="flex items-center gap-4 py-3">
-                          <span className="grid h-10 w-10 place-items-center rounded-thumb bg-vc-50 text-vc-900">
-                            <Icon className="h-5 w-5" aria-hidden />
-                          </span>
-                          <span className="flex-1 font-medium text-neutral-950">{k.label}</span>
-                          <span className="text-neutral-600">{when(t.at)}</span>
-                          <span className={cn('w-28 text-right font-semibold tabular-nums', t.wallet_cents > 0 ? 'text-emerald-700' : 'text-neutral-950')}>
-                            {usd(amount, { sign: t.wallet_cents !== 0 })}
-                          </span>
-                        </li>
-                      )
-                    })}
+                    {transactions.map((t) => (
+                      <ActivityRow key={t.id} t={t} onReceipt={() => setReceiptFor(t)} />
+                    ))}
                   </ul>
+                )}
+                {q.hasNextPage && (
+                  <Button variant="secondary" className="mt-4" loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
+                    Show more
+                  </Button>
                 )}
               </div>
               <div className={CARD}>
@@ -120,7 +111,7 @@ export default function BrandWallet() {
                   <ul className="mt-4 space-y-2">
                     {w.by_posting.map((p) => (
                       <li key={p.posting_id} className="flex items-center gap-3 rounded-inner bg-neutral-50 px-4 py-3">
-                        <span className="line-clamp-2 flex-1 font-medium text-neutral-950">{postingName.get(p.posting_id) ?? 'Posting'}</span>
+                        <span className="line-clamp-2 flex-1 font-medium text-neutral-950">{p.question || p.product || 'Posting'}</span>
                         <span className="font-semibold tabular-nums text-neutral-950">{usd(p.reserved_cents)}</span>
                       </li>
                     ))}
@@ -131,7 +122,96 @@ export default function BrandWallet() {
           </>
         )}
       </div>
+      <ReceiptModal brand_id={brand_id} t={receiptFor} onClose={() => setReceiptFor(null)} />
     </AppPage>
+  )
+}
+
+const METHOD = { ach: 'Bank transfer', card: 'Card', test: 'Test money' }
+
+function ActivityRow({ t, onReceipt }) {
+  const k = KIND[t.kind] ?? { label: t.kind, icon: WalletIcon }
+  const amount = t.wallet_cents || t.reserved_cents
+  const Icon = k.icon
+  const about = t.about?.question || t.about?.product
+  const label = t.kind === 'topup' ? `${k.label} · ${METHOD[t.method] ?? 'Top-up'}` : t.kind === 'approval' && t.about?.creator ? `${t.about.creator}'s video approved` : k.label
+  return (
+    <li className="flex items-center gap-4 py-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-thumb bg-vc-50 text-vc-900">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium text-neutral-950">{label}</span>
+        {about && <span className="block truncate text-neutral-600">{about}</span>}
+      </span>
+      {t.receipt && (
+        <Button variant="ghost" size="sm" leftIcon={Receipt} onClick={onReceipt}>
+          Receipt
+        </Button>
+      )}
+      <span className="hidden text-neutral-600 sm:block">{when(t.at)}</span>
+      <span className={cn('w-28 text-right font-semibold tabular-nums', t.wallet_cents > 0 ? 'text-emerald-700' : 'text-neutral-950')}>
+        {usd(amount, { sign: t.wallet_cents !== 0 })}
+      </span>
+    </li>
+  )
+}
+
+function ReceiptModal({ brand_id, t, onClose }) {
+  const q = useQuery({ queryKey: ['receipt', { brand_id, id: t?.id }], queryFn: () => api.getReceipt({ brand_id, transaction_id: t.id }), enabled: !!t })
+  const r = q.data
+  return (
+    <Modal
+      open={!!t}
+      onClose={onClose}
+      title="Receipt"
+      footer={
+        r && (
+          <>
+            {r.receipt_url && (
+              <a href={r.receipt_url} target="_blank" rel="noreferrer">
+                <Button variant="secondary" rightIcon={ExternalLink}>
+                  Stripe receipt
+                </Button>
+              </a>
+            )}
+            <Button leftIcon={Printer} onClick={() => window.print()}>
+              Print
+            </Button>
+          </>
+        )
+      }
+    >
+      {q.isError ? (
+        <ErrorState error={q.error} onRetry={q.refetch} />
+      ) : !r ? (
+        <Skeleton className="h-40 rounded-inner" />
+      ) : (
+        <div className="space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-4xl font-semibold tabular-nums tracking-tight text-neutral-950">{usd(r.amount_cents)}</p>
+            {r.test && (
+              <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-amber-300 px-4 py-2 font-semibold text-amber-950">
+                <FlaskConical className="h-4 w-4" aria-hidden /> Test money
+              </span>
+            )}
+          </div>
+          <dl className="divide-y divide-neutral-100 rounded-inner bg-neutral-50 px-4">
+            {[
+              ['Added to', r.brand.name],
+              ['Paid by', METHOD[r.method] ?? r.method],
+              ['Date', new Date(r.paid_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })],
+              ['Reference', r.topup_id],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-neutral-600">{k}</dt>
+                <dd className="truncate font-medium text-neutral-950">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </Modal>
   )
 }
 

@@ -73,11 +73,23 @@ export function homeJob(s, { posting, brand, product }) {
   };
 }
 
-export function earningsFor(submissions, postingsById = new Map()) {
+// The creator's money band (Phase 8 card 5). Expected: videos still waiting on the brand,
+// plus approvals on pilot postings that are paid by hand. Clearing: approved and not paid
+// out yet (Railway's clearing + available). Paid: paid out or on its way. `money` is the
+// CreatorProfile.earnings copy from Railway; for demo creators the seeded numbers.
+export function earningsFor(submissions, postingsById = new Map(), money = null, { demo = false } = {}) {
+  const price = (s) => s.price_cents ?? postingsById.get(s.posting_id)?.price_cents ?? 0;
   const expected = (submissions ?? [])
     .filter((s) => EXPECTED.has(s.status))
-    .reduce((sum, s) => sum + (s.price_cents ?? postingsById.get(s.posting_id)?.price_cents ?? 0), 0);
-  return { expected, clearing: 0, available: 0, paid: 0 };
+    .filter((s) => s.status !== "approved" || (!demo && postingsById.get(s.posting_id)?.funding !== "wallet"))
+    .reduce((sum, s) => sum + price(s), 0);
+  const m = money ?? {};
+  return {
+    expected,
+    clearing: (m.clearing ?? 0) + (m.available ?? 0),
+    available: m.available ?? 0,
+    paid: (m.paid ?? 0) + (m.in_transit ?? 0),
+  };
 }
 
 // The one thing to do next, most urgent first.
