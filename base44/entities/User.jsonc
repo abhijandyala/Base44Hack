@@ -1,0 +1,14 @@
+// The built-in User table, copied from the live app on 2026-12-15 so `entities push`
+// keeps it instead of deleting it. Change it only on purpose.
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": ["admin", "user"]
+    }
+  },
+  "required": ["role"]
+}

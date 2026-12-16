@@ -1,0 +1,75 @@
+// Base44 side of the signed calls to and from the Railway service (money and timers).
+// The signing itself is in ./railway-signing.ts, an exact copy of
+// services/railway/src/signing.js. See services/railway/README.md.
+//
+// Secrets, set in the Base44 dashboard (never in code):
+//   RAILWAY_URL                        e.g. https://creatory-railway-production.up.railway.app
+//   SIGNING_SECRET_BASE44_TO_RAILWAY   signs calls this app makes to Railway
+//   SIGNING_SECRET_RAILWAY_TO_BASE44   checks calls Railway makes to this app
+
+import { secrets } from "base44:runtime";
+
+import { signRequest, verifySignature } from "./railway-signing.ts";
+
+function env(name) {
+  let value = null;
+  try {
+    value = secrets.get(name);
+  } catch {
+    value = null;
+  }
+  if (typeof value !== "string" || value.trim() === "") throw new Error(`${name} is not set`);
+  return value.trim();
+}
+
+export class RailwayCallError extends Error {
+  constructor(path, status, body) {
+    super(`Railway ${path} answered ${status}`);
+    this.path = path;
+    this.status = status;
+    this.body = body;
+  }
+}
+
+// POSTs a signed JSON call to the Railway service, e.g. callRailway("/v1/ping", { hello: 1 }).
+export async function callRailway(path, payload) {
+  if (!path.startsWith("/v1/")) throw new Error(`Railway paths start with /v1/: ${path}`);
+  const body = JSON.stringify(payload ?? {});
+  const headers = await signRequest({
+    secret: env("SIGNING_SECRET_BASE44_TO_RAILWAY"),
+    method: "POST",
+    target: path,
+    body,
+  });
+  const response = await fetch(`${env("RAILWAY_URL").replace(/\/+$/, "")}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body,
+    signal: AbortSignal.timeout(15_000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new RailwayCallError(path, response.status, text.slice(0, 500));
+  return text ? JSON.parse(text) : null;
+}
+
+// Checks that a request to the Base44 function `functionName` was signed by Railway, and
+// returns { ok: true, body, nonce } with the parsed JSON body, or { ok: false, reason }.
+// Read nothing from `req` before calling this: it consumes the body. Base44 functions can't
+// keep a nonce list safely, so replays inside the 5-minute window aren't blocked here:
+// anything Railway asks Base44 to do must be safe to repeat.
+export async function verifyFromRailway(req, functionName) {
+  const raw = await req.text();
+  const result = await verifySignature({
+    secret: env("SIGNING_SECRET_RAILWAY_TO_BASE44"),
+    method: req.method,
+    target: `fn:${functionName}`,
+    body: raw,
+    header: (name) => req.headers.get(name),
+  });
+  if (!result.ok) return { ok: false, reason: result.reason };
+  try {
+    return { ok: true, body: raw ? JSON.parse(raw) : null, nonce: result.nonce };
+  } catch {
+    return { ok: false, reason: "invalid_json" };
+  }
+}
