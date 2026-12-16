@@ -11,8 +11,12 @@ import { DEMO_ACCOUNTS } from './demo-accounts'
 const STORAGE_KEY = 'creatory_demo_data'
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
+// Where the Demo data switch exists: localhost, and the staging build (hosted or
+// local), so a phone on the staging site can see a brand-new account's view too.
+// Never on the live build.
 export function isLocalDev() {
-  return typeof window !== 'undefined' && LOCAL_HOSTS.has(window.location.hostname)
+  if (typeof window === 'undefined') return false
+  return LOCAL_HOSTS.has(window.location.hostname) || import.meta.env.MODE === 'staging'
 }
 
 export function demoEnabled() {

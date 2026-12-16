@@ -61,7 +61,7 @@ export function PublicShell() {
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <DemoSwitch />
+            <DemoSwitch className="hidden sm:inline-flex" />
             {!ready ? (
               <Spinner />
             ) : user ? (
@@ -72,7 +72,7 @@ export function PublicShell() {
               </Link>
             ) : (
               <>
-                <Link to="/sign-in" search={{ role: 'creator' }}>
+                <Link to="/sign-in" search={{ role: 'creator' }} className="hidden sm:block">
                   <Button variant="outline" size="sm">
                     Earn as a creator
                   </Button>
@@ -86,6 +86,7 @@ export function PublicShell() {
             )}
           </div>
         </div>
+        <DemoSwitch className="mx-6 mb-3 w-fit sm:hidden" />
       </header>
       <main id="main">
         <Outlet />
@@ -94,8 +95,9 @@ export function PublicShell() {
   )
 }
 
-// Localhost-only switch that hides the seeded demo records (see lib/creatory/demo.js).
-// Dashed amber so it never reads as part of the product. Absent on the published site.
+// Switch that hides the seeded demo records, on localhost and staging builds only
+// (see lib/creatory/demo.js). Dashed amber so it never reads as part of the product.
+// Absent on the live site.
 export function DemoSwitch({ className }) {
   const { local, on } = useDemoMode()
   if (!local) return null
@@ -105,7 +107,7 @@ export function DemoSwitch({ className }) {
       role="switch"
       aria-checked={on}
       onClick={() => setDemoEnabled(!on)}
-      title="Only visible on localhost"
+      title="Only on localhost and staging, never on the live site"
       className={cn(
         'flex items-center gap-2 rounded-full border border-dashed border-amber-400 bg-amber-50/90 py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-amber-900 shadow-sm hover:bg-amber-100',
         className,

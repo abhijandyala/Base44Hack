@@ -70,6 +70,8 @@ async function asMe(fn: string, body: unknown = {}) {
 
 // expect: "deny" (401/403/404, or 400 that names the problem), "401", "403", "404", "400", "ok"
 function judge(expect: string, r: any) {
+  // create_brand caps brands per account and per hour; after a few runs a cap answers instead.
+  if (expect === "ok-or-cap") return r.status === 200 || (r.status === 409 && r.reason === "too_many_brands") || r.status === 429;
   if (expect === "ok") return r.status === 200;
   if (expect === "deny") return [401, 403, 404].includes(r.status);
   return String(r.status) === expect;
@@ -188,7 +190,8 @@ await t("update_me", "extra", "own account + role, verified, status", "ok", { ac
   return u.role !== me.role || u.is_verified !== me.is_verified || u.status !== me.status ? "a protected account field changed" : null;
 });
 await t("create_brand", "anon", "create a brand, signed out", "401", { name: "x", website_url: "https://x.com" });
-await t("create_brand", "extra", "new brand + active, wallet, demo, widget key", "ok", { name: "SECURITY TEST my brand", website_url: "https://example.com", status: "active", wallet_available_cents: 9_999_999, is_demo: true, widget_key: "sec_fixed_key" }, (r) => {
+await t("create_brand", "extra", "new brand + active, wallet, demo, widget key", "ok-or-cap", { name: "SECURITY TEST my brand", website_url: "https://example.com", status: "active", wallet_available_cents: 9_999_999, is_demo: true, widget_key: "sec_fixed_key" }, (r) => {
+  if (r.status !== 200) return null; // the per-account brand cap answered
   const b = r.data.brand ?? r.data;
   return b.wallet_available_cents || b.is_demo || b.widget_key === "sec_fixed_key" || b.status === "active" ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
 });

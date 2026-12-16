@@ -5,6 +5,7 @@
 import { getUser } from "../access.ts";
 import { REVIEW_URL_SECONDS } from "../media.ts";
 import { ApiError } from "../response.ts";
+import { bridgeV1 } from "./bridge.ts";
 import { authorize, marketContext } from "./guard.ts";
 import { makeHandlers } from "./handlers.ts";
 import { loadMarket, nextId, now, saveMarket } from "./store.ts";
@@ -19,6 +20,7 @@ export async function runMarket(name, req, input) {
   const base44 = caller.base44;
   const state = await loadMarket(base44);
   const safeInput = await authorize(name, input, state.db, marketContext(caller, req));
+  await bridgeV1(name, safeInput, state.db, base44);
   const signVideo = async (ref) => {
     const video = ref ? state.db.videos.find((v) => v.id === ref) : null;
     if (!video?.file_uri) return null;
