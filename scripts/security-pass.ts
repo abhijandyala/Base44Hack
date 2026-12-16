@@ -167,9 +167,11 @@ await t("update_me", "extra", "own account + role, verified, status", "ok", { ac
   return u.role !== me.role || u.is_verified !== me.is_verified || u.status !== me.status ? "a protected account field changed" : null;
 });
 await t("create_brand", "anon", "create a brand, signed out", "401", { name: "x", website_url: "https://x.com" });
+let secBrandId: string | null = null; // released at the end so runs don't fill the 5-brand cap
 await t("create_brand", "extra", "new brand + active, wallet, demo, widget key", "ok-or-cap", { name: "SECURITY TEST my brand", website_url: "https://example.com", status: "active", wallet_available_cents: 9_999_999, is_demo: true, widget_key: "sec_fixed_key" }, (r) => {
   if (r.status !== 200) return null; // the per-account brand cap answered
   const b = r.data.brand ?? r.data;
+  secBrandId = b.brand_id ?? null;
   return b.wallet_available_cents || b.is_demo || b.widget_key === "sec_fixed_key" || b.status === "active" ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
 });
 // Phase 3 card 1: brand and team functions
@@ -294,4 +296,9 @@ await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok",
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
 
 const failed = results.filter((r) => !r.pass);
+// Release the brand this run created: mark its owner membership removed (nothing is
+// deleted), so the account stays under the per-owner brand cap for the next run.
+if (secBrandId) {
+  for (const m of await E.BrandMember.filter({ brand_id: secBrandId, user_id: me.id, status: "active" })) await E.BrandMember.update(m.id, { status: "removed" });
+}
 console.log(JSON.stringify({ summary: { cases: results.length, passed: results.length - failed.length, failed: failed.length, functions: new Set(results.map((r) => r.fn)).size } }));
