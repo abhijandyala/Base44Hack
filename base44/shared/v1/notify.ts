@@ -32,6 +32,7 @@ export const EVENTS = [
   "topup_received",
   "question_answered",
   "discovery_ready",
+  "posting_match",
 ];
 
 export const LIVE_APP_URL = "https://delectable-proof-your-product.base44.app";

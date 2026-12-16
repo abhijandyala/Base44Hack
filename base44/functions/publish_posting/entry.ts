@@ -1,0 +1,68 @@
+import { allowFields, getUser } from "../../shared/access.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
+import { ApiError, handle } from "../../shared/response.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
+import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
+import { checkDeadline, checkPrice, feeCents, MAX_NOTIFY, postingOut } from "../../shared/v1/postings.ts";
+
+// A brand admin opens a draft for submissions. Funding is manual until Phase 8 (no
+// money moves; the wallet reservation comes then). Fixes fee_cents, copies the
+// question text, marks the question posted, and tells creators who listed the product.
+export default handle(async ({ req, input }) => {
+  const caller = await getUser(req);
+  const data = allowFields(input, ["posting_id"]);
+  const { db, posting, brand } = await postingForMember(caller, data.posting_id, "admin");
+  if (posting.status !== "draft") throw new ApiError("invalid_state", "This posting is already published.", { reason: "posting_not_draft" });
+  if (brand.status !== "active") throw new ApiError("invalid_state", "Finish setting up your brand first.", { reason: "brand_not_active" });
+  await rateLimit(caller, { name: "publish_posting", limit: 30, windowSeconds: 3600 });
+
+  const { question, product } = await postingContext(db, posting);
+  if (!question || question.status !== "verified") {
+    throw new ApiError("invalid_state", "This question isn't verified any more.", { reason: "question_not_verified" });
+  }
+  if (!product || product.status !== "active") throw new ApiError("invalid_state", "Restore this product first.", { reason: "product_archived" });
+  checkPrice(posting.price_cents);
+  checkDeadline(posting.deadline_at);
+  if (!posting.brief?.requirements?.length || !posting.brief?.shot_list?.length) {
+    throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "brief", message: "the brief needs requirements and a shot list" }] });
+  }
+  // Another live posting on the same question (two tabs, or a race) wins first.
+  const live = (await db.Posting.filter({ question_id: question.id })).filter((p) => p.id !== posting.id && ["open", "full", "picking", "paused"].includes(p.status));
+  if (live.length) throw new ApiError("invalid_state", "A posting already uses this question.", { reason: "question_in_use" });
+
+  const now = new Date().toISOString();
+  const patch = {
+    status: "open",
+    funding: "manual",
+    fee_cents: feeCents(posting.price_cents),
+    question_text: question.text,
+    submission_cap: posting.submission_cap ?? (posting.answers_wanted ?? 1) * 5,
+    spots_taken: 0,
+    approved_count: 0,
+    published_at: now,
+  };
+  await db.Posting.update(posting.id, patch);
+  await db.BrandQuestion.update(question.id, { status: "posted" });
+  await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.publish", target_kind: "posting", target_id: posting.id, after: { price_cents: posting.price_cents, fee_cents: patch.fee_cents, funding: "manual" } });
+
+  // Creators who listed this product (Ownership rows arrive in Phase 4).
+  let notified = 0;
+  const owners = (await db.Ownership.filter({ product_id: product.id }, "-created_date", MAX_NOTIFY)).filter((o) => !o.is_demo);
+  const app_url = appUrlFrom(req);
+  for (const creator_id of [...new Set(owners.map((o) => o.creator_id))]) {
+    try {
+      const [creator] = await db.CreatorProfile.filter({ id: creator_id });
+      if (!creator?.user_id || creator.status !== "active") continue;
+      await notify(caller, {
+        user_id: creator.user_id,
+        event: "posting_match",
+        data: { brand_name: brand.name, product_title: product.title, question_text: question.text, price_cents: posting.price_cents, posting_id: posting.id },
+        app_url,
+      });
+      notified += 1;
+    } catch (error) {
+      console.warn("publish_posting: notify failed", error?.message);
+    }
+  }
+  return { posting: postingOut({ ...posting, ...patch }, { product, question }), notified };
+});

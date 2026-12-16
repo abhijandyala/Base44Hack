@@ -154,6 +154,6 @@ export function useSession() {
 export function homeFor(user) {
   if (!user) return '/'
   if (user.method !== 'demo' && !user.onboarded) return `/join?side=${user.role}`
-  if (user.role === 'brand') return user.onboarded ? '/brand' : '/brand/onboarding'
+  if (user.role === 'brand') return user.onboarded ? '/brand' : '/join?side=brand'
   return user.onboarded ? '/creator' : '/creator/onboarding'
 }

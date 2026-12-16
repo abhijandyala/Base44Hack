@@ -245,6 +245,28 @@ await t("update_question", "wrong", "verify another brand's question", "404", { 
   return q.status !== "suggested" ? "another brand's question changed" : null;
 });
 await t("update_question", "extra", "edit + status, brand_id, times_asked", "404", { question_id: strangerQuestion.id, action: "edit", text: "Hijacked question?", status: "posted", brand_id: MB, times_asked: 999 });
+const inTenDays = new Date(Date.now() + 10 * 86_400_000).toISOString();
+const strangerPosting = await one(E.Posting, { brand_id: SB, question_id: strangerQuestion.id }, { brand_id: SB, product_id: strangerProduct.id, question_id: strangerQuestion.id, brief: { requirements: ["Show your fit"], shot_list: ["0-5s: say your height"], avoid: [] }, match: [], price_cents: 2500, answers_wanted: 1, submission_cap: 5, deadline_at: inTenDays, status: "draft", funding: "manual" });
+const postingBody = { brief: { requirements: ["Show how it fits you"], shot_list: ["0-5s: say your size"], avoid: [] }, price_cents: 2500, deadline_at: inTenDays };
+await t("draft_posting_brief", "anon", "draft a brief, signed out", "401", { question_id: strangerQuestion.id });
+await t("draft_posting_brief", "wrong", "draft a brief for another brand's question", "404", { question_id: strangerQuestion.id });
+await t("create_posting", "anon", "create a posting, signed out", "401", { brand_id: SB, question_id: strangerQuestion.id, ...postingBody });
+await t("create_posting", "wrong", "create a posting on another brand", "403", { brand_id: SB, question_id: strangerQuestion.id, ...postingBody });
+await t("create_posting", "extra", "own brand + another brand's question", "404", { brand_id: MB, question_id: strangerQuestion.id, ...postingBody });
+await t("get_posting", "anon", "read a posting, signed out", "401", { posting_id: strangerPosting.id });
+await t("get_posting", "wrong", "read another brand's draft", "404", { posting_id: strangerPosting.id });
+await t("update_posting", "anon", "edit a posting, signed out", "401", { posting_id: strangerPosting.id, price_cents: 9000 });
+await t("update_posting", "wrong", "edit another brand's posting", "404", { posting_id: strangerPosting.id, price_cents: 9000 }, async () => {
+  const [p] = await E.Posting.filter({ id: strangerPosting.id });
+  return p.price_cents !== 2500 ? "another brand's posting changed" : null;
+});
+await t("publish_posting", "anon", "publish, signed out", "401", { posting_id: strangerPosting.id });
+await t("publish_posting", "wrong", "publish another brand's posting", "404", { posting_id: strangerPosting.id }, async () => {
+  const [p] = await E.Posting.filter({ id: strangerPosting.id });
+  return p.status !== "draft" ? "another brand's posting was published" : null;
+});
+await t("set_posting_status", "anon", "change status, signed out", "401", { posting_id: strangerPosting.id, action: "cancel" });
+await t("set_posting_status", "wrong", "cancel another brand's posting", "404", { posting_id: strangerPosting.id, action: "cancel" });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
 await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });

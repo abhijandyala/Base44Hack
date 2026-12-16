@@ -57,7 +57,7 @@ export default function BrandCampaigns() {
     <AppPage title="Campaigns" subtitle="Every brief you’ve posted, who applied, and the videos coming in.">
       <div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link to="/brand/campaigns/new">
+          <Link to="/brand/questions">
             <Button variant="primary" leftIcon={PlusCircle}>
               New Campaign
             </Button>
@@ -102,7 +102,7 @@ export default function BrandCampaigns() {
                     {...EMPTY[tab]}
                     action={
                       tab !== 'archived' && (
-                        <Link to="/brand/campaigns/new">
+                        <Link to="/brand/questions">
                           <Button variant="primary" leftIcon={PlusCircle}>
                             New Campaign
                           </Button>
@@ -151,7 +151,7 @@ function LocalDraftCard({ draft, brand_id, onDiscard }) {
       >
         Discard
       </Button>
-      <Link to="/brand/campaigns/new">
+      <Link to="/brand/questions">
         <Button variant="primary" size="sm">
           Continue editing
         </Button>

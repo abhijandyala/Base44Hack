@@ -75,7 +75,7 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
         title="No active campaigns yet"
         description="Create a campaign first, then invite creators to it."
         action={
-          <Link to="/brand/campaigns/new">
+          <Link to="/brand/questions">
             <Button variant="black">Create a campaign</Button>
           </Link>
         }

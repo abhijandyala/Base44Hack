@@ -31,7 +31,8 @@
         "wallet_low",
         "topup_received",
         "question_answered",
-        "discovery_ready"
+        "discovery_ready",
+        "posting_match"
       ]
     },
     "title": {

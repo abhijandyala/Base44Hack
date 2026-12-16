@@ -3,7 +3,8 @@
 // quotes, which show here only when a question really has them. Demo sessions are
 // read-only. UI rules: full width, only main text and visuals, card rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, MessageCircleQuestion, Package, Pencil, RotateCcw, Store, X } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Check, MessageCircleQuestion, Package, Pencil, RotateCcw, Send, Store, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
@@ -159,6 +160,24 @@ function QuestionRow({ question: q, readOnly }) {
     },
     onError: (err) => (editing ? setError(err.field_errors?.text ?? err.message) : toast.error(err.message)),
   })
+  const navigate = useNavigate()
+  // "Post it": the AI drafts a brief, a draft posting is saved, and the builder opens.
+  const post = useMutation({
+    mutationFn: async () => {
+      const d = await api.draftPostingBrief({ question_id: q.id })
+      const { posting } = await api.createPosting({
+        brand_id: q.brand_id,
+        question_id: q.id,
+        brief: d.brief,
+        match: d.match,
+        price_cents: d.suggested_price_cents,
+        deadline_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+      })
+      return posting
+    },
+    onSuccess: (posting) => navigate({ to: '/brand/postings/$postingId', params: { postingId: posting.id } }),
+    onError: (err) => toast.error(err.message),
+  })
   const status = STATUS[q.status] ?? STATUS.suggested
   const locked = q.status === 'posted' || q.status === 'answered'
   const pending = update.isPending ? update.variables?.action : null
@@ -216,6 +235,11 @@ function QuestionRow({ question: q, readOnly }) {
 
       {!readOnly && !locked && !editing && (
         <div className="mt-3 flex flex-wrap gap-2">
+          {q.status === 'verified' && q.product_id && (
+            <Button size="sm" variant="primary" leftIcon={Send} loading={post.isPending} onClick={() => post.mutate()}>
+              {post.isPending ? 'Drafting the brief' : 'Post it'}
+            </Button>
+          )}
           {q.status === 'suggested' && (
             <Button size="sm" variant="primary" leftIcon={Check} loading={pending === 'verify'} onClick={() => update.mutate({ action: 'verify' })}>
               Verify

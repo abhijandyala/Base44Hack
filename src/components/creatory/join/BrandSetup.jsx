@@ -1,5 +1,5 @@
 // Brand onboarding (Phase 3 card 1): website → confirm name, logo, colors, category → invite team (skippable).
-// Used by /join?side=brand and /brand/onboarding. A brand still "onboarding" resumes at the confirm step.
+// Used by /join?side=brand. A brand still "onboarding" resumes at the confirm step.
 // UI rules: full width, only main text and visuals, cards 12px / inner 8px, 16px gaps, 24px padding.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, Copy, ImagePlus, Link2, X } from 'lucide-react'

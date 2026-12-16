@@ -51,6 +51,17 @@ export const TEMPLATES = {
     paragraph: `${data.inviter_name ?? "A teammate"} invited you to help run ${data.brand_name}'s video answers as ${data.role === "admin" ? "an admin" : "a member"}. The invite works for 7 days.`,
     cta: { label: "Accept the invite", path: data.accept_path },
   }),
+
+  // data: { brand_name, product_title, question_text, price_cents, posting_id }
+  posting_match: (data) => ({
+    title: `${data.brand_name} wants a video of your ${data.product_title}`,
+    body: `"${data.question_text}" · $${Math.round((data.price_cents ?? 0) / 100)}`,
+    link: `/marketplace?posting=${data.posting_id}`,
+    subject: `Get paid $${Math.round((data.price_cents ?? 0) / 100)} to film your ${data.product_title}`,
+    heading: `${data.brand_name} wants an owner's answer.`,
+    paragraph: `You listed the ${data.product_title}. Shoppers keep asking: "${data.question_text}" Film a 20-second answer with yours and get paid $${Math.round((data.price_cents ?? 0) / 100)} if ${data.brand_name} picks it.`,
+    cta: { label: "See the job", path: `/marketplace?posting=${data.posting_id}` },
+  }),
 };
 
 // Builds the email HTML and plain text. All values are escaped.

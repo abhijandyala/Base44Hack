@@ -33,7 +33,7 @@ export default function BrandHome() {
       title={firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
       subtitle="Your creator videos at a glance, plus what needs you next."
       actions={
-        <Link to="/brand/campaigns/new" className="hidden sm:block">
+        <Link to="/brand/questions" className="hidden sm:block">
           <Button variant="primary" leftIcon={PlusCircle}>
             New campaign
           </Button>
@@ -99,7 +99,7 @@ function FeaturedCampaign({ brand_id, className }) {
           <h2 className="mt-4 max-w-[14ch] text-[36px] font-medium leading-[1.05] tracking-tight">Get your first creator videos</h2>
           <p className="mt-3 max-w-xs text-sm text-white/70">Post a short brief and creators apply from the marketplace.</p>
           <div className="mt-auto">
-            <Link to="/brand/campaigns/new">
+            <Link to="/brand/questions">
               <Button variant="soft" leftIcon={PlusCircle}>
                 New campaign
               </Button>
