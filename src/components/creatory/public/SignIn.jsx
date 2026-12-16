@@ -12,12 +12,11 @@ import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, rateLabel } from '@/
 import { useDemoMode } from '@/lib/creatory/demo'
 import { DEMO_ACCOUNTS, homeFor, useSession } from '@/lib/creatory/session'
 import { Logo } from '../shell'
-import { Avatar, BrandLogo, Button, Card, CoverImage, Field, inputClass, PlatformIcon, Spinner, VerifiedBadge } from '../ui'
+import { Avatar, BrandLogo, Button, Card, CoverImage, PlatformIcon, Spinner, VerifiedBadge } from '../ui'
 import { photoPill, safeRedirect } from './parts'
 
 // Remembers where to go when the visitor comes back from the hosted Base44 sign-in.
 const RETURN_KEY = 'creatory.signin_return'
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const ROLES = {
   creator: {
@@ -88,10 +87,6 @@ export default function SignIn() {
         // storage unavailable: the visitor still lands on their home after sign-in
       }
       session.signInWithBase44(role)
-    },
-    signUp: ({ name, email }) => {
-      session.signUpLocal(role, { name, email })
-      go({ role, onboarded: false }, `Welcome to Creatory, ${name.split(' ')[0]}!`)
     },
     demo: () => {
       session.signInDemo(role)
@@ -231,13 +226,6 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
             Continue with Google or email
           </Button>
 
-          <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400" role="separator">
-            <span className="h-px flex-1 bg-neutral-900/10" />
-            or create an account here
-            <span className="h-px flex-1 bg-neutral-900/10" />
-          </div>
-
-          <SignUpForm role={role} onSubmit={handlers.signUp} />
         </div>
 
         {demoMode.on && (
@@ -263,36 +251,6 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
         </button>
       </p>
     </div>
-  )
-}
-
-function SignUpForm({ role, onSubmit }) {
-  const [values, setValues] = useState({ name: '', email: '' })
-  const [submitted, setSubmitted] = useState(false)
-  const errors = {
-    name: values.name.trim().length < 2 ? (values.name.trim() ? 'Enter at least 2 characters.' : `Enter your ${role === 'brand' ? 'name' : 'name or creator name'}.`) : null,
-    email: !values.email.trim() ? 'Enter your email.' : !EMAIL_RE.test(values.email.trim()) ? 'Enter a valid email, like you@example.com.' : null,
-  }
-  const show = (k) => (submitted ? errors[k] : null)
-  const submit = (e) => {
-    e.preventDefault()
-    setSubmitted(true)
-    if (errors.name || errors.email) return
-    onSubmit({ name: values.name.trim(), email: values.email.trim().toLowerCase() })
-  }
-  const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }))
-  return (
-    <form onSubmit={submit} noValidate className="space-y-3.5">
-      <Field label="Full name" error={show('name')} required>
-        {(props) => <input {...props} value={values.name} onChange={set('name')} autoComplete="name" placeholder={role === 'brand' ? 'Alex Morgan' : 'Your name'} className={inputClass} />}
-      </Field>
-      <Field label={role === 'brand' ? 'Work email' : 'Email'} error={show('email')} required>
-        {(props) => <input {...props} type="email" value={values.email} onChange={set('email')} autoComplete="email" placeholder={role === 'brand' ? 'you@yourbrand.com' : 'you@example.com'} className={inputClass} />}
-      </Field>
-      <Button type="submit" variant="black" size="lg" className="w-full">
-        Create {role} account
-      </Button>
-    </form>
   )
 }
 

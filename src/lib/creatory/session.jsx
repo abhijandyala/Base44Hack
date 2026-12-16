@@ -1,56 +1,112 @@
-// Who is using Creatory right now, and as which role. Presentation-level session:
-// the backend still enforces real access. Persisted in localStorage (read only in effects).
+// Who is using Creatory right now, and as which side (brand or creator).
+//
+// Real accounts: Base44 sign-in (Google or email), then get_me says which brands and
+// creator profile this login has. One login can be a brand, a creator or both; the
+// side switcher changes `role` and remembers it with update_me. The backend still
+// enforces real access on every call.
+//
+// Demo accounts (localhost demo mode only) map onto seeded records and live in
+// localStorage, as before.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/lib/AuthContext'
+import { api } from './api'
+import { DEMO_ACCOUNTS } from './demo-accounts'
 
 const KEY = 'creatory.session.v1'
 const PENDING_ROLE_KEY = 'creatory.pending_role'
 
-// Demo accounts map onto seeded records so every screen has data on first visit.
-export const DEMO_ACCOUNTS = {
-  brand: { id: 'user_demo_brand', name: 'Demo Brand Owner', email: 'demo-brand@creatory.app', role: 'brand', brand_id: 'brand_trailhead', creator_id: null, onboarded: true, method: 'demo' },
-  creator: { id: 'user_demo_creator', name: 'Maya Torres', email: 'demo-creator@creatory.app', role: 'creator', brand_id: null, creator_id: 'creator_maya', onboarded: true, method: 'demo' },
-}
+export { DEMO_ACCOUNTS }
 
 const SessionContext = createContext(null)
 
+// Turns get_me into the session shape the screens use.
+export function sessionFromMe(me, preferredRole) {
+  const brand = me.brands[0] ?? null
+  const creator = me.creator
+  const has_brand = !!brand
+  const has_creator = !!creator
+  const role = preferredRole ?? me.user.active_mode ?? (has_brand && !has_creator ? 'brand' : 'creator')
+  return {
+    id: me.user.id,
+    name: creator?.first_name || me.user.full_name || me.user.email,
+    email: me.user.email,
+    role,
+    brand_id: brand?.brand_id ?? null,
+    brand_name: brand?.name ?? null,
+    brands: me.brands,
+    creator_id: creator?.id ?? null,
+    creator_status: creator?.status ?? null,
+    photo_url: creator?.photo_url ?? null,
+    has_brand,
+    has_creator,
+    onboarded: role === 'brand' ? has_brand : creator?.status === 'active',
+    unread: me.unread,
+    is_admin: me.user.role === 'admin',
+    method: 'base44',
+  }
+}
+
 export function SessionProvider({ children }) {
   const auth = useAuth()
-  const [user, setUser] = useState(null)
-  const [ready, setReady] = useState(false)
+  const [demoUser, setDemoUser] = useState(null)
+  const [realUser, setRealUser] = useState(null)
+  const [storageReady, setStorageReady] = useState(false)
+  const [meLoaded, setMeLoaded] = useState(false)
 
   useEffect(() => {
     try {
-      setUser(JSON.parse(localStorage.getItem(KEY)) || null)
+      const stored = JSON.parse(localStorage.getItem(KEY))
+      setDemoUser(stored?.method === 'demo' ? stored : null)
+      if (stored && stored.method !== 'demo') localStorage.removeItem(KEY)
     } catch {
-      setUser(null)
+      setDemoUser(null)
     }
-    setReady(true)
+    setStorageReady(true)
   }, [])
 
-  const persist = useCallback((next) => {
-    setUser(next)
+  const persistDemo = useCallback((next) => {
+    setDemoUser(next)
     if (next) localStorage.setItem(KEY, JSON.stringify(next))
     else localStorage.removeItem(KEY)
   }, [])
 
-  // Coming back from Base44 sign-in: turn the Base44 user into a Creatory session for the chosen role.
+  // Loads (or reloads) the real account from get_me.
+  const refresh = useCallback(async (preferredRole) => {
+    if (!auth.user) {
+      setRealUser(null)
+      setMeLoaded(true)
+      return null
+    }
+    try {
+      const me = await api.getMe()
+      let pending = null
+      try {
+        pending = localStorage.getItem(PENDING_ROLE_KEY)
+        localStorage.removeItem(PENDING_ROLE_KEY)
+      } catch {
+        pending = null
+      }
+      const role = preferredRole ?? (pending === 'brand' || pending === 'creator' ? pending : undefined)
+      const next = sessionFromMe(me, role)
+      setRealUser(next)
+      if (role && role !== me.user.active_mode) api.updateMe({ active_mode: role }).catch(() => {})
+      return next
+    } catch {
+      setRealUser(null)
+      return null
+    } finally {
+      setMeLoaded(true)
+    }
+  }, [auth.user])
+
   useEffect(() => {
-    if (!ready || auth.isLoadingAuth || !auth.user || user) return
-    const role = localStorage.getItem(PENDING_ROLE_KEY)
-    if (!role) return
-    localStorage.removeItem(PENDING_ROLE_KEY)
-    persist({
-      id: auth.user.id,
-      name: auth.user.full_name || auth.user.email,
-      email: auth.user.email,
-      role,
-      brand_id: null,
-      creator_id: null,
-      onboarded: false,
-      method: 'base44',
-    })
-  }, [ready, auth.isLoadingAuth, auth.user, user, persist])
+    if (auth.isLoadingAuth) return
+    setMeLoaded(false)
+    refresh()
+  }, [auth.isLoadingAuth, refresh])
+
+  const user = demoUser ?? realUser
+  const ready = storageReady && !auth.isLoadingAuth && (demoUser !== null || meLoaded)
 
   const value = useMemo(
     () => ({
@@ -58,22 +114,29 @@ export function SessionProvider({ children }) {
       ready,
       isSignedIn: !!user,
       role: user?.role ?? null,
-      signInDemo: (role) => persist({ ...DEMO_ACCOUNTS[role] }),
-      // Fixture sign-up with a name + email: a brand-new account that goes through onboarding.
-      signUpLocal: (role, { name, email }) =>
-        persist({ id: `user_${Date.now().toString(36)}`, name, email, role, brand_id: null, creator_id: null, onboarded: false, method: 'local' }),
-      // Real Base44 sign-in. The role is remembered and applied when the visitor comes back.
+      refresh,
+      signInDemo: (role) => persistDemo({ ...DEMO_ACCOUNTS[role] }),
+      // Base44 sign-in (Google or email). The side is remembered and applied on return.
       signInWithBase44: (role) => {
-        localStorage.setItem(PENDING_ROLE_KEY, role)
+        if (role) localStorage.setItem(PENDING_ROLE_KEY, role)
         auth.navigateToLogin()
       },
-      updateUser: (patch) => persist({ ...user, ...patch }),
+      // Switches between brand and creator on one login. Returns the new session.
+      switchSide: async (side) => {
+        if (!user || user.method === 'demo') return persistDemo(user ? { ...DEMO_ACCOUNTS[side] } : null)
+        const next = { ...user, role: side, onboarded: side === 'brand' ? user.has_brand : user.creator_status === 'active' }
+        setRealUser(next)
+        api.updateMe({ active_mode: side }).catch(() => {})
+        return next
+      },
+      updateUser: (patch) => (user?.method === 'demo' ? persistDemo({ ...user, ...patch }) : setRealUser((u) => (u ? { ...u, ...patch } : u))),
       signOut: () => {
-        persist(null)
+        persistDemo(null)
+        setRealUser(null)
         if (auth.user) auth.logout()
       },
     }),
-    [user, ready, persist, auth],
+    [user, ready, persistDemo, refresh, auth],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
@@ -85,9 +148,11 @@ export function useSession() {
   return ctx
 }
 
-// Where a signed-in user belongs.
+// Where a signed-in user belongs. Real accounts without the current side set up go
+// to /join; demo accounts keep the old onboarding flows.
 export function homeFor(user) {
   if (!user) return '/'
+  if (user.method !== 'demo' && !user.onboarded) return `/join?side=${user.role}`
   if (user.role === 'brand') return user.onboarded ? '/brand' : '/brand/onboarding'
   return user.onboarded ? '/creator' : '/creator/onboarding'
 }

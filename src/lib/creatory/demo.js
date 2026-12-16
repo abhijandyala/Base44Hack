@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import * as fixtures from './fixtures'
-import { DEMO_ACCOUNTS } from './session'
+import { DEMO_ACCOUNTS } from './demo-accounts'
 
 const STORAGE_KEY = 'creatory_demo_data'
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

@@ -5,9 +5,10 @@
 import { demoEnabled, stripDemo } from './demo'
 
 export class ApiError extends Error {
-  constructor({ code = 'temporary_failure', message, field_errors } = {}) {
+  constructor({ code = 'temporary_failure', message, reason, field_errors } = {}) {
     super(message || 'Something went wrong. Try again.')
     this.code = code
+    this.reason = reason ?? null
     this.field_errors = Array.isArray(field_errors)
       ? Object.fromEntries(field_errors.map((e) => [e.field, e.message]))
       : field_errors || {}
@@ -46,6 +47,11 @@ async function callRaw(name, payload = {}) {
 
 // Public surface. camelCase wrappers around the snake_case backend functions.
 export const api = {
+  // v1 account functions (not demo data, so never stripped).
+  getMe: () => invokeLive('get_me', {}),
+  updateMe: (p) => invokeLive('update_me', p),
+  createBrand: (p) => invokeLive('create_brand', p),
+  saveCreatorProfile: (p) => invokeLive('save_creator_profile', p),
   listCampaigns: (p) => call('list_campaigns', p),
   getCampaign: (p) => call('get_campaign', p),
   listCreators: (p) => call('list_creators', p),

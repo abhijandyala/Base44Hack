@@ -305,6 +305,7 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <DemoSwitch />
+          <SideSwitcher />
           {actions}
           <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
           {user && (
@@ -320,15 +321,48 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
   )
 }
 
+// ---------- Side switcher ----------
+// One login can be a brand and a creator. Switching to a side that isn't set up yet
+// goes to /join to set it up.
+export function SideSwitcher({ className }) {
+  const { user, switchSide } = useSession()
+  const navigate = useNavigate()
+  if (!user) return null
+  const go = async (side) => {
+    if (side === user.role) return
+    const next = await switchSide(side)
+    navigate({ to: homeFor(next ?? { ...user, role: side }) })
+  }
+  return (
+    <div role="radiogroup" aria-label="Switch side" className={cn('flex items-center rounded-full border border-neutral-900/10 bg-white/80 p-1 text-[13px] font-medium', className)}>
+      {['creator', 'brand'].map((side) => (
+        <button
+          key={side}
+          type="button"
+          role="radio"
+          aria-checked={user.role === side}
+          onClick={() => go(side)}
+          className={cn('rounded-full px-3.5 py-1.5 capitalize transition', user.role === side ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950')}
+        >
+          {side}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // ---------- Guards ----------
 export function RequireRole({ role, requireOnboarded = true, children }) {
   const { user, ready } = useSession()
   const navigate = useNavigate()
   const allowed = ready && user && user.role === role && (!requireOnboarded || user.onboarded)
 
+  // A creator can't open brand pages and the reverse: the wrong side goes home.
+  // Real accounts that haven't set up this side yet go to /join (old onboarding is demo-only).
   useEffect(() => {
     if (!ready) return
     if (!user) navigate({ to: '/sign-in', search: { role }, replace: true })
+    else if (user.method !== 'demo' && !requireOnboarded && user.role === role && !user.onboarded) navigate({ to: '/join', search: { side: role }, replace: true })
     else if (user.role !== role) navigate({ to: homeFor(user), replace: true })
     else if (requireOnboarded && !user.onboarded) navigate({ to: homeFor(user), replace: true })
   }, [ready, user, role, requireOnboarded, navigate])
