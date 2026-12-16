@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, Plus, Store } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Plus, Store } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -48,9 +48,9 @@ export default function CreatorHome() {
             <Inbox dash={d} creatorId={creator_id} />
           </div>
           <Recommended dash={d} />
-          <ProfilePill dash={d} />
         </div>
       )}
+      <ProfilePill missing={user.method === 'demo' ? [] : user.creator_missing ?? []} />
     </AppPage>
   )
 }
@@ -470,21 +470,42 @@ function Recommended({ dash }) {
   )
 }
 
-// ---------- Profile progress pill (Contra) ----------
-function ProfilePill({ dash }) {
-  if (!dash) return null
-  const { done, total } = profileParts(dash.creator)
-  if (done >= total) return null
-  const pct = Math.round((done / total) * 100)
+// ---------- Profile-complete pill (Contra): photo, intro video, one owned item ----------
+const PROFILE_PARTS = [
+  { key: 'photo', label: 'Photo' },
+  { key: 'intro', label: 'Intro video' },
+  { key: 'owned_item', label: 'One thing you own' },
+]
+
+function ProfilePill({ missing }) {
+  const [open, setOpen] = useState(false)
+  if (!missing.length) return null
+  const done = PROFILE_PARTS.length - missing.length
+  const pct = Math.round((done / PROFILE_PARTS.length) * 100)
   const r = 15
   const C = 2 * Math.PI * r
   return (
-    <Link to="/creator/profile" className="fixed bottom-6 right-6 z-30 flex items-center gap-3 rounded-full border border-white/80 bg-white/90 py-2 pl-2 pr-5 text-[15px] font-medium text-neutral-950 shadow-lg backdrop-blur transition hover:bg-white">
-      <svg viewBox="0 0 36 36" className="size-9 -rotate-90" aria-hidden>
-        <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-neutral-200" />
-        <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} className="text-vc-600" />
-      </svg>
-      Profile {pct}%
-    </Link>
+    <div className="fixed bottom-6 right-6 z-30 flex flex-col items-end gap-2">
+      {open && (
+        <ul className="w-64 space-y-1 rounded-card border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur">
+          {PROFILE_PARTS.map((p) => {
+            const ok = !missing.includes(p.key)
+            return (
+              <li key={p.key} className="flex items-center gap-3 rounded-inner px-3 py-2 text-[16px] font-medium text-neutral-900">
+                <span className={cn('grid size-6 place-items-center rounded-full', ok ? 'bg-[#1269C1] text-white' : 'border-2 border-neutral-300')}>{ok && <Check className="size-3.5" aria-hidden />}</span>
+                {p.label}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-3 rounded-full border border-white/80 bg-white/90 py-2 pl-2 pr-5 text-[15px] font-medium text-neutral-950 shadow-lg backdrop-blur transition hover:bg-white">
+        <svg viewBox="0 0 36 36" className="size-9 -rotate-90" aria-hidden>
+          <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-neutral-200" />
+          <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} className="text-vc-600" />
+        </svg>
+        Profile {pct}%
+      </button>
+    </div>
   )
 }

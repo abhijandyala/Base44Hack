@@ -2,6 +2,7 @@
 // Pure helpers; tests pass plain values. Functions: draft_posting_brief, create_posting,
 // get_posting, update_posting, publish_posting, set_posting_status.
 
+import { ATTRIBUTE_KEYS } from "./creator-profile.ts";
 import { ApiError } from "../response.ts";
 
 // The one place the minimum price lives. Placeholder until the founders decide
@@ -43,14 +44,18 @@ export function checkBrief(brief) {
   };
 }
 
-const ATTRIBUTE = /^[a-z][a-z0-9_]{1,39}$/;
+// Who-can-answer rules use the creator profile's fixed keys, plus two that come from
+// the owned item itself. Older drafts said shoe_size; read it as shoe_size_us.
+export const MATCH_ATTRIBUTES = [...ATTRIBUTE_KEYS, "size_owned", "months_owned"];
+const LEGACY = { shoe_size: "shoe_size_us" };
 export function checkMatch(match) {
   if (match === undefined || match === null) return [];
   if (!Array.isArray(match) || match.length > 5) throw invalid("match", "match must be a list of at most 5 rules");
   return match.map((m) => {
-    const attribute = text(m?.attribute, 40).toLowerCase();
+    const raw = text(m?.attribute, 40).toLowerCase();
+    const attribute = LEGACY[raw] ?? raw;
     const value = text(String(m?.value ?? ""), 40);
-    if (!ATTRIBUTE.test(attribute)) throw invalid("match", "each rule needs an attribute like height_cm");
+    if (!MATCH_ATTRIBUTES.includes(attribute)) throw invalid("match", `each rule's attribute must be one of ${MATCH_ATTRIBUTES.join(", ")}`);
     if (![">=", "<=", "="].includes(m?.op)) throw invalid("match", "op must be >=, <= or =");
     if (!value) throw invalid("match", "each rule needs a value");
     return { attribute, op: m.op, value };
@@ -164,7 +169,7 @@ export const BRIEF_SCHEMA = {
     requirements: { type: "array", items: { type: "string" } },
     shot_list: { type: "array", items: { type: "string" } },
     avoid: { type: "array", items: { type: "string" } },
-    match: { type: "array", items: { type: "object", properties: { attribute: { type: "string" }, op: { type: "string" }, value: { type: "string" } } } },
+    match: { type: "array", items: { type: "object", properties: { attribute: { type: "string", enum: MATCH_ATTRIBUTES }, op: { type: "string" }, value: { type: "string" } } } },
     suggested_price_dollars: { type: "number" },
   },
 };
@@ -183,7 +188,7 @@ export function briefPrompt({ question, product, brand }) {
     "- requirements: 2 to 4 plain sentences. The owner must show how it works for THEM (their size, height, body, setup or use) and say so on camera. Answers depend on context: never ask for a flat yes or no.",
     "- shot_list: 3 to 5 steps that fit in about 20 seconds total, each starting with the seconds, e.g. '0-5s: Say your height and the size you own.'",
     "- avoid: 2 to 4 things, including a bare yes/no with nothing shown, and anything misleading or staged.",
-    "- match: 0 to 2 rules for who can answer, using snake_case attributes like height_cm or shoe_size, only if the question depends on them.",
+    `- match: 0 to 2 rules for who can answer, only if the question depends on them. attribute must be one of: ${MATCH_ATTRIBUTES.join(", ")} (height in cm, US shoe sizes, top sizes XXS to 3XL).`,
     "- suggested_price_dollars: a fair price for one approved video, usually 20 to 45.",
   ].filter(Boolean).join("\n");
 }

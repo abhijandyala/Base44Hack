@@ -7,6 +7,7 @@ import { useParams } from '@tanstack/react-router'
 import { Pause, Play, Plus, Send, Sparkles, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { ATTRIBUTE_LABELS, MATCH_ATTRIBUTES } from '@/lib/creatory/attributes'
 import { api } from '@/lib/creatory/api'
 import { cn } from '@/lib/utils'
 import { AppPage } from '../shell'
@@ -326,12 +327,7 @@ function ListEditor({ title, items, onChange, disabled, error, max }) {
   )
 }
 
-const ATTRIBUTES = [
-  { value: 'height_cm', label: 'Height (cm)' },
-  { value: 'shoe_size', label: 'Shoe size' },
-  { value: 'size_owned', label: 'Size they own' },
-  { value: 'months_owned', label: 'Months owned' },
-]
+const ATTRIBUTES = MATCH_ATTRIBUTES.map((value) => ({ value, label: ATTRIBUTE_LABELS[value] }))
 
 function MatchEditor({ rules, onChange, disabled, error }) {
   const update = (i, patch) => onChange(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)))

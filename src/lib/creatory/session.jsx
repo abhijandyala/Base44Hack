@@ -37,6 +37,7 @@ export function sessionFromMe(me, preferredRole) {
     brands: me.brands,
     creator_id: creator?.id ?? null,
     creator_status: creator?.status ?? null,
+    creator_missing: creator?.missing ?? [],
     photo_url: creator?.photo_url ?? null,
     has_brand,
     has_creator,
@@ -155,5 +156,5 @@ export function homeFor(user) {
   if (!user) return '/'
   if (user.method !== 'demo' && !user.onboarded) return `/join?side=${user.role}`
   if (user.role === 'brand') return user.onboarded ? '/brand' : '/join?side=brand'
-  return user.onboarded ? '/creator' : '/creator/onboarding'
+  return user.onboarded ? '/creator' : '/join?side=creator'
 }

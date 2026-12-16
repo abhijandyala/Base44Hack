@@ -73,6 +73,7 @@ export const api = {
   publishPosting: (p) => invokeLive('publish_posting', p),
   setPostingStatus: (p) => invokeLive('set_posting_status', p),
   saveCreatorProfile: (p) => invokeLive('save_creator_profile', p),
+  addOwnedItem: (p) => invokeLive('add_owned_item', p),
   listNotifications: (p) => invokeLive('list_notifications', p),
   markNotificationsRead: (p) => invokeLive('mark_notifications_read', p),
   listCampaigns: (p) => call('list_campaigns', p),

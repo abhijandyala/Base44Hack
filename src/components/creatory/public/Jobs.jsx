@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Check, Package, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/creatory/api'
+import { ATTRIBUTE_LABELS, attributeValue } from '@/lib/creatory/attributes'
 import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
 import { Button, ErrorState, Skeleton } from '../ui'
@@ -167,7 +168,6 @@ export default function Jobs() {
 }
 
 const OPS = { '>=': 'at least', '<=': 'at most', '=': '' }
-const ATTR = { height_cm: 'Height (cm)', shoe_size: 'Shoe size', size_owned: 'Size you own', months_owned: 'Months owned' }
 
 export function JobPage() {
   const { postingId } = useParams({ strict: false })
@@ -256,7 +256,7 @@ export function JobPage() {
               <p>Closes {shortDate(p.deadline_at)}</p>
               {p.match.map((m, i) => (
                 <p key={i}>
-                  {ATTR[m.attribute] ?? m.attribute.replace(/_/g, ' ')} {OPS[m.op]} {m.value}
+                  {ATTRIBUTE_LABELS[m.attribute] ?? m.attribute.replace(/_/g, ' ')} {OPS[m.op]} {attributeValue(m.attribute, m.value)}
                 </p>
               ))}
               {p.requires_proof && <p>Proof you own it</p>}

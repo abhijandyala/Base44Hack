@@ -262,6 +262,25 @@ await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
   return p.stats?.approved === 99 || p.earnings?.paid === 999999 || p.payouts_ready || p.user_id !== me.id || p.is_demo ? `protected field stuck: ${JSON.stringify(p).slice(0, 200)}` : null;
 });
+// Phase 4 card 1: full profile fields and owned items
+await t("save_creator_profile", "extra", "own profile + active, intro ready", "ok", { first_name: "Staging", status: "active", intro: { status: "ready", mux_playback_id: "sec" } }, async (r) => {
+  const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
+  return p.intro?.status === "ready" || p.intro?.mux_playback_id === "sec" ? "intro set from outside" : r.data.missing?.includes("intro") ? null : "intro not reported missing";
+});
+await t("save_creator_profile", "extra", "attribute outside the fixed list", "400", { attributes: [{ key: "weight_kg", value: "80" }] });
+await t("save_creator_profile", "extra", "a zip code as region", "400", { region: "78704" });
+await t("add_owned_item", "anon", "add an item, signed out", "401", { item_label: "x" });
+const SEC_ITEM = "SECURITY TEST item";
+const [secItem] = await E.Ownership.filter({ creator_id: STAGING_CREATOR, item_label: SEC_ITEM });
+if (secItem) {
+  await t("add_owned_item", "extra", "the same item twice", "400", { item_label: SEC_ITEM });
+} else {
+  await t("add_owned_item", "extra", "own item + another creator, verified proof, demo", "ok", { item_label: SEC_ITEM, creator_id: SC, proof: { status: "verified" }, is_demo: true, brand_id: SB }, async (r) => {
+    const [o] = await E.Ownership.filter({ id: r.data.ownership.id });
+    return o.creator_id !== STAGING_CREATOR || o.proof?.status !== "none" || o.is_demo || o.brand_id ? `protected field stuck: ${JSON.stringify(o).slice(0, 200)}` : null;
+  });
+}
+await t("add_owned_item", "extra", "a product that doesn't exist", "404", { product_id: "0123456789abcdef01234567" });
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });

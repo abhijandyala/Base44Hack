@@ -1,3 +1,4 @@
+import { missingParts } from "./creator-profile.ts";
 // "Who am I" for the v1 app: the caller's brands and creator profile.
 // Pure helpers take a service-role entities object, so tests can pass fakes.
 
@@ -17,8 +18,9 @@ export async function loadMe(db, caller) {
     if (brand && brand.status !== "suspended") brands.push(BRAND_FIELDS(brand, member));
   }
   const [profile] = await db.CreatorProfile.filter({ user_id: caller.user_id });
+  const owned = profile ? await db.Ownership.filter({ creator_id: profile.id }, "-created_date", 1) : [];
   const creator = profile
-    ? { id: profile.id, status: profile.status, first_name: profile.first_name ?? null, photo_url: profile.photo_url ?? null }
+    ? { id: profile.id, status: profile.status, first_name: profile.first_name ?? null, photo_url: profile.photo_url ?? null, missing: missingParts(profile, owned.length) }
     : null;
   // Missing and null read_at both mean unread, so count in code rather than filter on null.
   const notes = await db.Notification.filter({ user_id: caller.user_id }, "-created_date", 200);
