@@ -145,13 +145,18 @@ export function allowFields(input, fields) {
   return out;
 }
 
-async function getById(entity, id) {
+// Base44 record ids are 24 hex characters; anything else can't exist (and the
+// entity API throws on it), so it's not found.
+export const isRecordId = (value) => typeof value === "string" && /^[0-9a-f]{24}$/i.test(value);
+
+export async function getById(entity, id) {
+  if (!isRecordId(id)) return null;
   try {
     const rows = await entity.filter({ id });
     return rows[0] ?? null;
   } catch (error) {
     const status = error?.status ?? error?.response?.status;
-    if (status === 404) return null;
+    if (status === 404 || status === 400) return null;
     throw error;
   }
 }

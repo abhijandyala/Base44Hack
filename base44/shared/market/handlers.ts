@@ -96,11 +96,13 @@ return {
       },
     }
   },
+  // brand_id and the fields were checked by guard.ts. A real brand's marketplace
+  // record uses its v1 Brand id.
   save_brand({ brand_id, ...fields }) {
     let brand = brand_id && byId(db.brands, brand_id)
     if (brand) Object.assign(brand, fields)
     else {
-      brand = { id: nextId('brand'), is_verified: false, niches: [], logo_color: '#3B82F6', created_at: now(), ...fields }
+      brand = { id: brand_id || nextId('brand'), is_verified: false, niches: [], logo_color: '#3B82F6', created_at: now(), ...fields }
       db.brands.push(brand)
     }
     return { brand }
@@ -226,7 +228,7 @@ return {
     if (creator) Object.assign(creator, fields)
     else {
       creator = {
-        id: nextId('creator'),
+        id: creator_id || nextId('creator'), // the v1 CreatorProfile id for real creators
         avatar_color: '#3B82F6',
         categories: [],
         platforms: [],

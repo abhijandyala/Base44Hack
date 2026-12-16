@@ -1,5 +1,5 @@
 import { waitUntil } from "base44:runtime";
-import { getCaller, requireTaskAccess } from "../../shared/auth.ts";
+import { findById, getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
 import { recordEvent } from "../../shared/events.ts";
 import { PUBLIC_URL_SECONDS, REVIEW_URL_SECONDS, signedUrl } from "../../shared/media.ts";
 import { withOperation } from "../../shared/operations.ts";
@@ -19,7 +19,7 @@ const slugFor = (product, group) =>
   `${product.product_key}-${product.variant_key}-${group.id.slice(-6)}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
 
 export default handle(async ({ req, input }) => {
-  const caller = await getCaller(req);
+  const caller = requireSignedIn(await getCaller(req));
   validate(input, {
     task_id: [required(), isString(), maxLength(64)],
     action: [required(), oneOf(ACTIONS)],
@@ -36,13 +36,13 @@ export default handle(async ({ req, input }) => {
   }
 
   const db = caller.base44.asServiceRole.entities;
-  const [task0] = await db.FilmTask.filter({ id: input.task_id });
+  const [task0] = await findById(db.FilmTask, input.task_id);
   if (!task0) throw new ApiError("not_found", "That task does not exist.");
   requireTaskAccess(caller, task0, "reviewer");
 
   return withOperation(caller, { function_name: "review_evidence", operation_id: input.operation_id, retailer_id: task0.retailer_id }, async () => {
     const [task] = await db.FilmTask.filter({ id: task0.id });
-    const evidence = input.evidence_id ? (await db.Evidence.filter({ id: input.evidence_id, task_id: task.id }))[0] : null;
+    const evidence = input.evidence_id ? (await findById(db.Evidence, input.evidence_id, { task_id: task.id }))[0] : null;
     if (input.evidence_id && !evidence) throw new ApiError("not_found", "That revision does not exist for this task.");
     const isLatest = evidence && evidence.id === task.latest_evidence_id;
     const reply = async (t, e, answer = null) => ({

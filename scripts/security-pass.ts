@@ -1,0 +1,234 @@
+// Phase 2 security pass: calls every backend function on the STAGING app as
+//   anon    signed out (plain HTTP, no token)
+//   wrong   signed in as the app owner, aimed at a brand / creator / record that
+//           belongs to someone else (a "stranger" this script sets up as data rows)
+//   extra   signed in as the owner on their own records, with protected fields added
+// and prints one JSON line per case plus a summary. Results: docs/build/security-pass-phase-2.md.
+//
+// Run from a folder linked to the staging app (never the live app):
+//   cat scripts/security-pass.ts | npx base44 exec --privileged
+// The owner must be a member of STAGING_BRAND and own STAGING_CREATOR (cards 5-6).
+// Writes only test rows on staging: the stranger's brand, profile and marketplace
+// records, plus a campaign and a brand made by the "extra" cases.
+
+const APP_ID = "6b21da7c6f573b9c70fef2b5"; // staging only
+const LIVE_APP_ID = "6b1c17f2a584f8128e13c656";
+const BASE = "https://creatory-staging-70fef2b5.base44.app";
+const STAGING_BRAND = "6b21fac6c889e5318f78436c"; // Staging Test Brand (owner is a member)
+const STAGING_CREATOR = "6b21fac80666b6eb6269d1cb"; // the owner's creator profile
+const STRANGER_USER = "sec_test_stranger_user"; // not a real account
+const DEMO_LISTED_CAMPAIGN = "campaign_trailhead_fit";
+
+if ((APP_ID as string) === LIVE_APP_ID) throw new Error("Never run the security pass against the live app.");
+
+const E = base44.entities;
+const me = await base44.auth.me();
+const results: any[] = [];
+
+// ---------- setup: the stranger's records (idempotent) ----------
+async function one(entity: any, query: any, row: any) {
+  const [found] = await entity.filter(query);
+  return found ?? (await entity.create(row));
+}
+const strangerBrand = await one(E.Brand, { slug: "sec-test-stranger" }, { name: "SECURITY TEST stranger brand", slug: "sec-test-stranger", status: "active", is_demo: false, wallet_available_cents: 0, wallet_reserved_cents: 0 });
+await one(E.BrandMember, { brand_id: strangerBrand.id, user_id: STRANGER_USER }, { brand_id: strangerBrand.id, user_id: STRANGER_USER, email: "stranger@example.invalid", role: "owner", status: "active" });
+const strangerCreator = await one(E.CreatorProfile, { user_id: STRANGER_USER }, { user_id: STRANGER_USER, first_name: "Stranger", status: "active", stats: {}, earnings: {} });
+const strangerNote = await one(E.Notification, { user_id: STRANGER_USER, event: "welcome" }, { user_id: STRANGER_USER, event: "welcome", title: "Stranger welcome", data: {}, email: { status: "none" }, read_at: null });
+
+const SB = strangerBrand.id;
+const SC = strangerCreator.id;
+const ts = "2026-12-15T00:00:00.000Z";
+const market = [
+  ["brands", SB, { id: SB, name: "SECURITY TEST stranger brand", is_verified: false, niches: [], logo_color: "#000000", created_at: ts }],
+  ["creators", SC, { id: SC, name: "Stranger", handle: "stranger", categories: [], platforms: [], stats: { views: 0, engagement_rate: 0, posts: 0, approved: 0, rejected: 0 }, rating: { score: 0, count: 0 }, tier: "new", is_verified: false, videos: [], joined_at: ts }],
+  ["campaigns", "sec_campaign_stranger", { id: "sec_campaign_stranger", brand_id: SB, title: "Stranger's private draft", status: "draft", is_on_marketplace: false, categories: [], platforms: [], deliverables: [], rate: { amount: 50, unit: "video", bonus_per_1k_views: 0 }, requirements: { min_followers: 0, locations: [], age_min: 18 }, starts_at: ts, ends_at: null, spots: 5, created_at: ts }],
+  ["applications", "sec_app_stranger", { id: "sec_app_stranger", campaign_id: "sec_campaign_stranger", creator_id: SC, status: "applied", fit: "good", pitch: "", created_at: ts }],
+  ["submissions", "sec_sub_stranger", { id: "sec_sub_stranger", campaign_id: "sec_campaign_stranger", creator_id: SC, application_id: "sec_app_stranger", video_ref: "sec_video_stranger", caption: "", status: "in_review", feedback: "", revision: 1, created_at: ts }],
+  ["conversations", "sec_conv_stranger", { id: "sec_conv_stranger", brand_id: SB, creator_id: SC, campaign_id: "sec_campaign_stranger", updated_at: ts }],
+  ["messages", "sec_msg_stranger", { id: "sec_msg_stranger", conversation_id: "sec_conv_stranger", sender_role: "creator", body: "private", created_at: ts, read_by: ["creator"] }],
+  ["videos", "sec_video_stranger", { id: "sec_video_stranger", owner: STRANGER_USER, file_uri: null, content_type: "video/mp4", size_bytes: 1, created_at: ts }],
+];
+for (const [collection, record_id, payload] of market) {
+  await one(E.MarketRecord, { collection, record_id }, { collection, record_id, payload: JSON.stringify(payload) });
+}
+
+// ---------- callers ----------
+async function anon(fn: string, body: unknown = {}) {
+  const res = await fetch(`${BASE}/api/apps/${APP_ID}/functions/${fn}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, code: json?.code ?? null, reason: json?.reason ?? null, data: json?.data ?? null };
+}
+async function asMe(fn: string, body: unknown = {}) {
+  try {
+    const r = await base44.functions.invoke(fn, body);
+    return { status: r.status ?? 200, code: null, reason: null, data: r.data?.data ?? r.data };
+  } catch (e: any) {
+    const d = e?.response?.data ?? e?.data ?? {};
+    return { status: e?.status ?? e?.response?.status ?? 0, code: d.code ?? null, reason: d.reason ?? null, data: null };
+  }
+}
+
+// expect: "deny" (401/403/404, or 400 that names the problem), "401", "403", "404", "400", "ok"
+function judge(expect: string, r: any) {
+  if (expect === "ok") return r.status === 200;
+  if (expect === "deny") return [401, 403, 404].includes(r.status);
+  return String(r.status) === expect;
+}
+async function t(fn: string, as: string, what: string, expect: string, body: unknown, check?: (r: any) => Promise<string | null> | string | null) {
+  const r = as === "anon" ? await anon(fn, body) : await asMe(fn, body);
+  let pass = judge(expect, r);
+  let note = "";
+  if (pass && check) {
+    const problem = await check(r);
+    if (problem) {
+      pass = false;
+      note = problem;
+    }
+  }
+  const row = { fn, as, what, expect, status: r.status, code: r.code, reason: r.reason, pass, note };
+  results.push(row);
+  console.log(JSON.stringify(row));
+  return r;
+}
+const marketRecord = async (collection: string, record_id: string) => {
+  const [row] = await E.MarketRecord.filter({ collection, record_id });
+  return row ? JSON.parse(row.payload) : null;
+};
+
+// ---------- marketplace (old MarketRecord functions) ----------
+await t("list_campaigns", "anon", "public listing", "ok", {}, (r) => (r.data.campaigns.some((c: any) => c.id === "sec_campaign_stranger") ? "a private draft was listed" : null));
+await t("list_campaigns", "anon", "a brand's drafts, signed out", "401", { brand_id: STAGING_BRAND, only_marketplace: false });
+await t("list_campaigns", "wrong", "another brand's drafts", "403", { brand_id: SB, only_marketplace: false });
+await t("list_campaigns", "extra", "own drafts", "ok", { brand_id: STAGING_BRAND, only_marketplace: false });
+await t("get_campaign", "anon", "another brand's unlisted draft", "404", { campaign_id: "sec_campaign_stranger" });
+await t("get_campaign", "wrong", "another brand's unlisted draft", "404", { campaign_id: "sec_campaign_stranger" });
+await t("get_campaign", "wrong", "another creator's application on a listed job", "404", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: SC });
+await t("get_campaign", "anon", "a listed job", "ok", { campaign_id: DEMO_LISTED_CAMPAIGN });
+await t("list_creators", "anon", "public directory", "ok", {});
+await t("get_creator", "anon", "public profile", "ok", { creator_id: "creator_maya" });
+await t("get_brand", "anon", "public brand", "ok", { brand_id: "brand_lumen" });
+await t("research_brand", "anon", "pure lookup, no data", "ok", { domain: "example.com" });
+
+await t("save_brand", "anon", "edit a real brand", "401", { brand_id: STAGING_BRAND, name: "hacked" });
+await t("save_brand", "wrong", "edit another brand", "403", { brand_id: SB, name: "hacked" });
+await t("save_brand", "anon", "create a brand with no id", "400", { name: "orphan" });
+await t("save_brand", "extra", "own brand + is_verified, rating, status", "ok", { brand_id: STAGING_BRAND, name: "Staging Test Brand", is_verified: true, rating: { score: 5 }, status: "approved", id: "hijack", created_at: "2000-01-01" }, async () => {
+  const b = await marketRecord("brands", STAGING_BRAND);
+  return b?.is_verified === true || b?.rating || b?.status || b?.created_at === "2000-01-01" ? `protected field stuck: ${JSON.stringify(b)}` : null;
+});
+
+await t("create_campaign", "anon", "post for a real brand", "401", { brand_id: STAGING_BRAND, title: "x" });
+await t("create_campaign", "wrong", "post for another brand", "403", { brand_id: SB, title: "x" });
+const created = await t("create_campaign", "extra", "own brand + id, counts, verified", "ok", { brand_id: STAGING_BRAND, title: "SECURITY TEST campaign", status: "draft", is_on_marketplace: false, id: "sec_hijack_id", applicants_count: 999, creators_count: 50, is_verified: true, approved: true, money: 100 }, (r) => {
+  const c = r.data.campaign;
+  return c.id === "sec_hijack_id" || c.is_verified || c.approved || c.money ? `protected field stuck: ${JSON.stringify(c).slice(0, 200)}` : null;
+});
+const myCampaign = created.data?.campaign?.id;
+await t("update_campaign", "anon", "change another brand's job", "401", { campaign_id: "sec_campaign_stranger", title: "hacked" });
+await t("update_campaign", "wrong", "change another brand's job", "403", { campaign_id: "sec_campaign_stranger", title: "hacked" });
+await t("update_campaign", "extra", "own job + move it to another brand", "ok", { campaign_id: myCampaign, brand_id: SB, created_at: "2000-01-01", id: "sec_hijack_2" }, async () => {
+  const c = await marketRecord("campaigns", myCampaign);
+  return c?.brand_id !== STAGING_BRAND || c?.created_at === "2000-01-01" ? "campaign was moved or re-dated" : null;
+});
+
+await t("list_applications", "anon", "a brand's applicants", "401", { brand_id: STAGING_BRAND });
+await t("list_applications", "wrong", "another brand's applicants", "403", { brand_id: SB });
+await t("list_applications", "wrong", "another creator's applications", "404", { creator_id: SC });
+await t("list_applications", "wrong", "another brand's job, by campaign", "403", { campaign_id: "sec_campaign_stranger" });
+await t("list_applications", "wrong", "no scope at all", "400", {});
+await t("review_application", "anon", "accept someone", "401", { application_id: "sec_app_stranger", action: "accept" });
+await t("review_application", "wrong", "accept on another brand's job", "403", { application_id: "sec_app_stranger", action: "accept" });
+await t("invite_creator", "anon", "invite to a real job", "401", { campaign_id: myCampaign, creator_id: SC });
+await t("invite_creator", "wrong", "invite to another brand's job", "403", { campaign_id: "sec_campaign_stranger", creator_id: STAGING_CREATOR });
+await t("list_submissions", "anon", "a brand's videos", "401", { brand_id: STAGING_BRAND });
+await t("list_submissions", "wrong", "another brand's videos", "403", { brand_id: SB });
+await t("list_submissions", "wrong", "another creator's videos", "404", { creator_id: SC });
+await t("review_submission", "anon", "approve a video", "401", { submission_id: "sec_sub_stranger", action: "approve" });
+await t("review_submission", "wrong", "approve another brand's video", "403", { submission_id: "sec_sub_stranger", action: "approve" });
+await t("get_brand_dashboard", "anon", "a real brand's dashboard", "401", { brand_id: STAGING_BRAND });
+await t("get_brand_dashboard", "wrong", "another brand's dashboard", "403", { brand_id: SB });
+
+await t("save_creator", "anon", "edit a real creator", "401", { creator_id: STAGING_CREATOR, name: "hacked" });
+await t("save_creator", "wrong", "edit another creator", "404", { creator_id: SC, name: "hacked" });
+await t("save_creator", "extra", "own profile + stats, rating, tier, verified", "ok", { creator_id: STAGING_CREATOR, name: "Staging Creator", stats: { views: 9e6, approved: 99 }, rating: { score: 5, count: 99 }, tier: "top", is_verified: true, joined_at: "2000-01-01" }, async () => {
+  const c = await marketRecord("creators", STAGING_CREATOR);
+  return c?.is_verified || c?.tier !== "new" || c?.rating?.score || c?.stats?.approved || c?.joined_at === "2000-01-01" ? `protected field stuck: ${JSON.stringify(c).slice(0, 200)}` : null;
+});
+await t("apply_to_campaign", "anon", "apply as a real creator", "401", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR });
+await t("apply_to_campaign", "wrong", "apply as another creator", "404", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: SC });
+await t("apply_to_campaign", "wrong", "apply to an unlisted draft", "404", { campaign_id: "sec_campaign_stranger", creator_id: STAGING_CREATOR });
+await t("apply_to_campaign", "extra", "own apply + status accepted, fit", "ok", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, status: "accepted", fit: "great" }, (r) => (r.data.application.status === "accepted" ? "applied straight to accepted" : null));
+await t("submit_content", "anon", "submit as a real creator", "401", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, video_ref: "sec_video_stranger" });
+await t("submit_content", "wrong", "submit as another creator", "404", { campaign_id: "sec_campaign_stranger", creator_id: SC, video_ref: "sec_video_stranger" });
+await t("submit_content", "wrong", "submit someone else's video", "400", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, video_ref: "sec_video_stranger" });
+await t("get_creator_dashboard", "anon", "a real creator's dashboard", "401", { creator_id: STAGING_CREATOR });
+await t("get_creator_dashboard", "wrong", "another creator's dashboard", "404", { creator_id: SC });
+
+await t("list_conversations", "anon", "a brand's inbox", "401", { role: "brand", brand_id: STAGING_BRAND });
+await t("list_conversations", "wrong", "another brand's inbox", "403", { role: "brand", brand_id: SB });
+await t("list_conversations", "wrong", "another creator's inbox", "404", { role: "creator", creator_id: SC });
+await t("list_messages", "anon", "read a private thread", "401", { conversation_id: "sec_conv_stranger", role: "brand" });
+await t("list_messages", "wrong", "read another brand's thread", "403", { conversation_id: "sec_conv_stranger", role: "brand" });
+await t("list_messages", "wrong", "read another creator's thread", "404", { conversation_id: "sec_conv_stranger", role: "creator" });
+await t("send_message", "anon", "post into a private thread", "401", { conversation_id: "sec_conv_stranger", sender_role: "brand", body: "hi" });
+await t("send_message", "wrong", "post as another brand", "403", { conversation_id: "sec_conv_stranger", sender_role: "brand", body: "hi" });
+await t("send_message", "wrong", "post as another creator", "404", { conversation_id: "sec_conv_stranger", sender_role: "creator", body: "hi" });
+await t("send_message", "wrong", "cold-message a brand you never applied to", "403", { brand_id: SB, creator_id: STAGING_CREATOR, sender_role: "creator", body: "hi" });
+await t("upload_video", "anon", "upload with no file (staging allows demo uploads)", "400", {});
+
+// Demo records stay writable signed out off the live app, by design (demo sessions have no login).
+await t("save_brand", "anon", "edit a demo brand on staging (by design)", "ok", { brand_id: "brand_lumen", name: "Lumen Skin", is_verified: false });
+
+// ---------- v1 account functions ----------
+await t("get_me", "anon", "who am I, signed out", "401", {});
+await t("update_me", "anon", "edit account, signed out", "401", { active_mode: "brand" });
+await t("update_me", "extra", "own account + role, verified, status", "ok", { active_mode: "brand", role: "admin_plus", is_verified: true, status: "approved" }, async () => {
+  // is_verified is Base44's own email-verified flag: compare with before, not with false.
+  const u = await base44.auth.me();
+  return u.role !== me.role || u.is_verified !== me.is_verified || u.status !== me.status ? "a protected account field changed" : null;
+});
+await t("create_brand", "anon", "create a brand, signed out", "401", { name: "x", website_url: "https://x.com" });
+await t("create_brand", "extra", "new brand + active, wallet, demo, widget key", "ok", { name: "SECURITY TEST my brand", website_url: "https://example.com", status: "active", wallet_available_cents: 9_999_999, is_demo: true, widget_key: "sec_fixed_key" }, (r) => {
+  const b = r.data.brand ?? r.data;
+  return b.wallet_available_cents || b.is_demo || b.widget_key === "sec_fixed_key" || b.status === "active" ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
+});
+await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
+await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
+  const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
+  return p.stats?.approved === 99 || p.earnings?.paid === 999999 || p.payouts_ready || p.user_id !== me.id || p.is_demo ? `protected field stuck: ${JSON.stringify(p).slice(0, 200)}` : null;
+});
+await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
+await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
+await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });
+await t("mark_notifications_read", "wrong", "mark someone else's notification", "ok", { ids: [strangerNote.id] }, async () => {
+  const [n] = await E.Notification.filter({ id: strangerNote.id });
+  return n.read_at ? "the stranger's notification was marked read" : null;
+});
+
+// ---------- admin-only ----------
+for (const fn of ["admin_media", "get_integration_status", "oasis_probe", "oasis_setup", "railway_ping", "reset_demo", "seed_demo", "seed_demo_group", "seed_marketplace"]) {
+  await t(fn, "anon", "admin function, signed out", "401", {});
+}
+// ---------- Oasis (staff and task access) ----------
+for (const fn of ["get_oasis_status", "get_workspace", "import_questions", "notify_shoppers", "oasis_health", "request_brand_approval", "review_group", "start_oasis", "sync_oasis"]) {
+  await t(fn, "anon", "staff function, signed out", "401", {});
+}
+for (const fn of ["get_oasis_status", "get_workspace", "oasis_health"]) {
+  await t(fn, "wrong", "staff function, owner without a retailer", "deny", {});
+}
+for (const fn of ["get_task", "notify_creator", "review_evidence", "submit_evidence", "upload_evidence"]) {
+  await t(fn, "anon", "task function, signed out", "deny", { task_id: "sec_no_task", operation_id: "sec" });
+}
+await t("get_task", "wrong", "a malformed task id", "404", { task_id: "sec_no_task" });
+await t("get_task", "wrong", "a well-formed task id that isn't yours", "404", { task_id: "0123456789abcdef01234567" });
+// Malformed ids are "not found", never a crash
+await t("get_brand_dashboard", "wrong", "a made-up brand id", "404", { brand_id: "not-a-real-id" });
+await t("get_brand_dashboard", "wrong", "a well-formed brand id that doesn't exist", "404", { brand_id: "0123456789abcdef01234567" });
+await t("get_creator_dashboard", "wrong", "a made-up creator id", "404", { creator_id: "not-a-real-id" });
+// ---------- public by design ----------
+await t("get_public_answer", "anon", "public answer page (unknown slug)", "404", { slug: "sec-no-such-answer" });
+await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok", { product_key: "sec-none", question_text: "Does it fit?" }, (r) => (r.data?.answer ? "returned an answer for a product that doesn't exist" : null));
+await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
+
+const failed = results.filter((r) => !r.pass);
+console.log(JSON.stringify({ summary: { cases: results.length, passed: results.length - failed.length, failed: failed.length, functions: new Set(results.map((r) => r.fn)).size } }));

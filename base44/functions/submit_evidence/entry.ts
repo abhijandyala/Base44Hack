@@ -1,4 +1,4 @@
-import { getCaller, requireTaskAccess } from "../../shared/auth.ts";
+import { findById, getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
 import { recordEvent } from "../../shared/events.ts";
 import { REVIEW_URL_SECONDS, signedUrl } from "../../shared/media.ts";
 import { withOperation } from "../../shared/operations.ts";
@@ -14,7 +14,7 @@ import { evidenceContributorView, taskContributorView } from "../../shared/views
 const OPEN_STATUSES = ["approved", "revision_requested"];
 
 export default handle(async ({ req, input }) => {
-  const caller = await getCaller(req);
+  const caller = requireSignedIn(await getCaller(req));
   validate(input, {
     task_id: [required(), isString(), maxLength(64)],
     video_ref: [required(), isString(), maxLength(64)],
@@ -31,11 +31,11 @@ export default handle(async ({ req, input }) => {
   if (field_errors.length > 0) throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors });
 
   const db = caller.base44.asServiceRole.entities;
-  const [task0] = await db.FilmTask.filter({ id: input.task_id });
+  const [task0] = await findById(db.FilmTask, input.task_id);
   if (!task0) throw new ApiError("not_found", "That task does not exist.");
   requireTaskAccess(caller, task0, "contributor");
 
-  const [upload] = await db.EvidenceUpload.filter({ id: input.video_ref });
+  const [upload] = await findById(db.EvidenceUpload, input.video_ref);
   if (!upload || upload.task_id !== task0.id || upload.uploaded_by_email !== caller.email) {
     throw new ApiError("invalid_input", "Some fields are not valid.", {
       field_errors: [{ field: "video_ref", message: "video_ref must be a clip you uploaded for this task." }],

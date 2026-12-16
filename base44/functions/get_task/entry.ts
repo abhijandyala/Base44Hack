@@ -1,4 +1,4 @@
-import { getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
+import { findById, getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
 import { REVIEW_URL_SECONDS, signedUrl } from "../../shared/media.ts";
 import { ApiError, handle, isString, maxLength, oneOf, required, validate } from "../../shared/response.ts";
 import { evidenceContributorView, evidenceStaffView, productView, taskContributorView, taskStaffView } from "../../shared/views.ts";
@@ -18,7 +18,7 @@ export default handle(async ({ req, input }) => {
   });
 
   const db = caller.base44.asServiceRole.entities;
-  const [task] = await db.FilmTask.filter({ id: input.task_id });
+  const [task] = await findById(db.FilmTask, input.task_id);
   if (!task) throw new ApiError("not_found", "That task does not exist.");
 
   const isStaff = caller.retailer_ids.includes(task.retailer_id);
