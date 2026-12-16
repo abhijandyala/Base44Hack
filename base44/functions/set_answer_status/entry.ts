@@ -10,6 +10,7 @@ const MESSAGES = {
   not_ready: "This answer is still being made.",
   already_published: "This answer is already live.",
   already_withdrawn: "This answer is already off your pages.",
+  removed_by_creatory: "Creatory took this answer down, so it can't go back up.",
 };
 
 // A brand admin or owner publishes a ready answer (it goes on the widget and its

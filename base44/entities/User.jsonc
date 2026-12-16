@@ -15,6 +15,10 @@
       "description": "Last side used (UI only); set by functions",
       "enum": ["brand", "creator"]
     },
+    "suspended": {
+      "type": "boolean",
+      "description": "Display only: a user can write their own row (auth.updateMe), so the guards read Suspension instead"
+    },
     "email_prefs": {
       "type": "object",
       "description": "Optional emails; transactional emails always send",

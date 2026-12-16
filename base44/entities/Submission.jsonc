@@ -140,6 +140,19 @@
               },
               "reason_code": {
                 "type": "string"
+              },
+              "answer": {
+                "type": "string",
+                "enum": ["yes", "no", "unsure"],
+                "description": "The AI's answer for safe_content / not_ai_generated, when Railway sends it"
+              },
+              "reviewed_by": {
+                "type": "string",
+                "description": "User.id of the founder who reviewed this item"
+              },
+              "reviewed_at": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }

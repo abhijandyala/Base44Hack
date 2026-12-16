@@ -4,7 +4,7 @@
 // UI rules: full width, only main text and visuals, card rule.
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { BadgeCheck, Clock, UserRound } from 'lucide-react'
+import { BadgeCheck, Clock, ShieldAlert, UserRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { ATTRIBUTE_LABELS, attributeValue } from '@/lib/creatory/attributes'
@@ -134,13 +134,19 @@ function VideoCard({ s, postingId }) {
         {s.creator.fit?.proof === 'verified' && <BadgeCheck className="size-5 shrink-0 text-[#1269C1]" aria-label="Proof verified" />}
       </div>
       {line && <p className="text-[17px] leading-snug text-neutral-800">{line}</p>}
-      {s.human_needed && <p className="rounded-inner bg-amber-50 px-4 py-3 text-[17px] text-amber-800">Check this yourself</p>}
+      {s.creatory_checking ? (
+        <p className="flex items-center gap-2 rounded-inner bg-amber-50 px-4 py-3 text-[17px] text-amber-800">
+          <ShieldAlert className="size-5 shrink-0" aria-hidden /> Creatory is checking this video
+        </p>
+      ) : (
+        s.human_needed && <p className="rounded-inner bg-amber-50 px-4 py-3 text-[17px] text-amber-800">Check this yourself</p>
+      )}
       {(s.problems ?? []).map((p) => <p key={p} className="text-[17px] text-neutral-800">{p}</p>)}
       {STATUS_LINE[s.status] && s.playback && <p className="text-[17px] font-medium text-neutral-800">{STATUS_LINE[s.status]}</p>}
       {s.answer && <AnswerActions answer={s.answer} postingId={postingId} />}
       {watch && (
         <Link to="/brand/videos/$submissionId" params={{ submissionId: s.id }} className="mt-auto">
-          <Button variant={s.status === 'ready' ? 'primary' : 'outline'} className="w-full">{s.status === 'ready' ? 'Review' : 'Watch'}</Button>
+          <Button variant={s.status === 'ready' && !s.creatory_checking ? 'primary' : 'outline'} className="w-full">{s.status === 'ready' && !s.creatory_checking ? 'Review' : 'Watch'}</Button>
         </Link>
       )}
     </article>

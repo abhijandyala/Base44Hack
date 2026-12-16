@@ -5,7 +5,7 @@
 //  - RequireRole: route guard (presentation only; the backend enforces access).
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BarChart3, Wallet, Bell, Briefcase, ChevronDown, Compass, Home, LogOut, Megaphone, Menu, MessageCircleQuestion, MessageSquare, PanelLeft, Search, Settings, Sparkles, Store, UserRound, X, Package } from 'lucide-react'
+import { BarChart3, Wallet, Bell, Briefcase, ChevronDown, Compass, Home, LogOut, Megaphone, Menu, MessageCircleQuestion, MessageSquare, PanelLeft, Search, Settings, ShieldCheck, Sparkles, Store, UserRound, X, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
@@ -137,6 +137,10 @@ export const CREATOR_NAV = [
   ] },
 ]
 
+// Founders (Base44 role admin) also get the admin page. The backend enforces it.
+export const ADMIN_NAV_SECTION = { group: 'Founders', items: [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] }
+export const navFor = (nav, user) => (user?.is_admin ? [...nav, ADMIN_NAV_SECTION] : nav)
+
 function NavItems({ nav, collapsed, badges = {}, onNavigate, rail = false }) {
   if (rail) {
     return (
@@ -235,6 +239,8 @@ function AccountMenu({ collapsed }) {
 }
 
 export function AppShell({ nav, badges }) {
+  const { user } = useSession()
+  const items = navFor(nav, user)
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   useEffect(() => setMobileOpen(false), [pathname])
@@ -245,7 +251,7 @@ export function AppShell({ nav, badges }) {
         <div className="flex h-[88px] items-center justify-center">
           <Logo to={nav === BRAND_NAV ? '/brand' : '/creator'} compact />
         </div>
-        <NavItems nav={nav} badges={badges} rail />
+        <NavItems nav={items} badges={badges} rail />
         <AccountMenu collapsed />
       </aside>
 
@@ -259,7 +265,7 @@ export function AppShell({ nav, badges }) {
                 <Logo />
                 <IconButton icon={X} label="Close menu" onClick={() => setMobileOpen(false)} className="size-9" />
               </div>
-              <NavItems nav={nav} badges={badges} />
+              <NavItems nav={items} badges={badges} />
               <AccountMenu />
             </motion.aside>
           </>

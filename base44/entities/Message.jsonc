@@ -33,6 +33,11 @@
       "type": "string",
       "description": "Submission.id, optional"
     },
+    "removed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Removed by a founder (Phase 10); shown as \"Removed by Creatory\""
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

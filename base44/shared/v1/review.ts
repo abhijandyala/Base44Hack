@@ -20,7 +20,7 @@ import { LICENSE_VERSION } from "./license.ts";
 import { brandAnswerView } from "./answers.ts";
 import { feeCents } from "./postings.ts";
 import { releaseSpot } from "./submissions.ts";
-import { problemsFor } from "./check-results.ts";
+import { awaitsCreatoryCheck, problemsFor } from "./check-results.ts";
 import { fitOut, visibleItems } from "./creator-view.ts";
 import { liveItems } from "./marketplace.ts";
 import { approvalFor, isWallet, releaseFor } from "./money.ts";
@@ -82,6 +82,11 @@ function assertPickable(sub, posting) {
   if (STILL_CHECKING.has(sub.status)) throw state("not_your_turn", "This video is still being checked.");
   if (sub.status !== "ready") throw state("already_decided", "Someone already decided on this video.");
   if (!PICKABLE_POSTING.has(posting.status)) throw state("posting_closed", "This posting isn't taking picks anymore.");
+}
+
+// Moderation flagged something unsafe and no founder has looked yet: it can't go live.
+function assertNoCreatoryCheck(sub) {
+  if (awaitsCreatoryCheck(sub)) throw state("needs_creatory_check", "Creatory is checking this video first. You can approve it once that's done.");
 }
 
 // Ready videos left once a posting has all its answers become not_picked.
@@ -194,6 +199,7 @@ export async function reviewOne(db, { sub, posting, actor, action, reason_code, 
   const now = deps.now ?? new Date();
   if (!ACTIONS.includes(action)) throw bad("action", "action must be approve, decline or request_changes");
   assertPickable(sub, posting);
+  if (action === "approve") assertNoCreatoryCheck(sub);
   const args = { sub, posting, actor, reason_code, note: cleanNote(note), brief_item, license_version, deps, now };
   const out = action === "approve" ? await approve(db, args) : action === "decline" ? await decline(db, args) : await requestChanges(db, args);
   const fresh = await getById(db.Submission, sub.id);
@@ -266,6 +272,7 @@ export async function reviewView(db, { sub, posting, playback, role, readOnly, n
     sent_at: sub.sent_at ?? null,
     duration_s: sub.mux?.duration_s ?? null,
     human_needed: !!sub.check?.human_needed,
+    creatory_checking: sub.status === "ready" && awaitsCreatoryCheck(sub),
     checklist: checklistOf(sub.check),
     ...(sub.status === "failed_check" ? { problems: problemsFor(sub.check) } : {}),
     decision: sub.status === "declined" ? { kind: "declined", reason_code: sub.decline?.reason_code ?? null, note: sub.decline?.note ?? null }
@@ -288,7 +295,7 @@ export async function reviewView(db, { sub, posting, playback, role, readOnly, n
       ? { id: creator.id, first_name: creator.first_name ?? creator.display_name ?? "A creator", photo_url: creator.photo_url ?? null, fit: fit && { owns: fit.owns, item: fit.item, proof: fit.proof, rules: fit.rules } }
       : { id: sub.creator_id, first_name: "A creator", photo_url: null, fit: null },
     playback,
-    can_approve: !readOnly && role !== "member",
+    can_approve: !readOnly && role !== "member" && !awaitsCreatoryCheck(sub),
     can_decide: !readOnly,
     read_only: !!readOnly,
     license_version: LICENSE_VERSION,

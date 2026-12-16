@@ -29,6 +29,26 @@ const whenLeft = (iso, now = Date.now()) => {
 };
 const dateText = (iso) => new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
+// money_alert, per kind: a title when Railway sends none, a body when it sends no lines,
+// and the closing line that says what it is and where to look.
+const MONEY_ALERT_PLAIN = {
+  money_check: {
+    title: "Money check: something doesn't match",
+    body: "The nightly money check found something that doesn't add up.",
+    footer: (d) => `Money check ${d.check_id}${d.mode ? ` (${d.mode})` : ""}. What to do: docs/build/money-runbook.md.`,
+  },
+  stripe_refund_unexpected: {
+    title: "Stripe refunded money Creatory didn't send",
+    body: "A refund showed up at Stripe that Creatory didn't start. The wallet still counts that money.",
+    footer: (d) => `Stripe alert ${d.check_id}. Nothing moved in the ledger. What to do: docs/build/money-runbook.md, refunds and disputes.`,
+  },
+  stripe_dispute: {
+    title: "A card payment is disputed at Stripe",
+    body: "A brand's card payment is disputed at Stripe. Nothing moved in the ledger.",
+    footer: (d) => `Stripe alert ${d.check_id}. Nothing moved in the ledger. What to do: docs/build/money-runbook.md, refunds and disputes.`,
+  },
+};
+
 export const TEMPLATES = {
   // data: { side: "brand" | "creator", name?, brand_name? }
   welcome: (data) =>
@@ -270,15 +290,43 @@ export const TEMPLATES = {
     paragraph: "We found them on your site, in your reviews and in what people search for. Verify the ones you want answered, then post a job and let owners film the answer.",
     cta: { label: "See the questions", path: "/brand/questions" },
   }),
-  // To every Creatory admin when the nightly money check finds something (Phase 8 card 6).
-  // data: { title, lines: string[], check_id, mode }
-  money_alert: (data) => ({
-    title: data.title,
-    body: (data.lines ?? []).slice(0, 3).join(" · "),
-    link: null,
-    subject: `[Creatory] ${data.title}`,
-    heading: data.title,
-    paragraph: `${(data.lines ?? []).join("\n")}\n\nCheck ${data.check_id} (${data.mode}). What to do: docs/build/money-runbook.md.`,
+  // To every Creatory admin when the nightly money check finds something (Phase 8 card 6),
+  // or Stripe shows a refund Creatory didn't send or a dispute (Phase 10 card 1).
+  // data: { kind?: money_check | stripe_refund_unexpected | stripe_dispute, title, lines: string[], check_id, mode }
+  money_alert: (data) => {
+    const plain = MONEY_ALERT_PLAIN[data.kind] ?? MONEY_ALERT_PLAIN.money_check;
+    const title = data.title || plain.title;
+    return {
+      title,
+      body: (data.lines ?? []).slice(0, 3).join(" · ") || plain.body,
+      link: "/admin?tab=money",
+      subject: `[Creatory] ${title}`,
+      heading: title,
+      paragraph: `${(data.lines ?? []).join("\n")}\n\n${plain.footer(data)}`,
+      cta: { label: "Open the Money tab", path: "/admin?tab=money" },
+    };
+  },
+  // To a creator when a founder takes back a paid video (admin_refund_to_wallet).
+  // data: { posting_id, question, brand_name, note }
+  submission_reversed: (data) => ({
+    title: "Your video was taken down",
+    body: `${data.note ? `${data.note} ` : ""}The payment for it went back to ${data.brand_name ?? "the brand"}.`,
+    link: job(data),
+    subject: "Your Creatory video was taken down",
+    heading: "We took your video down.",
+    paragraph: `Creatory removed your answer to "${data.question}" and gave the payment back to ${data.brand_name ?? "the brand"}, so it won't be paid out.${data.note ? ` Why: ${data.note}` : ""}`,
+    cta: { label: "See your job", path: job(data) },
+  }),
+  // In-app only, to a brand's owners and admins when a founder refunds a video to the
+  // wallet. data: { posting_id, submission_id, question, creator_name, amount_cents }
+  video_refunded: (data) => ({
+    title: `${money(data.amount_cents)} is back in your wallet`,
+    body: `Creatory took down ${data.creator_name ?? "a creator"}'s video for "${data.question}" and refunded it. It's off your pages.`,
+    link: "/brand/wallet",
+    subject: `${money(data.amount_cents)} is back in your Creatory wallet`,
+    heading: `${money(data.amount_cents)} is back in your wallet.`,
+    paragraph: `Creatory took down ${data.creator_name ?? "a creator"}'s video for "${data.question}" and refunded it. It's off your pages.`,
+    cta: { label: "See your wallet", path: "/brand/wallet" },
   }),
   posting_match: (data) => ({
     title: `${data.brand_name} wants a video of your ${data.product_title}`,

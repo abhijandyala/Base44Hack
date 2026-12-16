@@ -120,6 +120,11 @@
       },
       "description": "Mirror from Railway roll-ups"
     },
+    "removed_by_admin": {
+      "type": "boolean",
+      "description": "Taken down by a founder (Phase 10); the brand can't publish it again",
+      "default": false
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

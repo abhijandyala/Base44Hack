@@ -7,7 +7,7 @@
 // UI rules: full width, only main text and visuals, card rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BadgeCheck, Check, CircleHelp, Keyboard, MessageSquare, RotateCcw, ThumbsDown, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Check, CircleHelp, Keyboard, MessageSquare, RotateCcw, ShieldAlert, ThumbsDown, UserRound, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { errorToast } from '@/lib/creatory/error-toast'
@@ -150,7 +150,7 @@ export default function VideoReview() {
 
   const canDecide = !!v && v.can_decide && v.status === 'ready' && pending?.id !== v.submission_id
   const approve = useCallback(() => {
-    if (!canDecide || !v.can_approve) return
+    if (!canDecide || !v.can_approve || v.creatory_checking) return
     if (!licenseAccepted()) {
       setAfterLicense(() => () => decide('approve', { license_version: LICENSE_VERSION }, 'Approved'))
       setModal('license')
@@ -245,7 +245,7 @@ export default function VideoReview() {
       <DeclineModal open={modal === 'decline'} onClose={close} name={v?.creator.first_name} onConfirm={(body) => { close(); decide('decline', body, 'Declined') }} />
       <ChangesModal open={modal === 'changes'} onClose={close} v={v} onConfirm={(body) => { close(); decide('request_changes', body, 'Asked for a change from') }} />
       <MessageModal open={modal === 'message'} onClose={close} v={v} />
-      <BulkModal open={modal === 'bulk'} onClose={close} v={v} items={items.filter((s) => selected.has(s.id))} onDone={() => { setSelected(new Set()); close(); refresh() }} />
+      <BulkModal open={modal === 'bulk'} onClose={close} v={v} items={items.filter((s) => selected.has(s.id) && !s.creatory_checking)} onDone={() => { setSelected(new Set()); close(); refresh() }} />
       <Modal open={modal === 'help'} onClose={close} title="Shortcuts">
         <ul className="space-y-3">
           {KEYS.map(([k, label]) => (
@@ -261,7 +261,7 @@ export default function VideoReview() {
 }
 
 function Queue({ v, items, current, onOpen, selected, setSelected, onBulk }) {
-  const picks = items.filter((s) => selected.has(s.id))
+  const picks = items.filter((s) => selected.has(s.id) && !s.creatory_checking)
   const total = picks.reduce((sum, s) => sum + (s.total_cents ?? 0), 0)
   const toggle = (id) =>
     setSelected((cur) => {
@@ -280,7 +280,7 @@ function Queue({ v, items, current, onOpen, selected, setSelected, onBulk }) {
           {items.map((s) => (
             <li key={s.id} className="shrink-0 lg:shrink">
               <div className={cn('flex items-center gap-3 rounded-inner p-2 transition', s.id === current ? 'bg-neutral-950 text-white' : 'hover:bg-neutral-100')}>
-                {v.can_approve && (
+                {v.can_approve && !s.creatory_checking && (
                   <input type="checkbox" aria-label={`Select ${s.creator.first_name}`} checked={selected.has(s.id)} onChange={() => toggle(s.id)} className="size-5 shrink-0 accent-[#1269C1]" />
                 )}
                 <button type="button" onClick={() => onOpen(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -289,6 +289,7 @@ function Queue({ v, items, current, onOpen, selected, setSelected, onBulk }) {
                     <span className="block truncate text-[17px] font-medium">{s.creator.first_name}</span>
                     {fitLine(s.creator.fit) && <span className={cn('block truncate text-[15px]', s.id === current ? 'text-white/80' : 'text-neutral-700')}>{fitLine(s.creator.fit)}</span>}
                   </span>
+                  {s.creatory_checking && <ShieldAlert className={cn('ml-auto size-5 shrink-0', s.id === current ? 'text-white/80' : 'text-amber-700')} aria-label="Creatory is checking this video" />}
                 </button>
               </div>
             </li>
@@ -326,7 +327,13 @@ function Center({ v, pending, canDecide, onApprove, onModal }) {
         </div>
       ) : (
         <div className="flex flex-wrap justify-center gap-3">
-          {v.can_approve && (
+          {/* Flagged and waiting for a founder: approve is refused until then (can_approve false). */}
+          {v.creatory_checking && (
+            <p className="flex w-full items-center justify-center gap-2 rounded-inner bg-amber-50 px-5 py-3 text-[17px] font-medium text-amber-800">
+              <ShieldAlert className="size-5 shrink-0" aria-hidden /> Creatory is checking this video
+            </p>
+          )}
+          {v.can_approve && !v.creatory_checking && (
             <Button variant="primary" leftIcon={Check} disabled={!canDecide} onClick={onApprove}>
               Approve · {money(v.posting.total_cents)} <Key k="A" dark />
             </Button>

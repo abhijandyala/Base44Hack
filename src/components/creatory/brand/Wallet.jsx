@@ -28,6 +28,8 @@ const KIND = {
   release: { label: 'Returned from a posting', icon: ArrowDownLeft },
   refund_start: { label: 'Refund to your bank', icon: ArrowUpRight },
   refund_failed: { label: 'Refund returned', icon: ArrowDownLeft },
+  // A founder refunded an approved video (admin_refund_to_wallet): price + fee come back.
+  reversal: { label: 'Video refunded to your wallet', icon: ArrowDownLeft },
 }
 
 export default function BrandWallet() {

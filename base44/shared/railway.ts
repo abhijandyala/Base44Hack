@@ -33,9 +33,12 @@ export class RailwayCallError extends Error {
       const parsed = JSON.parse(body);
       this.code = typeof parsed?.code === "string" ? parsed.code : null;
       this.reason = typeof parsed?.reason === "string" ? parsed.reason : null;
+      // Railway's own words, for the few refusals whose message carries a number a person needs.
+      this.railwayMessage = typeof parsed?.message === "string" ? parsed.message.slice(0, 300) : null;
     } catch {
       this.code = null;
       this.reason = null;
+      this.railwayMessage = null;
     }
   }
 }

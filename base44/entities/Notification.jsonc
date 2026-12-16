@@ -33,7 +33,9 @@
         "question_answered",
         "discovery_ready",
         "posting_match",
-        "money_alert"
+        "money_alert",
+        "submission_reversed",
+        "video_refunded"
       ]
     },
     "title": {

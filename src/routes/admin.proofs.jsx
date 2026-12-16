@@ -1,7 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import AdminProofs from '@/components/creatory/admin/Proofs'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Moved in Phase 10 card 1: ownership photos are the Ownership tab of /admin.
 export const Route = createFileRoute('/admin/proofs')({
-  ssr: false,
-  component: AdminProofs,
+  beforeLoad: () => {
+    throw redirect({ to: '/admin', search: { tab: 'ownership' }, replace: true })
+  },
 })

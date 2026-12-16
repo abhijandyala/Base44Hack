@@ -108,6 +108,27 @@
       "description": "Version of the last rw_money_update applied; a lower one is ignored",
       "default": 0
     },
+    "money_approved": {
+      "type": "boolean",
+      "description": "Pilot allowlist (Phase 10): card and bank top-ups only when a founder approved the brand",
+      "default": false
+    },
+    "money_approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "money_approved_by": {
+      "type": "string",
+      "description": "User.id of the founder"
+    },
+    "suspended_reason": {
+      "type": "string",
+      "description": "owner_suspended:<user_id> when suspended because its only owner was"
+    },
+    "status_before_suspension": {
+      "type": "string",
+      "description": "onboarding or active: what to go back to when the owner is unsuspended (admin_set_user_status); empty otherwise"
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

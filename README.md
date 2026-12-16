@@ -52,7 +52,7 @@ Everything runs on Base44:
 |---|---|
 | Oasis proof pipeline | `seed_demo`, `seed_demo_group`, `get_workspace`, `import_questions`, `start_oasis`, `get_oasis_status`, `review_group`, `request_brand_approval`, `sync_oasis`, `notify_creator`, `notify_shoppers`, `get_task`, `upload_evidence`, `submit_evidence`, `review_evidence`, `get_public_answer`, `lookup_answer`, `oasis_health`, `oasis_setup`, `oasis_probe` |
 | Marketplace | `list_campaigns`, `get_campaign`, `create_campaign`, `update_campaign`, `list_creators`, `get_creator`, `save_creator`, `get_brand`, `save_brand`, `research_brand`, `list_applications`, `apply_to_campaign`, `review_application`, `invite_creator`, `list_submissions`, `submit_content`, `review_submission`, `upload_video`, `get_brand_dashboard`, `get_creator_dashboard`, `list_conversations`, `list_messages`, `send_message` |
-| Admin | `seed_marketplace` (reset demo data), `admin_media` (generate demo images, replace an answer's clip) |
+| Admin | `seed_marketplace` (reset demo data) |
 
 The full API reference is in [`docs/backend.md`](docs/backend.md), and the frontend notes are in [`docs/frontend.md`](docs/frontend.md).
 
@@ -68,7 +68,7 @@ Each branch was merged into **main** with Base44's branch merge. A Base44 merge 
 ## Known limits (hackathon scope)
 
 - **Marketplace access:** marketplace functions accept unauthenticated calls, so the local demo accounts work without a Base44 login. They only touch synthetic demo data; before real use, tie writes to a signed-in user and check ownership on the server.
-- **Demo answer clip:** the published answer's clip was assembled from AI-generated stills as a stand-in. A real creator clip replaces it with `admin_media`.
+- **Demo answer clip:** the published answer's clip was assembled from AI-generated stills as a stand-in. A real creator clip would replace it.
 - **Oasis delivery:** Oasis delivers through the room. iMessage delivery is supported in the messages Creatory sends, but no iMessage channel was connected for the demo.
 - **Payments:** the reward per clip (default $15) is simulated; no money moves.
 

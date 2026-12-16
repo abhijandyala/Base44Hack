@@ -4,7 +4,8 @@ import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 import { REJECT_REASONS } from "../../shared/v1/ownership-proof.ts";
 
 // Founders only: verify or reject an ownership proof by hand. Rejecting needs a
-// reason from the fixed list; the creator is told why and can try again.
+// reason from the fixed list; the creator is told why and can try again. Each decision
+// is written to AuditLog (Phase 10).
 export default handle(async ({ req, input }) => {
   const caller = requireAdmin(await getUser(req));
   const data = allowFields(input, ["ownership_id", "decision", "reason"]);
@@ -25,6 +26,14 @@ export default handle(async ({ req, input }) => {
   await db.Ownership.update(item.id, {
     proof: { ...proof, status: verified ? "verified" : "rejected", reviewed_by: caller.user_id, ...(verified ? { verified_at: now } : { note: reason }) },
   });
+  await db.AuditLog.create({
+    actor_user_id: caller.user_id,
+    action: verified ? "ownership.verified" : "ownership.rejected",
+    target_kind: "Ownership",
+    target_id: item.id,
+    before: { status: proof.status },
+    after: { status: verified ? "verified" : "rejected", ...(verified ? {} : { reason_code: data.reason }) },
+  }).catch((e) => console.error(`review_ownership_proof: audit write failed (${e?.message})`));
   if (!item.is_demo) {
     const [creator] = await db.CreatorProfile.filter({ id: item.creator_id });
     if (creator?.user_id) {

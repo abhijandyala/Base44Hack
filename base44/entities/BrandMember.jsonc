@@ -30,8 +30,10 @@
       "enum": [
         "invited",
         "active",
-        "removed"
-      ]
+        "removed",
+        "suspended"
+      ],
+      "description": "suspended: set by a founder (admin_set_user_status); back to active on unsuspend"
     },
     "invite_token_hash": {
       "type": "string",

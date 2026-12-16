@@ -45,7 +45,16 @@
       "default": "open"
     },
     "resolution": {
-      "type": "string"
+      "type": "string",
+      "description": "dismissed, content_removed or user_suspended"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "User.id of the founder"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

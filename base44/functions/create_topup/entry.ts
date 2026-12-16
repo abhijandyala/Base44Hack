@@ -2,17 +2,21 @@ import { allowFields, getUser, requireBrandMember } from "../../shared/access.ts
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { handle } from "../../shared/response.ts";
+import { assertMoneyApproved } from "../../shared/v1/admin.ts";
 import { railwayMoneyError, topupInput, walletReturnUrl } from "../../shared/v1/wallet.ts";
 
 // A brand admin adds money to the brand's wallet (Phase 8 card 2).
 // method ach or card: Railway opens a Stripe Checkout session and the money arrives when
 // Stripe confirms it (webhook → ledger). method test: simulated money, credited at once,
 // only while Stripe isn't connected and never on the live app. Base44 holds no Stripe key.
+// Card and ACH only for brands a founder approved for the pilot (Brand.money_approved,
+// Phase 10); test money isn't gated.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["brand_id", "amount_cents", "method"]);
   const { brand } = await requireBrandMember(caller, data.brand_id, "admin");
   const topup = topupInput(data, req);
+  assertMoneyApproved(brand, topup.method);
   await rateLimit(caller, { name: "create_topup", limit: 20, windowSeconds: 3600 });
 
   let answer;

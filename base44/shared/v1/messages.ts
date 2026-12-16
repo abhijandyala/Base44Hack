@@ -76,8 +76,12 @@ export async function listConversations(db, { side, self, cursor = 0, now = new 
   return out;
 }
 
+export const REMOVED_BODY = "Removed by Creatory";
+
+// A message a founder removed (Phase 10) keeps its place in the thread without its text.
 export function messageOut(m, side) {
-  return { id: m.id, sender: m.sender, mine: m.sender === side, body: m.body, created_at: m.created_date ?? null, posting_id: m.posting_id ?? null, submission_id: m.submission_id ?? null };
+  const removed = !!m.removed_at;
+  return { id: m.id, sender: m.sender, mine: m.sender === side, body: removed ? REMOVED_BODY : m.body, removed, created_at: m.created_date ?? null, posting_id: m.posting_id ?? null, submission_id: m.submission_id ?? null };
 }
 
 /** One thread with its newest messages (oldest first on the page). Marks it read unless read-only. */

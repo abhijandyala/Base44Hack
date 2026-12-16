@@ -1,6 +1,7 @@
 import { allowFields, getUser, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
+import { refuseSuspended } from "../../shared/v1/admin.ts";
 import { activeItems, AGE_RANGES, FIRST_NAME, missingParts, normalizeAttributes, normalizeRegion, profileOut, statusFor } from "../../shared/v1/creator-profile.ts";
 import { isHttpsUrl } from "../../shared/v1/me.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
@@ -37,6 +38,8 @@ export default handle(async ({ req, input }) => {
   const db = caller.base44.asServiceRole.entities;
   const [existing] = await db.CreatorProfile.filter({ user_id: caller.user_id });
   if (existing?.status === "suspended") throw new ApiError("forbidden", "Your creator account is suspended.", { reason: "suspended" });
+  // A suspended person (Phase 10) can't start a new creator profile either.
+  if (!existing) await refuseSuspended(db, caller);
   if (!existing && !patch.first_name) {
     throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "first_name", message: "first_name is required" }] });
   }

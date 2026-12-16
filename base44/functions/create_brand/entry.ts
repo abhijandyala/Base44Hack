@@ -1,6 +1,7 @@
 import { allowFields, getUser, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle, isString, maxLength, required, validate } from "../../shared/response.ts";
+import { refuseSuspended } from "../../shared/v1/admin.ts";
 import { brandOut } from "../../shared/v1/brand.ts";
 import { normalizeWebsite, randomKey, uniqueSlug } from "../../shared/v1/me.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
@@ -28,6 +29,7 @@ export default handle(async ({ req, input }) => {
   }
 
   const db = caller.base44.asServiceRole.entities;
+  await refuseSuspended(db, caller);
   const owned = await db.BrandMember.filter({ user_id: caller.user_id, role: "owner", status: "active" });
   if (owned.length >= MAX_OWNED_BRANDS) {
     throw new ApiError("invalid_state", `You can own up to ${MAX_OWNED_BRANDS} brands.`, { reason: "too_many_brands" });

@@ -41,6 +41,8 @@ export default handle(async ({ req, input }) => {
     limits: w.limits,
     test_money: w.mode === "simulated" || !marketContext(caller, req).isLive,
     can_add_money: !demo && (role === "admin" || role === "owner"),
+    // Pilot allowlist (Phase 10): card and bank top-ups need a founder's approval.
+    money_approved: !!brand.money_approved,
     demo: Boolean(demo),
   };
 });

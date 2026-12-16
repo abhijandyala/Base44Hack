@@ -92,6 +92,10 @@
       ],
       "default": "onboarding"
     },
+    "status_before_suspension": {
+      "type": "string",
+      "description": "onboarding or active: what to go back to when the person is unsuspended (admin_set_user_status); empty otherwise"
+    },
     "stats": {
       "type": "object",
       "properties": {

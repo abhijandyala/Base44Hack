@@ -53,7 +53,9 @@ export function railwayMoneyError(error, fn) {
         ? "Test money is off because Stripe is connected."
         : error.reason === "stripe_not_connected"
           ? "Bank and card top-ups open once Stripe is connected."
-          : "That can't be done right now.";
+          : error.reason === "topups_paused"
+            ? "Creatory has paused adding money for now. Try again later."
+            : "That can't be done right now.";
       return new ApiError("invalid_state", message, { reason: error.reason ?? undefined });
     }
     console.warn(`${fn}: Railway answered ${error.status}`, error.reason ?? "");

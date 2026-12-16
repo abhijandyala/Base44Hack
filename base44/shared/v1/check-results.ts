@@ -24,6 +24,14 @@ export const PLAIN = {
   duplicate: "This video was already sent to Creatory. Film a new one yourself.",
   upload_broken: "The file didn't come through. Try uploading it again.",
 };
+// What a creator reads when a founder fails a video by hand (admin_review_check). These
+// never fail a video automatically: cleanCheck only lets PLAIN codes fail.
+export const REVIEW_PLAIN = {
+  unsafe_content: "This video can't be shown on Creatory.",
+  likely_ai_generated: "This video looks AI-generated. Film it yourself with your own item.",
+};
+// The AI's own answer on safe_content / not_ai_generated (Railway's aiItems sends it).
+export const ITEM_ANSWERS = new Set(["yes", "no", "unsure"]);
 export const CHECK_RESEND_MINUTES = 10;
 export const CHECK_GIVE_UP_MINUTES = 60;
 
@@ -88,7 +96,7 @@ export function cleanCheck(check, now = new Date()) {
       ...(text(ev.quote, 300) ? { quote: text(ev.quote, 300) } : {}),
     };
     const confidence = Math.min(1, Math.max(0, Number(i.confidence) || 0));
-    return [{ criterion: text(i.criterion, 40) ?? i.reason_code, status: i.status, confidence, evidence, reason_code: i.reason_code }];
+    return [{ criterion: text(i.criterion, 40) ?? i.reason_code, status: i.status, confidence, evidence, reason_code: i.reason_code, ...(ITEM_ANSWERS.has(i.answer) ? { answer: i.answer } : {}) }];
   });
   // Only the deterministic codes may fail a video; anything else failing becomes a review.
   const AUTO = new Set(Object.keys(PLAIN));
@@ -103,10 +111,19 @@ export function cleanCheck(check, now = new Date()) {
   };
 }
 
+// A safe_content item moderation actually flagged (confidence > 0) that no founder has
+// reviewed yet. While one is there the video waits for Creatory: it's in the admin Checks
+// queue, and the brand can't approve it (review.ts, reason needs_creatory_check).
+export const isUnreviewedUnsafe = (i) =>
+  !!i && (i.criterion === "safe_content" || i.reason_code === "unsafe_content") && i.status === "needs_review" && !i.reviewed_at && Number(i.confidence) > 0;
+export const awaitsCreatoryCheck = (sub) =>
+  !!sub && !sub.is_demo && sub.check?.human_needed !== false && (Array.isArray(sub.check?.items) ? sub.check.items : []).some(isUnreviewedUnsafe);
+
 // The creator's view of a failed check: what to fix, in plain words.
 export function problemsFor(check) {
   if (!check?.items) return [];
-  return [...new Set(check.items.filter((i) => i.status === "fail").map((i) => PLAIN[i.reason_code]).filter(Boolean))];
+  const texts = { ...REVIEW_PLAIN, ...PLAIN };
+  return [...new Set(check.items.filter((i) => i.status === "fail").map((i) => texts[i.reason_code]).filter(Boolean))];
 }
 
 async function brandUserIds(db, brand_id) {

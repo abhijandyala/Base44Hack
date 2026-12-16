@@ -559,8 +559,57 @@ await t("mark_notifications_read", "wrong", "mark someone else's notification", 
 });
 
 // ---------- admin-only ----------
-for (const fn of ["admin_media", "get_integration_status", "oasis_probe", "oasis_setup", "railway_ping", "reset_demo", "seed_demo", "seed_demo_group", "seed_marketplace"]) {
+for (const fn of ["get_integration_status", "oasis_probe", "oasis_setup", "railway_ping", "reset_demo", "seed_demo", "seed_demo_group", "seed_marketplace"]) {
   await t(fn, "anon", "admin function, signed out", "401", {});
+}
+// Phase 10 card 1 deleted admin_media (the admin page replaces it).
+await t("admin_media", "me", "a removed function", "404", {});
+
+// ---------- Phase 10 card 1: the admin page (founders only) ----------
+// "me" is the app owner, an admin on staging, so these reach input checks and wrong
+// states without changing anything. A signed-in non-admin (403) waits on a second
+// staging account (Phase 10 card 4).
+const ADMIN_FNS = ["admin_list_queue", "admin_review_check", "admin_resolve_report", "admin_refund_to_wallet", "admin_set_payout_hold", "admin_set_user_status", "admin_money", "admin_set_brand_money"];
+for (const fn of ADMIN_FNS) await t(fn, "anon", "admin function, signed out", "401", {});
+await t("admin_list_queue", "me", "a made-up queue", "400", { queue: "everything" });
+await t("admin_list_queue", "me", "a bad cursor", "400", { queue: "reports", cursor: "-1" });
+await t("admin_list_queue", "me", "people lookup without q", "400", { queue: "people" });
+await t("admin_list_queue", "me", "the checks queue, with counts for every tab", "ok", { queue: "checks_needing_review" }, (r) => {
+  const keys = Object.keys(r.data?.counts ?? {}).sort().join();
+  return keys === "checks_needing_review,disputes,ownership,payout_holds,reports" && Array.isArray(r.data.items) ? null : `counts ${keys}`;
+});
+await t("admin_list_queue", "me", "people lookup by my own email", "ok", { queue: "people", q: me.email }, (r) => (r.data.items.some((i: any) => i.user.id === me.id) ? null : "didn't find me"));
+const checkingSub = async () => ((await E.Submission.filter({ id: strangerSub.id }))[0]?.status === "checking" ? null : "the video changed");
+await t("admin_review_check", "me", "a made-up decision", "400", { submission_id: strangerSub.id, decision: "maybe" }, checkingSub);
+await t("admin_review_check", "me", "fail without a reason", "400", { submission_id: strangerSub.id, decision: "fail" }, checkingSub);
+await t("admin_review_check", "me", "a video still being checked", "409", { submission_id: strangerSub.id, decision: "pass", note: "sec" }, checkingSub);
+const resolvedReport = await one(E.Report, { reporter_user_id: STRANGER_USER, target_kind: "posting", target_id: strangerPosting.id, status: "resolved" }, { reporter_user_id: STRANGER_USER, target_kind: "posting", target_id: strangerPosting.id, reason_code: "spam", status: "resolved", resolution: "dismissed" });
+await t("admin_resolve_report", "me", "a made-up resolution", "400", { report_id: resolvedReport.id, resolution: "ignore", note: "sec" });
+await t("admin_resolve_report", "me", "no note", "400", { report_id: resolvedReport.id, resolution: "dismissed" });
+await t("admin_resolve_report", "me", "a report already handled", "409", { report_id: resolvedReport.id, resolution: "dismissed", note: "sec" });
+await t("admin_resolve_report", "me", "a report that doesn't exist", "404", { report_id: "0123456789abcdef01234567", resolution: "dismissed", note: "sec" });
+const unchangedMoney = async () => ((await E.Submission.filter({ id: strangerSub.id }))[0]?.money_state === "none" ? null : "money_state changed");
+await t("admin_refund_to_wallet", "me", "no note", "400", { submission_id: strangerSub.id }, unchangedMoney);
+await t("admin_refund_to_wallet", "me", "a video that isn't approved", "409", { submission_id: strangerSub.id, note: "sec" }, unchangedMoney);
+await t("admin_set_payout_hold", "me", "hold that isn't true/false", "400", { creator_id: SC, hold: "yes", reason: "sec" });
+await t("admin_set_payout_hold", "me", "no reason", "400", { creator_id: SC, hold: true });
+await t("admin_set_user_status", "me", "a made-up status", "400", { user_id: me.id, status: "banned", note: "sec" });
+await t("admin_set_user_status", "me", "no note", "400", { user_id: me.id, status: "suspended" });
+await t("admin_set_user_status", "me", "suspend myself", "409", { user_id: me.id, status: "suspended", note: "sec" }, async () =>
+  (await base44.auth.me()).suspended || (await E.Suspension.filter({ user_id: me.id, active: true })).length ? "I got suspended" : null);
+await t("admin_money", "me", "a made-up action", "400", { action: "steal" });
+await t("admin_money", "me", "a made-up switch", "400", { action: "set_switch", key: "everything", paused: true, reason: "sec" });
+await t("admin_money", "me", "a refund of nothing", "400", { action: "refund_to_card", brand_id: MB, amount_cents: 0, reason: "sec" });
+// A malformed key is refused before Railway, never swapped for a fresh one (a retry must not refund twice).
+await t("admin_money", "me", "a refund with a malformed idempotency key", "400", { action: "refund_to_card", brand_id: MB, amount_cents: 100, reason: "sec", idempotency_key: "bad key!" });
+// Demo postings answer not_found on purpose, so the case needs a real (non-demo) open posting.
+const livePosting = (await E.Posting.filter({ status: "open" }, "-created_date", 50)).find((p: any) => !p.is_demo);
+if (livePosting) await t("admin_money", "me", "give back a live posting's money", "409", { action: "give_back", posting_id: livePosting.id }, async () => ((await E.Posting.filter({ id: livePosting.id }))[0]?.status === "open" ? null : "the posting changed"));
+await t("admin_set_brand_money", "me", "approved that isn't true/false", "400", { brand_id: MB, approved: "yes" });
+// The pilot allowlist: real money only for brands a founder approved.
+const [mbBrand] = MB ? await E.Brand.filter({ id: MB }) : [];
+if (mbBrand && !mbBrand.money_approved) {
+  await t("create_topup", "extra", "card top-up for a brand not approved for money", "403", { brand_id: MB, amount_cents: 10_000, method: "card" }, (r) => (r.reason === "not_approved_for_money" ? null : `reason ${r.reason}`));
 }
 // ---------- Oasis (staff and task access) ----------
 for (const fn of ["get_oasis_status", "get_workspace", "import_questions", "notify_shoppers", "oasis_health", "request_brand_approval", "review_group", "start_oasis", "sync_oasis"]) {

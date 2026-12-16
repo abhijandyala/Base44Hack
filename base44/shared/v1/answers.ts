@@ -98,6 +98,8 @@ async function audit(db, { actor, action, answer, before, after }) {
 // marks the question answered; withdrawing takes it off both.
 // deps.onPublished(answer, question) runs after a publish (card 3: email the askers).
 export async function setAnswerStatus(db, { answer, action, actor, now = new Date() }, deps = {}) {
+  // A founder took it down (Phase 10): the brand can't put it back.
+  if (action === "publish" && answer.removed_by_admin) return { error: "removed_by_creatory" };
   if (!NEXT[action]?.has(answer.status)) {
     const reason = answer.status === "processing" ? "not_ready" : `already_${answer.status}`;
     return { error: reason };
@@ -134,12 +136,18 @@ export function brandAnswerView(a) {
     error: a.public?.error ?? null,
     poster: a.public?.thumbnail_url ?? null,
     published_at: a.published_at ?? null,
-    can_publish: NEXT.publish.has(a.status),
+    can_publish: NEXT.publish.has(a.status) && !a.removed_by_admin,
+    removed_by_creatory: !!a.removed_by_admin,
     can_withdraw: NEXT.withdraw.has(a.status),
-    can_download: CAN_DOWNLOAD.has(a.status),
+    can_download: CAN_DOWNLOAD.has(a.status) && !a.removed_by_admin,
     totals: a.totals ?? { plays: 0, watch_ms: 0, add_to_cart: 0 },
   };
 }
+
+// get_download_url refuses (invalid_state, removed_by_creatory) when a founder took the
+// answer down or refunded the video to the brand's wallet: the brand got its money back,
+// so it doesn't keep the file.
+export const downloadRemoved = (answer, sub) => !!answer?.removed_by_admin || sub?.money_state === "reversed";
 
 // get_download_url: the clean file. Mux: the MP4 rendition of the original, signed for
 // 5 minutes. Dev: the original Base44 file, which doesn't expire (noted to the brand).
