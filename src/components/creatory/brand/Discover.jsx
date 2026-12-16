@@ -130,7 +130,7 @@ export default function Discover() {
                 runSearch('')
                 inputRef.current?.focus()
               }}
-              className="mr-1 grid size-9 shrink-0 place-items-center rounded-2xl text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
+              className="mr-1 grid size-9 shrink-0 place-items-center rounded-full text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
             >
               <X className="size-5" strokeWidth={1.7} aria-hidden />
             </button>
@@ -139,7 +139,7 @@ export default function Discover() {
             type="submit"
             aria-label="Search creators"
             title="Search"
-            className="mr-2 grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25"
+            className="mr-2 grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25"
           >
             <SendHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
           </button>

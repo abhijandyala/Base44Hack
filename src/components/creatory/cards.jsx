@@ -11,7 +11,7 @@ import { Avatar, BrandLogo, Button, CoverImage, PlatformIcon, Pill, VerifiedBadg
 //  - 'stacked': label + View pill, rate chip and title on top, rounded photo below (Moments card)
 //  - 'classic': photo on top, details below
 const CARD_LOOKS = ['overlay', 'stacked', 'classic']
-const GLASS = 'rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
+const GLASS = 'rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
 const OUTLINE_PILL = 'rounded-full border border-white/60 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm'
 
 function lookFor(campaign) {
@@ -64,7 +64,7 @@ export function CampaignCard({ campaign, to, params, className, look }) {
 
   if (variant === 'overlay') {
     return (
-      <Link to={to} params={params} className={cn('group relative block overflow-hidden rounded-[28px] shadow-[0_14px_34px_-14px_rgba(40,30,80,0.35)] transition hover:-translate-y-0.5', className)}>
+      <Link to={to} params={params} className={cn('group relative block overflow-hidden rounded-card shadow-[0_14px_34px_-14px_rgba(40,30,80,0.35)] transition hover:-translate-y-0.5', className)}>
         <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="aspect-[4/5]">
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/65" />
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-5">
@@ -103,13 +103,13 @@ export function CampaignCard({ campaign, to, params, className, look }) {
           <span className="rounded-full border border-neutral-200 bg-white/80 px-3 py-1 text-xs font-medium text-neutral-700 transition group-hover:border-neutral-300">View</span>
         </div>
         <div className="px-2.5 pt-3">
-          <span className="inline-flex items-center rounded-xl border border-neutral-200/80 bg-white/70 px-2.5 py-1 text-xs font-medium text-neutral-700">{rate}</span>
+          <span className="inline-flex items-center rounded-full border border-neutral-200/80 bg-white/70 px-2.5 py-1 text-xs font-medium text-neutral-700">{rate}</span>
           <h2 className="mt-2.5 line-clamp-2 text-[22px] font-medium leading-tight tracking-tight text-neutral-950">{campaign.title}</h2>
           <div className="mt-1.5">
             <BrandLine campaign={campaign} />
           </div>
         </div>
-        <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="mt-3.5 aspect-[5/4] rounded-[22px]">
+        <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="mt-3.5 aspect-[5/4] rounded-inner">
           <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -125,7 +125,7 @@ export function CampaignCard({ campaign, to, params, className, look }) {
 
   return (
     <Link to={to} params={params} className={cn('group block overflow-hidden p-2 transition hover:-translate-y-0.5 hover:bg-white', GLASS, className)}>
-      <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="h-44 rounded-[22px]">
+      <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="h-44 rounded-inner">
         <div className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold text-neutral-950 shadow-sm backdrop-blur">{rate}</div>
         <span className={cn('absolute bottom-3 left-3 bg-black/25', OUTLINE_PILL)}>{type}</span>
       </CoverImage>
@@ -150,8 +150,8 @@ export function CreatorCard({ creator, onInvite, invited, onMessage, to, params,
   const platforms = creator.platforms.map((p) => p.platform)
   const thumbs = creator.videos.length ? creator.videos : [{ id: `${creator.id}_x`, title: '' }]
   return (
-    <div className={cn('group relative rounded-[28px] border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white', selected && 'ring-2 ring-neutral-950', className)}>
-      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-[22px]">
+    <div className={cn('group relative rounded-card border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white', selected && 'ring-2 ring-neutral-950', className)}>
+      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-inner">
         {thumbs.slice(0, 3).map((v, i) => (
           <VideoThumb key={v.id} seed={v.id} image={v.thumbnail_url ?? creator.cover_url} variant={THUMB_VARIANTS[i]} aspect="3/4" className="rounded-none" />
         ))}
@@ -161,7 +161,7 @@ export function CreatorCard({ creator, onInvite, invited, onMessage, to, params,
       )}
       <div className="relative -mt-8 flex items-end gap-2 px-2">
         <Avatar name={creator.name} color={creator.avatar_color} src={creator.avatar_url} size={48} platforms={platforms} className="rounded-full ring-4 ring-white" />
-        <dl className="mb-0.5 grid flex-1 grid-cols-3 rounded-2xl border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur">
+        <dl className="mb-0.5 grid flex-1 grid-cols-3 rounded-inner border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur">
           <div>
             <dt className="text-[10px] text-neutral-500">Views</dt>
             <dd className="text-sm font-semibold">{formatCompact(creator.stats.views)}</dd>

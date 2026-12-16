@@ -70,7 +70,7 @@ export default function JobWorkspace() {
         )
       }
     >
-      <div className="mx-auto max-w-[1600px]">
+      <div>
         <Link to="/creator/jobs" className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 py-1.5 pl-3 pr-4 text-sm font-medium text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white hover:text-neutral-950">
           <ArrowLeft className="size-5 text-neutral-900" strokeWidth={1.7} aria-hidden />
           My jobs
@@ -79,12 +79,12 @@ export default function JobWorkspace() {
         {!campaign ? (
           <WorkspaceSkeleton />
         ) : (
-          <motion.div variants={stagger.container} initial="hidden" animate="show" className="space-y-3">
+          <motion.div variants={stagger.container} initial="hidden" animate="show" className="space-y-4">
             <motion.div variants={stagger.item}>
               <JobHeader campaign={campaign} stage={stage} />
             </motion.div>
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
-              <div className="min-w-0 space-y-3">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0 space-y-4">
                 <motion.div variants={stagger.item}>
                   <Section title="Brief">
                     <p className="whitespace-pre-line text-[15px] leading-relaxed text-neutral-700">{campaign.description}</p>
@@ -97,7 +97,7 @@ export default function JobWorkspace() {
                   <Requirements campaign={campaign} />
                 </motion.div>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <motion.div variants={stagger.item}>
                   {stage === 'accepted' || stage === 'completed' ? (
                     <SubmitCard key={campaign.id} campaign={campaign} creatorId={creator_id} latest={subs[0]} prog={prog} />
@@ -122,7 +122,7 @@ export default function JobWorkspace() {
 function Section({ title, aside, children, className }) {
   return (
     <Card as="section" className={cn('p-5 sm:p-6', className)}>
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-medium tracking-tight text-neutral-950">{title}</h2>
         {aside}
       </div>
@@ -136,10 +136,10 @@ const STAGE_LABEL = { accepted: 'Active job', completed: 'Completed', applied: '
 
 function JobHeader({ campaign, stage }) {
   return (
-    <section className="relative h-[300px] overflow-hidden rounded-[28px] bg-neutral-900 shadow-[0_18px_40px_-18px_rgba(40,30,80,0.35)] sm:h-[340px]">
+    <section className="relative h-[300px] overflow-hidden rounded-card bg-neutral-900 shadow-[0_18px_40px_-18px_rgba(40,30,80,0.35)] sm:h-[340px]">
       <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="absolute inset-0" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/25" />
-      <div className="relative flex h-full flex-col justify-between p-6 sm:p-7">
+      <div className="relative flex h-full flex-col justify-between p-6">
         <div className="flex items-start justify-between gap-3">
           <p className="flex items-center gap-2 text-sm font-medium text-white/90">
             <BrandLogo brand={campaign.brand} size={28} className="rounded-full ring-2 ring-white/60" />
@@ -200,7 +200,7 @@ function Deliverables({ campaign, subs, prog }) {
             </span>
             <span className="flex gap-1" aria-label={`${d.done} of ${d.count} approved`}>
               {Array.from({ length: d.count }, (_, i) => (
-                <span key={i} className={cn('grid size-7 place-items-center rounded-xl border', i < d.done ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300/80 bg-white/60')}>
+                <span key={i} className={cn('grid size-7 place-items-center rounded-thumb border', i < d.done ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300/80 bg-white/60')}>
                   {i < d.done && <Check className="size-3.5" aria-hidden />}
                 </span>
               ))}
@@ -344,7 +344,7 @@ function SubmitCard({ campaign, creatorId, latest, prog }) {
           {file ? (
             <motion.div key="file" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
               <div className="flex gap-3">
-                {previewUrl && <video src={previewUrl} controls playsInline muted className="aspect-[9/16] w-28 shrink-0 rounded-xl bg-black object-cover" />}
+                {previewUrl && <video src={previewUrl} controls playsInline muted className="aspect-[9/16] w-28 shrink-0 rounded-inner bg-black object-cover" />}
                 <div className="flex min-w-0 flex-1 flex-col">
                   <p className="truncate text-sm font-medium text-neutral-950" title={file.name}>
                     {file.name}
@@ -385,7 +385,7 @@ function SubmitCard({ campaign, creatorId, latest, prog }) {
                 pick(e.dataTransfer.files?.[0])
               }}
               className={cn(
-                'group flex w-full flex-col items-center justify-center rounded-3xl border-2 border-dashed px-4 py-10 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20',
+                'group flex w-full flex-col items-center justify-center rounded-inner border-2 border-dashed px-4 py-10 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20',
                 dragging ? 'border-neutral-950 bg-white/80' : fileError ? 'border-red-300 bg-red-50/40' : 'border-neutral-300/80 bg-white/30 hover:border-neutral-400 hover:bg-white/60',
               )}
             >
@@ -418,7 +418,7 @@ function SubmitCard({ campaign, creatorId, latest, prog }) {
               placeholder="What's in the video, and anything the brand should know."
               disabled={busy}
               aria-invalid={caption.length > CAPTION_MAX || undefined}
-              className={cn(inputClass, 'resize-none pb-6')}
+              className={cn(inputClass, 'resize-none rounded-inner pb-6')}
             />
             <span className={cn('absolute bottom-2 right-3 text-[11px] tabular-nums', caption.length > CAPTION_MAX ? 'font-semibold text-red-600' : 'text-neutral-400')}>
               {caption.length}/{CAPTION_MAX}
@@ -553,7 +553,7 @@ function History({ subsQ, subs, brandName }) {
         <div className="space-y-4 py-4">
           {[0, 1].map((i) => (
             <div key={i} className="flex gap-3">
-              <Skeleton className="h-[85px] w-12" />
+              <Skeleton className="h-[85px] w-12 rounded-thumb" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="h-3 w-4/5" />
@@ -582,8 +582,8 @@ function SubmissionItem({ s, brandName }) {
   return (
     <div className="py-4">
       <div className="flex gap-3">
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? `Hide version ${s.revision}` : `Play version ${s.revision}`} className="w-12 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30">
-          <VideoThumb seed={s.id} src={s.video_url || undefined} className="pointer-events-none" />
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? `Hide version ${s.revision}` : `Play version ${s.revision}`} className="w-12 shrink-0 rounded-thumb focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30">
+          <VideoThumb seed={s.id} src={s.video_url || undefined} className="pointer-events-none rounded-thumb" />
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -605,7 +605,7 @@ function SubmissionItem({ s, brandName }) {
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
             <div className="pt-3">
               {s.video_url ? (
-                <video src={s.video_url} controls autoPlay playsInline className="mx-auto aspect-[9/16] max-h-[480px] rounded-xl bg-black" />
+                <video src={s.video_url} controls autoPlay playsInline className="mx-auto aspect-[9/16] max-h-[480px] rounded-inner bg-black" />
               ) : (
                 <div className="flex items-center gap-2 text-[13px] text-neutral-500">
                   <Film className="size-4" aria-hidden /> No playable file is stored for this version on this device.
@@ -621,14 +621,14 @@ function SubmissionItem({ s, brandName }) {
 
 function WorkspaceSkeleton() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="h-[300px] rounded-[28px] sm:h-[340px]" />
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="space-y-3">
-          <Skeleton className="h-40 rounded-[28px]" />
-          <Skeleton className="h-48 rounded-[28px]" />
+    <div className="space-y-4">
+      <Skeleton className="h-[300px] rounded-card sm:h-[340px]" />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          <Skeleton className="h-40 rounded-card" />
+          <Skeleton className="h-48 rounded-card" />
         </div>
-        <Skeleton className="h-[420px] rounded-[28px]" />
+        <Skeleton className="h-[420px] rounded-card" />
       </div>
     </div>
   )

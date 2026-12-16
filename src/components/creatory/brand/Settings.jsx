@@ -20,7 +20,7 @@ const SECTIONS = [
   { value: 'account', label: 'Account', icon: ShieldAlert },
 ]
 
-const PANEL = 'rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
+const PANEL = 'rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl'
 
 function IconTile({ icon: Icon }) {
   return (
@@ -48,7 +48,7 @@ export default function BrandSettings() {
 
   return (
     <AppPage title="Settings" subtitle="Your brand profile, team and account.">
-      <div className="mx-auto max-w-[1100px] space-y-5 pb-10">
+      <div className="space-y-5 pb-10">
         <div role="tablist" aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1">
           {SECTIONS.map((t) => (
             <Chip key={t.value} role="tab" aria-selected={active === t.value} selected={active === t.value} onClick={() => setActive(t.value)} className="h-10 px-5 text-sm shadow-sm">
@@ -114,11 +114,11 @@ function CompanyForm({ brand }) {
 
   const website = form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, '')
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <form id="settings-company" onSubmit={submit} noValidate className={cn(PANEL, 'divide-y divide-neutral-900/5 px-6 sm:px-8')}>
-        <section className="flex flex-wrap items-center gap-5 py-6">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <form id="settings-company" onSubmit={submit} noValidate className={cn(PANEL, 'divide-y divide-neutral-900/5 px-5 sm:px-6')}>
+        <section className="flex flex-wrap items-center gap-5 py-5 sm:py-6">
           <motion.div key={form.logo_color} initial={{ scale: 0.9 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}>
-            <BrandLogo brand={{ name: form.name || brand.name, logo_color: form.logo_color }} size={72} className="rounded-[22px]" />
+            <BrandLogo brand={{ name: form.name || brand.name, logo_color: form.logo_color }} size={72} className="rounded-inner" />
           </motion.div>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-medium tracking-tight text-neutral-950">Brand logo</h2>
@@ -136,22 +136,22 @@ function CompanyForm({ brand }) {
           </div>
         </section>
 
-        <section className="space-y-4 py-6">
+        <section className="space-y-4 py-5 sm:py-6">
           <div>
             <h2 className="text-lg font-medium tracking-tight text-neutral-950">Company details</h2>
             <p className="text-[13px] text-neutral-500">Your name, website and what you sell.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Company name" required error={errors.name}>
-              {(p) => <input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} className={inputClass} />}
+              {(p) => <input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} className={cn(inputClass, 'rounded-full')} />}
             </Field>
             <Field label="Website" error={errors.domain}>
-              {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" className={inputClass} />}
+              {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" className={cn(inputClass, 'rounded-full')} />}
             </Field>
             <Field label="Description" hint="One or two sentences creators will read on your listings." error={errors.description} className="sm:col-span-2">
               {(p) => (
                 <div>
-                  <textarea {...p} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'resize-y')} />
+                  <textarea {...p} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'resize-y rounded-inner')} />
                   <p className={cn('mt-1 text-right text-xs', form.description.length > 280 ? 'text-red-600' : 'text-neutral-400')}>{form.description.length}/280</p>
                 </div>
               )}
@@ -159,7 +159,7 @@ function CompanyForm({ brand }) {
           </div>
         </section>
 
-        <section className="space-y-3 py-6">
+        <section className="space-y-3 py-5 sm:py-6">
           <div>
             <h2 id="niches-label" className="text-lg font-medium tracking-tight text-neutral-950">
               Niches <span className="text-red-500">*</span>
@@ -189,8 +189,8 @@ function CompanyForm({ brand }) {
         </div>
       </form>
 
-      <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-        <section className={cn(PANEL, 'p-6')}>
+      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <section className={cn(PANEL, 'p-5 sm:p-6')}>
           <h2 className="text-lg font-medium tracking-tight text-neutral-950">Listing profile</h2>
           <p className="text-[13px] text-neutral-500">What creators see next to your campaigns.</p>
           <dl className="mt-4 space-y-4">
@@ -226,7 +226,7 @@ function CompanyForm({ brand }) {
 
 function TeamCard({ user, brand }) {
   return (
-    <section id="settings-team" className={cn(PANEL, 'max-w-3xl p-6 sm:px-8')}>
+    <section id="settings-team" className={cn(PANEL, 'max-w-3xl p-5 sm:p-6')}>
       <h2 className="text-lg font-medium tracking-tight text-neutral-950">Team</h2>
       <p className="text-[13px] text-neutral-500">People who can manage {brand?.name ?? 'this brand'}.</p>
       <ul className="mt-4 divide-y divide-neutral-900/5">
@@ -251,7 +251,7 @@ function DangerZone({ user }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   return (
-    <section id="settings-account" className={cn(PANEL, 'max-w-3xl p-6 sm:px-8')}>
+    <section id="settings-account" className={cn(PANEL, 'max-w-3xl p-5 sm:p-6')}>
       <h2 className="text-lg font-medium tracking-tight text-neutral-950">Account</h2>
       <p className="text-[13px] text-neutral-500">Signed in as {user.email}.</p>
       <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-neutral-900/5 pt-4">
@@ -295,13 +295,13 @@ function DangerZone({ user }) {
 
 function FormSkeleton() {
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true">
-      <div className={cn(PANEL, 'space-y-6 p-8')}>
-        <Skeleton className="h-16 w-1/2 rounded-2xl bg-white/80" />
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" aria-busy="true">
+      <div className={cn(PANEL, 'space-y-6 p-5 sm:p-6')}>
+        <Skeleton className="h-16 w-1/2 rounded-inner bg-white/80" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton className="h-16 rounded-2xl bg-white/80" />
-          <Skeleton className="h-16 rounded-2xl bg-white/80" />
-          <Skeleton className="h-24 rounded-2xl bg-white/80 sm:col-span-2" />
+          <Skeleton className="h-16 rounded-inner bg-white/80" />
+          <Skeleton className="h-16 rounded-inner bg-white/80" />
+          <Skeleton className="h-24 rounded-inner bg-white/80 sm:col-span-2" />
         </div>
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 8 }, (_, i) => (
@@ -309,7 +309,7 @@ function FormSkeleton() {
           ))}
         </div>
       </div>
-      <Skeleton className="h-64 rounded-[28px] bg-white/70" />
+      <Skeleton className="h-64 rounded-card bg-white/70" />
     </div>
   )
 }

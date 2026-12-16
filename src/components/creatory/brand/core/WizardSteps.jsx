@@ -140,7 +140,7 @@ function CountCard({ platform, value, onChange, error, stacked }) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" aria-label={`Fewer ${platformLabel(platform)} videos`} onClick={() => set((value || 0) - 1)} className="grid size-9 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white">
+        <button type="button" aria-label={`Fewer ${platformLabel(platform)} videos`} onClick={() => set((value || 0) - 1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-neutral-300/70 bg-white/70 hover:bg-white">
           <Minus className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
         <input
@@ -150,9 +150,9 @@ function CountCard({ platform, value, onChange, error, stacked }) {
           placeholder="Count"
           value={value || ''}
           onChange={(e) => set(Number(e.target.value.replace(/\D/g, '')) || 0)}
-          className={cn('h-9 w-16 rounded-2xl border bg-white/80 text-center text-sm font-medium tabular-nums focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10', error ? 'border-red-300 bg-red-50' : 'border-neutral-300/70')}
+          className={cn('h-9 w-16 rounded-full border bg-white/80 text-center text-sm font-medium tabular-nums focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10', error ? 'border-red-300 bg-red-50' : 'border-neutral-300/70')}
         />
-        <button type="button" aria-label={`More ${platformLabel(platform)} videos`} onClick={() => set((value || 0) + 1)} className="grid size-9 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white">
+        <button type="button" aria-label={`More ${platformLabel(platform)} videos`} onClick={() => set((value || 0) + 1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-neutral-300/70 bg-white/70 hover:bg-white">
           <Plus className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
       </div>
@@ -280,7 +280,7 @@ export function StepBrief({ draft, update, errors }) {
           <AnimatePresence initial={false}>
             {draft.shot_list.map((s, i) => (
               <motion.li key={i} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-2">
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-neutral-950 text-xs font-medium text-white">{i + 1}</span>
+                <span className="grid size-7 shrink-0 place-items-center rounded-thumb bg-neutral-950 text-xs font-medium text-white">{i + 1}</span>
                 <input
                   id={`wiz-shot-${i}`}
                   value={s}
@@ -296,7 +296,7 @@ export function StepBrief({ draft, update, errors }) {
                   }}
                   className={inputClass}
                 />
-                <button type="button" aria-label={`Remove shot ${i + 1}`} onClick={() => removeShot(i)} className="grid size-9 shrink-0 place-items-center rounded-2xl text-neutral-400 hover:bg-white hover:text-neutral-700">
+                <button type="button" aria-label={`Remove shot ${i + 1}`} onClick={() => removeShot(i)} className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-400 hover:bg-white hover:text-neutral-700">
                   <Trash2 className="size-5" strokeWidth={1.7} aria-hidden />
                 </button>
               </motion.li>

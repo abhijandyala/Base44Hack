@@ -55,7 +55,7 @@ export default function BrandCampaigns() {
 
   return (
     <AppPage title="Campaigns" subtitle="Every brief you’ve posted, who applied, and the videos coming in.">
-      <div className="mx-auto max-w-[1600px]">
+      <div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to="/brand/campaigns/new">
             <Button variant="primary" leftIcon={PlusCircle}>
@@ -69,14 +69,14 @@ export default function BrandCampaigns() {
           </div>
         </div>
 
-        <div className="mb-3 mt-6 flex items-center justify-between">
+        <div className="mb-4 mt-6 flex items-center justify-between">
           <h2 className="text-xl font-medium tracking-tight text-neutral-950">{TABS.find((t) => t.value === tab).label}</h2>
-          <div className="flex rounded-2xl border border-white/80 bg-white/50 p-1 backdrop-blur" role="group" aria-label="Layout">
+          <div className="flex rounded-full border border-white/80 bg-white/50 p-1 backdrop-blur" role="group" aria-label="Layout">
             {[
               { v: 'list', icon: List, label: 'List view' },
               { v: 'grid', icon: LayoutGrid, label: 'Grid view' },
             ].map((o) => (
-              <button key={o.v} type="button" aria-label={o.label} aria-pressed={view === o.v} onClick={() => setView(o.v)} className={cn('grid size-9 place-items-center rounded-xl transition', view === o.v ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-800')}>
+              <button key={o.v} type="button" aria-label={o.label} aria-pressed={view === o.v} onClick={() => setView(o.v)} className={cn('grid size-9 place-items-center rounded-full transition', view === o.v ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-800')}>
                 <o.icon className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
             ))}
@@ -86,7 +86,7 @@ export default function BrandCampaigns() {
         {campaigns.isError ? (
           <ErrorState error={campaigns.error} onRetry={() => campaigns.refetch()} />
         ) : campaigns.isLoading ? (
-          <div className={cn('grid gap-3', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
+          <div className={cn('grid gap-4', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
             {[0, 1, 2].map((i) => (
               <CampaignRowSkeleton key={i} grid={grid} />
             ))}
@@ -112,7 +112,7 @@ export default function BrandCampaigns() {
                   />
                 )
               ) : (
-                <div className={cn('grid gap-3', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
+                <div className={cn('grid gap-4', grid && 'md:grid-cols-2 xl:grid-cols-3')}>
                   {showLocalDraft && <LocalDraftCard draft={localDraft} brand_id={brand_id} onDiscard={() => setLocalDraft(null)} />}
                   {list.map((c, i) => (
                     <motion.div key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
@@ -132,7 +132,7 @@ export default function BrandCampaigns() {
 // Unsaved wizard progress kept on this device.
 function LocalDraftCard({ draft, brand_id, onDiscard }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-[28px] border border-dashed border-neutral-300 bg-white/50 p-4 backdrop-blur">
+    <div className="flex flex-wrap items-center gap-4 rounded-card border border-dashed border-neutral-300 bg-white/50 p-5 backdrop-blur sm:p-6">
       <FilePen className="size-6 shrink-0 text-neutral-900" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-neutral-950">{draft.title.trim() || 'Untitled campaign'}</p>

@@ -262,9 +262,9 @@ export function previewCreator(draft, base) {
 export function ProfilePreview({ draft, base, className }) {
   const creator = previewCreator(draft, base)
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-4', className)}>
       <CreatorCard creator={creator} />
-      <Card className="space-y-4 p-5">
+      <Card className="space-y-4 p-5 sm:p-6">
         <div>
           <p className="text-sm font-medium text-neutral-950">
             {draft.handle ? `@${cleanHandle(draft.handle)}` : '@yourhandle'}

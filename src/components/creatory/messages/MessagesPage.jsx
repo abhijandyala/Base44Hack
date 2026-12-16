@@ -128,12 +128,12 @@ export default function MessagesPage({ role = 'brand' }) {
 
   return (
     <AppPage title="Messages" subtitle={isBrand ? 'Talk with creators directly' : 'Talk with brands directly'} contentClassName="py-4 lg:py-5">
-      <div className="flex h-[calc(100dvh-230px)] min-h-[460px] gap-3 lg:h-[calc(100dvh-172px)]">
+      <div className="flex h-[calc(100dvh-230px)] min-h-[460px] gap-4 lg:h-[calc(100dvh-172px)]">
         {/* Inbox */}
         <Card
           as="aside"
           aria-label="Conversations"
-          className={cn('w-full min-w-0 flex-col overflow-hidden md:flex md:w-[300px] md:shrink-0 lg:w-[340px]', hasSelection ? 'hidden' : 'flex')}
+          className={cn('w-full min-w-0 flex-col overflow-hidden md:flex md:w-[300px] md:shrink-0 lg:w-[360px]', hasSelection ? 'hidden' : 'flex')}
         >
           <div className="space-y-3 p-4">
             <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export default function MessagesPage({ role = 'brand' }) {
                 onClick={() => setComposeOpen(true)}
                 aria-label="New message"
                 title="New message"
-                className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
               >
                 <SquarePen className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
@@ -217,7 +217,7 @@ function ConversationRow({ conv, role, active, basePath }) {
       to={basePath}
       search={{ conversation: conv.id }}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex items-center gap-3 rounded-2xl px-3 py-3 transition focus-visible:bg-neutral-950/5 focus-visible:outline-none', active ? 'bg-white shadow-[0_6px_18px_-10px_rgba(40,30,80,0.25)]' : 'hover:bg-white/60')}
+      className={cn('flex items-center gap-3 rounded-inner px-3 py-3 transition focus-visible:bg-neutral-950/5 focus-visible:outline-none', active ? 'bg-white shadow-[0_6px_18px_-10px_rgba(40,30,80,0.25)]' : 'hover:bg-white/60')}
     >
       <PartyAvatar party={party} size={40} presence={presence} />
       <span className="min-w-0 flex-1">
@@ -278,12 +278,12 @@ function ThreadSkeleton() {
         </div>
       </div>
       <div className="flex-1 space-y-4 p-4">
-        <Skeleton className="h-10 w-2/3 rounded-2xl" />
-        <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
-        <Skeleton className="h-14 w-3/5 rounded-2xl" />
+        <Skeleton className="h-10 w-2/3 rounded-inner" />
+        <Skeleton className="ml-auto h-10 w-1/2 rounded-inner" />
+        <Skeleton className="h-14 w-3/5 rounded-inner" />
       </div>
       <div className="p-4">
-        <Skeleton className="h-14 w-full rounded-full" />
+        <Skeleton className="h-14 w-full rounded-inner" />
       </div>
     </div>
   )

@@ -60,12 +60,12 @@ function Menu({ campaign, onAction }) {
 
   return (
     <div className="relative z-10" ref={ref}>
-      <button type="button" aria-label={`More actions for ${campaign.title}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)} className="grid size-9 place-items-center rounded-2xl text-neutral-500 transition hover:bg-white hover:text-neutral-900">
+      <button type="button" aria-label={`More actions for ${campaign.title}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)} className="grid size-9 place-items-center rounded-full text-neutral-500 transition hover:bg-white hover:text-neutral-900">
         <MoreVertical className="size-5" strokeWidth={1.7} aria-hidden />
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }} className="absolute right-0 top-full z-20 mt-1 w-56 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
+          <motion.div role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }} className="absolute right-0 top-full z-20 mt-1 w-56 rounded-inner border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
             {items.map((it) => (
               <button
                 key={it.label}
@@ -75,13 +75,13 @@ function Menu({ campaign, onAction }) {
                   setOpen(false)
                   it.run()
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-neutral-800 hover:bg-neutral-900/5"
+                className="flex w-full items-center gap-2.5 rounded-thumb px-3 py-2 text-left text-sm text-neutral-800 hover:bg-neutral-900/5"
               >
                 <it.icon className="size-4 text-neutral-500" aria-hidden />
                 {it.label}
               </button>
             ))}
-            <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }} role="menuitem" className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-900/5">
+            <Link to="/campaigns/$campaignId" params={{ campaignId: campaign.id }} role="menuitem" className="flex w-full items-center gap-2.5 rounded-thumb px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-900/5">
               <ExternalLink className="size-4 text-neutral-500" aria-hidden />
               View public listing
             </Link>
@@ -106,11 +106,11 @@ export function CampaignRow({ campaign, videos = 0, grid }) {
       whileHover={{ y: -2 }}
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
       className={cn(
-        'group relative flex gap-2 rounded-[28px] border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition-shadow hover:shadow-[0_18px_40px_-16px_rgba(40,30,80,0.22)]',
+        'group relative flex gap-2 rounded-card border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition-shadow hover:shadow-[0_18px_40px_-16px_rgba(40,30,80,0.22)]',
         grid ? 'flex-col' : 'flex-col sm:flex-row',
       )}
     >
-      <CoverImage seed={campaign.cover_seed ?? campaign.id} image={campaign.cover_url} className={cn('shrink-0 overflow-hidden rounded-[22px] text-white', grid ? 'h-48' : 'h-44 sm:h-auto sm:min-h-[176px] sm:w-[240px]')}>
+      <CoverImage seed={campaign.cover_seed ?? campaign.id} image={campaign.cover_url} className={cn('shrink-0 overflow-hidden rounded-inner text-white', grid ? 'h-48' : 'h-44 sm:h-auto sm:min-h-[176px] sm:w-[240px]')}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/25" />
         <div className="relative flex h-full flex-col justify-between gap-3 p-4">
           <span className="inline-flex w-fit items-center gap-1 rounded-full border border-white/50 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
@@ -131,7 +131,7 @@ export function CampaignRow({ campaign, videos = 0, grid }) {
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-medium leading-snug tracking-tight text-neutral-950">
-              <Link to="/brand/campaigns/$campaignId" params={{ campaignId: campaign.id }} className="outline-none after:absolute after:inset-0 after:rounded-[28px] after:content-[''] hover:underline focus-visible:underline">
+              <Link to="/brand/campaigns/$campaignId" params={{ campaignId: campaign.id }} className="outline-none after:absolute after:inset-0 after:rounded-card after:content-[''] hover:underline focus-visible:underline">
                 {campaign.title}
               </Link>
             </h3>
@@ -186,9 +186,9 @@ export function CampaignRow({ campaign, videos = 0, grid }) {
 
 export function CampaignRowSkeleton({ grid }) {
   return (
-    <div className={cn('flex gap-2 rounded-[28px] border border-white/80 bg-white/60 p-2', grid ? 'flex-col' : 'flex-col sm:flex-row')} aria-hidden>
-      <div className={cn('shrink-0 animate-pulse rounded-[22px] bg-white/80', grid ? 'h-48' : 'h-44 sm:h-auto sm:min-h-[176px] sm:w-[240px]')} />
-      <div className="flex-1 space-y-4 p-4">
+    <div className={cn('flex gap-2 rounded-card border border-white/80 bg-white/60 p-2', grid ? 'flex-col' : 'flex-col sm:flex-row')} aria-hidden>
+      <div className={cn('shrink-0 animate-pulse rounded-inner bg-white/80', grid ? 'h-48' : 'h-44 sm:h-auto sm:min-h-[176px] sm:w-[240px]')} />
+      <div className="flex-1 space-y-4 p-3 sm:px-4">
         <Skeleton className="h-5 w-1/2 rounded-md bg-white/80" />
         <Skeleton className="h-3 w-32 rounded-md bg-white/80" />
         <div className="flex gap-8">

@@ -123,12 +123,12 @@ export default function CreatorOnboarding() {
       <motion.div className="creatory-bg flex min-h-screen text-neutral-900" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
         {/* Left rail */}
         <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col px-6 py-6 md:flex">
-          <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white hover:text-neutral-950">
+          <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white hover:text-neutral-950">
             <X className="size-[18px]" aria-hidden />
           </button>
           <OnboardingStepper steps={STEPS} current={step} onSelect={finish.isPending ? undefined : goTo} className="mt-8" />
           <div className="mt-auto">
-            <Logo className="text-[15px] [&>span]:size-7" />
+            <Logo />
           </div>
         </aside>
 
@@ -136,7 +136,7 @@ export default function CreatorOnboarding() {
         <main className="relative flex min-w-0 flex-1 flex-col md:pt-2">
           {/* Mobile header */}
           <div className="flex items-center gap-3 px-4 pb-3 pt-4 md:hidden">
-            <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur">
+            <button type="button" onClick={() => setConfirmClose(true)} aria-label="Close setup" className="grid size-10 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur">
               <X className="size-4" aria-hidden />
             </button>
             <div className="min-w-0 flex-1">

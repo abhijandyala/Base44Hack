@@ -20,7 +20,7 @@ const CHART_METRICS = [
 
 // Outline pill on photos (reference tags).
 const PHOTO_PILL = 'inline-flex items-center gap-1.5 rounded-full border border-white/50 px-3 py-1 text-xs font-medium text-white backdrop-blur'
-const PHOTO_ROUND = 'grid size-10 place-items-center rounded-xl border border-white/40 bg-white/25 text-white backdrop-blur transition hover:bg-white/40 disabled:opacity-40'
+const PHOTO_ROUND = 'grid size-10 place-items-center rounded-full border border-white/40 bg-white/25 text-white backdrop-blur transition hover:bg-white/40 disabled:opacity-40'
 
 export default function BrandHome() {
   const { user } = useSession()
@@ -41,20 +41,22 @@ export default function BrandHome() {
         </Link>
       }
     >
-      <div className="mx-auto max-w-[1600px] space-y-3">
+      <div className="space-y-4">
         {brand.data && !brand.data.brand.is_verified && <VerifyBanner brand={brand.data.brand} />}
         {dashboard.isError ? (
           <ErrorState error={dashboard.error} onRetry={() => dashboard.refetch()} />
         ) : (
           <>
-            <div className="grid gap-3 lg:grid-cols-12">
-              <FeaturedCampaign brand_id={brand_id} className="lg:col-span-5" />
-              <LatestVideo brand_id={brand_id} className="lg:col-span-4" />
-              <TopStats dashboard={dashboard} className="lg:col-span-3" />
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+                <FeaturedCampaign brand_id={brand_id} />
+                <LatestVideo brand_id={brand_id} />
+              </div>
+              <TopStats dashboard={dashboard} />
             </div>
             <GetStarted dashboard={dashboard} />
-            <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-              <div className="min-w-0 space-y-3">
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0 space-y-4">
                 <MetricsChart
                   title="Performance"
                   sub={dashboard.isLoading ? 'Loading…' : rangeLabel(dashboard.data.series)}
@@ -64,12 +66,12 @@ export default function BrandHome() {
                   loading={dashboard.isLoading}
                   height={260}
                 />
-                <div className="grid gap-3 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2">
                   <NewSubmissions brand_id={brand_id} />
                   <MessagesWidget brand_id={brand_id} />
                 </div>
               </div>
-              <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start">
+              <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
                 <NeedsAttention dashboard={dashboard} brand_id={brand_id} />
                 <RecentActivity dashboard={dashboard} />
               </aside>
@@ -95,7 +97,7 @@ function VerifyBanner({ brand }) {
     <>
       <AnimatePresence>
         {!hidden && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className={cn(PANEL, 'flex flex-wrap items-center gap-3 px-5 py-4')}>
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className={cn(PANEL, 'flex flex-wrap items-center gap-3 p-5 sm:p-6')}>
             <IconDot icon={ShieldCheck} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-neutral-950">Verify your brand</p>
@@ -104,7 +106,7 @@ function VerifyBanner({ brand }) {
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
               Verify brand
             </Button>
-            <button type="button" onClick={dismiss} aria-label="Dismiss" className="grid size-9 place-items-center rounded-2xl text-neutral-500 hover:bg-white/70 hover:text-neutral-900">
+            <button type="button" onClick={dismiss} aria-label="Dismiss" className="grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-white/70 hover:text-neutral-900">
               <X className="size-5" strokeWidth={1.7} aria-hidden />
             </button>
           </motion.div>
@@ -136,10 +138,10 @@ function FeaturedCampaign({ brand_id, className }) {
   const items = (q.data?.campaigns ?? []).filter((c) => c.status === 'active').sort((a, b) => (b.applicants_count ?? 0) - (a.applicants_count ?? 0))
   const [idx, setIdx] = useState(0)
   const c = items[idx % Math.max(1, items.length)]
-  const tileClass = cn('relative isolate min-h-[420px] overflow-hidden rounded-[28px] bg-neutral-900 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.45)] lg:min-h-[470px]', className)
+  const tileClass = cn('relative isolate min-h-[420px] overflow-hidden rounded-card bg-neutral-900 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.45)] lg:min-h-[470px]', className)
 
-  if (q.isLoading) return <Skeleton className={cn('min-h-[420px] rounded-[28px] bg-white/70 lg:min-h-[470px]', className)} />
-  if (q.isError) return <div className={cn(PANEL, 'p-5', className)}><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>
+  if (q.isLoading) return <Skeleton className={cn('min-h-[420px] rounded-card bg-white/70 lg:min-h-[470px]', className)} />
+  if (q.isError) return <div className={cn(PANEL, 'p-5 sm:p-6', className)}><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>
   if (!c) {
     return (
       <section className={cn(tileClass, 'bg-gradient-to-br from-neutral-800 to-neutral-950')}>
@@ -236,7 +238,7 @@ function LatestVideo({ brand_id, className }) {
         <div className="flex flex-1 flex-col gap-3 p-3">
           <Skeleton className="h-6 w-24 rounded-full bg-white/80" />
           <Skeleton className="h-7 w-3/4 rounded-md bg-white/80" />
-          <Skeleton className="min-h-[200px] flex-1 rounded-[22px] bg-white/80" />
+          <Skeleton className="min-h-[200px] flex-1 rounded-inner bg-white/80" />
         </div>
       ) : q.isError ? (
         <div className="p-3">
@@ -255,10 +257,10 @@ function LatestVideo({ brand_id, className }) {
               </span>
               <p className="mt-3 line-clamp-2 text-xl font-medium leading-snug tracking-tight text-neutral-950">{s.caption || s.campaign?.title}</p>
             </div>
-            <div className="relative min-h-[200px] flex-1 overflow-hidden rounded-[22px] bg-neutral-900">
+            <div className="relative min-h-[200px] flex-1 overflow-hidden rounded-inner bg-neutral-900">
               {image ? <img src={image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <VideoThumb seed={s.id} className="absolute inset-0 h-full rounded-none" />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-              <Link to="/brand/submissions" search={{ campaign: s.campaign_id }} aria-label={`Open video from ${s.creator?.name}`} className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl border border-white/40 bg-white/25 backdrop-blur transition hover:scale-105 hover:bg-white/40">
+              <Link to="/brand/submissions" search={{ campaign: s.campaign_id }} aria-label={`Open video from ${s.creator?.name}`} className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-white/25 backdrop-blur transition hover:scale-105 hover:bg-white/40">
                 <Play className="size-5 fill-white text-white" aria-hidden />
               </Link>
               <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
@@ -295,7 +297,7 @@ function TopStats({ dashboard, className }) {
     { icon: Users, label: 'Creators', value: d?.totals.creators },
   ]
   return (
-    <div className={cn('grid gap-3 sm:grid-cols-3 lg:grid-cols-1 lg:grid-rows-3', className)}>
+    <div className={cn('grid gap-4 sm:grid-cols-3 xl:grid-cols-1 xl:grid-rows-3', className)}>
       {stats.map((s, i) => (
         <FadeIn key={s.label} delay={loading ? 0 : i * 0.05} className="h-full">
           <MetricTile {...s} loading={loading} className="h-full" />
@@ -316,7 +318,7 @@ function GetStarted({ dashboard }) {
   return (
     <FadeIn>
       <section aria-labelledby="get-started" className={cn(PANEL, 'p-5 sm:p-6')}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 id="get-started" className="text-lg font-medium tracking-tight text-neutral-950">
               Get started
@@ -327,7 +329,7 @@ function GetStarted({ dashboard }) {
           </div>
           <ProgressBar value={done} max={checklist.length} className="max-w-xs" />
         </div>
-        <ol className="mt-3 divide-y divide-neutral-900/5">
+        <ol className="divide-y divide-neutral-900/5">
           {checklist.map((step, i) => (
             <ChecklistRow key={step.key} step={step} index={i} current={i === currentIdx} />
           ))}
@@ -340,10 +342,10 @@ function GetStarted({ dashboard }) {
 function ChecklistRow({ step, index, current }) {
   return (
     <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
-      <Link to={step.href} aria-current={current ? 'step' : undefined} className="group flex items-center gap-4 rounded-2xl px-3 py-3 transition hover:bg-white/60">
+      <Link to={step.href} aria-current={current ? 'step' : undefined} className="group -mx-2 flex items-center gap-4 rounded-inner px-2 py-3 transition hover:bg-white/60">
         <span
           className={cn(
-            'grid size-9 shrink-0 place-items-center rounded-xl text-sm font-medium',
+            'grid size-9 shrink-0 place-items-center rounded-thumb text-sm font-medium',
             step.done && 'border border-neutral-300 text-neutral-900',
             current && 'bg-neutral-950 text-white',
             !step.done && !current && 'border border-neutral-300 text-neutral-500',
@@ -383,9 +385,9 @@ function NewSubmissions({ brand_id }) {
           <ul>
             {items.map((s) => (
               <li key={s.id}>
-                <Link to="/brand/submissions" search={{ campaign: s.campaign_id }} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-white/60">
+                <Link to="/brand/submissions" search={{ campaign: s.campaign_id }} className="-mx-2 flex items-center gap-3 rounded-inner px-2 py-3 transition hover:bg-white/60">
                   <div className="w-11 shrink-0">
-                    <VideoThumb seed={s.id} image={s.creator?.cover_url} aspect="3/4" className="rounded-xl" />
+                    <VideoThumb seed={s.id} image={s.creator?.cover_url} aspect="3/4" className="rounded-thumb" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-neutral-950">{s.creator?.name}</p>
@@ -422,7 +424,7 @@ function MessagesWidget({ brand_id }) {
               const sender = c.last_message?.sender_role === 'brand' ? 'You' : c.creator?.name?.split(' ')[0]
               return (
                 <li key={c.id}>
-                  <Link to="/brand/messages" search={{ conversation: c.id }} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-white/60">
+                  <Link to="/brand/messages" search={{ conversation: c.id }} className="-mx-2 flex items-center gap-3 rounded-inner px-2 py-3 transition hover:bg-white/60">
                     <Avatar name={c.creator?.name} color={c.creator?.avatar_color} src={c.creator?.cover_url} size={38} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-neutral-950">{c.creator?.name}</span>
@@ -474,7 +476,7 @@ function NeedsAttention({ dashboard, brand_id }) {
               const Icon = ATTENTION_ICON[it.kind] ?? Bell
               return (
                 <li key={`${it.kind}-${it.id}`}>
-                  <Link to={it.href} className="group flex items-center gap-3 rounded-2xl p-2 transition hover:bg-white/60">
+                  <Link to={it.href} className="group -mx-2 flex items-center gap-3 rounded-inner px-2 py-3 transition hover:bg-white/60">
                     <IconDot icon={Icon} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-neutral-900">{it.title}</span>
@@ -505,7 +507,7 @@ function RecentActivity({ dashboard }) {
         <FadeIn>
           <ol>
             {items.map((a, i) => (
-              <li key={`${a.id}-${i}`} className="flex gap-3 p-2">
+              <li key={`${a.id}-${i}`} className="flex gap-3 py-3">
                 <IconDot icon={/submitted/.test(a.text) ? Film : UserPlus} size="sm" className={i === 0 ? '' : 'text-neutral-500'} />
                 <span className="min-w-0">
                   <span className="block text-[13px] leading-snug text-neutral-800">{a.text}</span>

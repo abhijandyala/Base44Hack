@@ -172,13 +172,13 @@ export default function Submissions() {
             />
           </Card>
         ) : (
-          <div className={cn('grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)}>
+          <div className={cn('grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)_360px]', PANE_H)}>
             {/* Queue */}
             <Card as="section" aria-label="Video queue" className="min-h-0 overflow-hidden">
               {list.length === 0 ? (
                 <EmptyState className="py-10" icon={TAB_EMPTY[tab].icon} title={TAB_EMPTY[tab].title} description={TAB_EMPTY[tab].description} />
               ) : (
-                <ul className="grid auto-cols-[132px] grid-flow-col gap-x-2 gap-y-4 overflow-x-auto p-4 lg:h-full lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-2 lg:content-start lg:overflow-y-auto lg:overflow-x-hidden">
+                <ul className="grid auto-cols-[132px] grid-flow-col gap-x-2 gap-y-4 overflow-x-auto p-5 sm:p-6 lg:h-full lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-2 lg:content-start lg:overflow-y-auto lg:overflow-x-hidden">
                   {list.map((s, i) => (
                     <li key={s.id}>
                       <QueueTile ref={(el) => (el ? tileRefs.current.set(s.id, el) : tileRefs.current.delete(s.id))} submission={s} active={current?.id === s.id} onClick={() => select(s, i)} />
@@ -192,7 +192,7 @@ export default function Submissions() {
             <Card as="section" aria-label="Video player" className="flex min-h-0 flex-col overflow-hidden">
               {current ? (
                 <>
-                  <div className="flex items-center gap-3 border-b border-neutral-900/5 px-5 py-4">
+                  <div className="flex items-center gap-3 border-b border-neutral-900/5 px-5 py-4 sm:px-6">
                     <div className="min-w-0 flex-1">
                       <h2 className="truncate text-lg font-medium tracking-tight text-neutral-950">{current.caption || 'Untitled video'}</h2>
                       <p className="truncate text-xs text-neutral-500">
@@ -201,7 +201,7 @@ export default function Submissions() {
                     </div>
                     <Pill tone={STATUS_PILL[current.status].tone}>{STATUS_PILL[current.status].label}</Pill>
                   </div>
-                  <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+                  <div className="flex min-h-0 flex-1 items-center justify-center p-5 sm:p-6">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={current.id}
@@ -216,12 +216,12 @@ export default function Submissions() {
                           src={current.video_url || undefined}
                           image={current.creator?.cover_url ?? undefined}
                           controls
-                          className="h-full rounded-[22px] shadow-[0_18px_40px_-16px_rgba(40,30,80,0.35)]"
+                          className="h-full rounded-inner shadow-[0_18px_40px_-16px_rgba(40,30,80,0.35)]"
                         />
                       </motion.div>
                     </AnimatePresence>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-neutral-900/5 px-5 py-3 text-xs text-neutral-500">
+                  <div className="flex items-center justify-between gap-2 border-t border-neutral-900/5 px-5 py-3 text-xs sm:px-6 text-neutral-500">
                     <span>{current.video_url ? 'Uploaded video' : 'Still from the creator (no video file attached)'}</span>
                     <span className="flex items-center gap-1">
                       <button
@@ -229,7 +229,7 @@ export default function Submissions() {
                         aria-label="Previous video"
                         disabled={currentIndex <= 0}
                         onClick={() => move(-1)}
-                        className="grid size-9 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
+                        className="grid size-9 place-items-center rounded-full border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
                       >
                         <ChevronUp className="size-5" strokeWidth={1.7} aria-hidden />
                       </button>
@@ -241,7 +241,7 @@ export default function Submissions() {
                         aria-label="Next video"
                         disabled={currentIndex >= list.length - 1}
                         onClick={() => move(1)}
-                        className="grid size-9 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
+                        className="grid size-9 place-items-center rounded-full border border-neutral-300/70 bg-white/70 hover:bg-white disabled:opacity-40"
                       >
                         <ChevronDown className="size-5" strokeWidth={1.7} aria-hidden />
                       </button>
@@ -255,7 +255,7 @@ export default function Submissions() {
 
             {/* Details */}
             <Card as="section" aria-label="Submission details" className="flex min-h-0 flex-col overflow-hidden">
-              {current ? <Details key={current.id} submission={current} review={review} /> : <div className="p-6 text-sm text-neutral-400">No video selected.</div>}
+              {current ? <Details key={current.id} submission={current} review={review} /> : <div className="p-5 text-sm text-neutral-400 sm:p-6">No video selected.</div>}
             </Card>
           </div>
         )}
@@ -271,9 +271,9 @@ function QueueTile({ submission: s, active, onClick, ref }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className="group block w-full rounded-[18px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/15"
+      className="group block w-full rounded-inner text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/15"
     >
-      <span className={cn('block overflow-hidden rounded-[18px] transition', active ? 'ring-2 ring-neutral-950 ring-offset-2 ring-offset-white/70' : 'group-hover:opacity-90')}>
+      <span className={cn('block overflow-hidden rounded-inner transition', active ? 'ring-2 ring-neutral-950 ring-offset-2 ring-offset-white/70' : 'group-hover:opacity-90')}>
         <VideoThumb seed={s.id} image={s.creator?.cover_url ?? undefined} variant={s.revision > 1 ? 'zoom' : undefined} className="rounded-none" />
       </span>
       <span className="block space-y-0.5 px-1 pt-2">
@@ -313,7 +313,7 @@ function Details({ submission: s, review }) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
         {c && (
           <div className="flex items-center gap-3">
             <Avatar name={c.name} color={c.avatar_color} src={c.avatar_url} size={44} platforms={c.platforms.map((p) => p.platform)} />
@@ -334,7 +334,7 @@ function Details({ submission: s, review }) {
               search={{ creator: c.id }}
               aria-label={`Message ${c.name}`}
               title="Message"
-              className="grid size-10 shrink-0 place-items-center rounded-2xl bg-neutral-950 text-white transition hover:bg-neutral-800"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition hover:bg-neutral-800"
             >
               <MessageSquare className="size-5" strokeWidth={1.7} aria-hidden />
             </Link>
@@ -390,7 +390,7 @@ function Details({ submission: s, review }) {
         )}
       </div>
 
-      <div className="border-t border-neutral-900/5 p-5">
+      <div className="border-t border-neutral-900/5 p-5 sm:p-6">
         {s.status === 'in_review' ? (
           <AnimatePresence mode="wait" initial={false}>
             {asking ? (
@@ -420,7 +420,7 @@ function Details({ submission: s, review }) {
                   aria-describedby={error ? `fb-err-${s.id}` : undefined}
                   aria-required="true"
                   placeholder="e.g. Show the product in the first 3 seconds and mention the free shipping."
-                  className={cn(inputClass, 'resize-none')}
+                  className={cn(inputClass, 'resize-none rounded-inner')}
                 />
                 {error && (
                   <p id={`fb-err-${s.id}`} className="text-xs font-medium text-red-600">
@@ -465,11 +465,11 @@ function Details({ submission: s, review }) {
 
 function ReviewSkeleton() {
   return (
-    <div className={cn('grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_340px]', PANE_H)} aria-hidden>
-      <Card className="hidden grid-cols-2 content-start gap-x-2 gap-y-4 p-4 lg:grid">
+    <div className={cn('grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)_360px]', PANE_H)} aria-hidden>
+      <Card className="hidden grid-cols-2 content-start gap-x-2 gap-y-4 p-5 sm:p-6 lg:grid">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i}>
-            <Skeleton className="aspect-[9/16] rounded-[18px]" />
+            <Skeleton className="aspect-[9/16] rounded-inner" />
             <div className="space-y-1.5 px-1 pt-2">
               <Skeleton className="h-3 w-3/4 rounded" />
               <Skeleton className="h-2.5 w-1/2 rounded" />
@@ -477,14 +477,14 @@ function ReviewSkeleton() {
           </div>
         ))}
       </Card>
-      <Card className="flex flex-col items-center gap-4 p-4">
+      <Card className="flex flex-col items-center gap-4 p-5 sm:p-6">
         <div className="flex w-full gap-3">
           <Skeleton className="h-8 flex-1 rounded-full" />
           <Skeleton className="h-8 w-24 rounded-full" />
         </div>
-        <Skeleton className="aspect-[9/16] h-[420px] max-w-full flex-1 rounded-[22px] lg:h-auto" />
+        <Skeleton className="aspect-[9/16] h-[420px] max-w-full flex-1 rounded-inner lg:h-auto" />
       </Card>
-      <Card className="hidden space-y-5 p-5 lg:block">
+      <Card className="hidden space-y-5 p-5 sm:p-6 lg:block">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex gap-3">
             <Skeleton className="size-6 rounded-md" />

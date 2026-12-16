@@ -31,11 +31,11 @@ export function ApplicantCard({ application, onAccept, onReject, busy, menuOpen,
     <article
       aria-label={`${creator.name}, ${fit?.label ?? ''}`}
       className={cn(
-        'group relative flex h-full flex-col rounded-[28px] border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white hover:shadow-[0_18px_40px_-16px_rgba(40,30,80,0.22)]',
+        'group relative flex h-full flex-col rounded-card border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white hover:shadow-[0_18px_40px_-16px_rgba(40,30,80,0.22)]',
         className,
       )}
     >
-      <div className="relative grid grid-cols-3 gap-1 overflow-hidden rounded-[22px]">
+      <div className="relative grid grid-cols-3 gap-1 overflow-hidden rounded-inner">
         {thumbs.map((v, i) => (
           <VideoThumb key={v.id} seed={v.id} image={v.thumbnail_url ?? creator.cover_url} variant={THUMB_VARIANTS[i]} views={v.views} aspect="3/4" className="rounded-none" />
         ))}
@@ -50,7 +50,7 @@ export function ApplicantCard({ application, onAccept, onReject, busy, menuOpen,
       <div className="relative -mt-8 flex items-end gap-2 px-2">
         <Avatar name={creator.name} color={creator.avatar_color} src={creator.avatar_url} size={52} platforms={platforms} className="rounded-full ring-4 ring-white" />
         {isNew ? (
-          <div className="mb-0.5 flex-1 rounded-2xl border border-white/80 bg-white/90 px-3 py-1.5 shadow-sm backdrop-blur">
+          <div className="mb-0.5 flex-1 rounded-inner border border-white/80 bg-white/90 px-3 py-1.5 shadow-sm backdrop-blur">
             <p className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-950">
               <Plus className="size-4 shrink-0 text-neutral-900" strokeWidth={1.9} aria-hidden />
               New to Creatory
@@ -60,7 +60,7 @@ export function ApplicantCard({ application, onAccept, onReject, busy, menuOpen,
             </p>
           </div>
         ) : (
-          <dl className="mb-0.5 grid flex-1 grid-cols-3 rounded-2xl border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur">
+          <dl className="mb-0.5 grid flex-1 grid-cols-3 rounded-inner border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur">
             <div>
               <dt className="text-[10px] text-neutral-500">Views</dt>
               <dd className="text-sm font-semibold">{formatCompact(creator.stats.views)}</dd>
@@ -132,7 +132,7 @@ export function ApplicantCard({ application, onAccept, onReject, busy, menuOpen,
                 title="Reject"
                 disabled={busy}
                 onClick={() => onReject(application)}
-                className="grid size-10 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 text-neutral-700 backdrop-blur transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20 disabled:opacity-50"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-neutral-300/70 bg-white/70 text-neutral-700 backdrop-blur transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20 disabled:opacity-50"
               >
                 <X className="size-5" strokeWidth={1.7} aria-hidden />
               </button>

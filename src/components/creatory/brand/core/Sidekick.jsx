@@ -58,10 +58,10 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
           <p className="text-sm text-neutral-500">Ready when you are!</p>
         </div>
         <div className="flex gap-1.5">
-          <button type="button" aria-label="Clear Sidekick tips" title="Clear tips" onClick={() => setMessages([])} disabled={!messages.length} className="grid size-9 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white disabled:opacity-40">
+          <button type="button" aria-label="Clear Sidekick tips" title="Clear tips" onClick={() => setMessages([])} disabled={!messages.length} className="grid size-9 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white disabled:opacity-40">
             <RotateCcw className="size-5" strokeWidth={1.7} aria-hidden />
           </button>
-          <button type="button" aria-label="Close Sidekick" onClick={onClose} className="grid size-9 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white">
+          <button type="button" aria-label="Close Sidekick" onClick={onClose} className="grid size-9 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-600 shadow-sm backdrop-blur transition hover:bg-white">
             <X className="size-5" strokeWidth={1.7} aria-hidden />
           </button>
         </div>
@@ -69,7 +69,7 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
 
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4">
         {/* Progress card */}
-        <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5" aria-label="Campaign progress">
+        <section className="rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 sm:p-6" aria-label="Campaign progress">
           <AnimatePresence mode="wait" initial={false}>
             <motion.h3 key={draft.title.trim() || 'untitled'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }} className={cn('break-words text-lg font-medium tracking-tight', draft.title.trim() ? 'text-neutral-950' : 'text-neutral-400')}>
               {draft.title.trim() || 'Untitled campaign'}
@@ -87,7 +87,7 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
               const st = stepState(i, draft)
               return (
                 <li key={s.key} className="flex items-center gap-3 py-2.5">
-                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-lg text-[11px] font-medium transition-colors', st === 'done' && 'bg-neutral-950 text-white', st === 'current' && 'bg-blue-600 text-white', st === 'todo' && 'border border-neutral-300')}>
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-medium transition-colors', st === 'done' && 'bg-neutral-950 text-white', st === 'current' && 'bg-blue-600 text-white', st === 'todo' && 'border border-neutral-300')}>
                     {st === 'done' ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : st === 'current' ? i + 1 : null}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -103,11 +103,11 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
 
         {/* Suggestions */}
         <AnimatePresence mode="wait">
-          <motion.div key={draft.step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-2 gap-3">
+          <motion.div key={draft.step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-2 gap-4">
             {suggestions.map((s) => {
               const Icon = ICONS[s.icon] ?? Sparkles
               return (
-                <button key={s.id} type="button" onClick={() => runSuggestion(s)} disabled={typing} className="flex flex-col items-start gap-2 rounded-[22px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-4 text-left transition hover:-translate-y-0.5 hover:bg-white disabled:opacity-60">
+                <button key={s.id} type="button" onClick={() => runSuggestion(s)} disabled={typing} className="flex flex-col items-start gap-2 rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 text-left transition hover:-translate-y-0.5 hover:bg-white disabled:opacity-60">
                   <Icon className="size-6 text-neutral-900" strokeWidth={1.7} aria-hidden />
                   <span className="text-[13px] font-medium leading-snug text-neutral-900">{s.label}</span>
                 </button>
@@ -120,12 +120,12 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
         <ul className="space-y-2.5" aria-live="polite">
           {messages.map((m) => (
             <motion.li key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-              <p className={cn('max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-neutral-950 text-white' : 'rounded-bl-md border border-white/80 bg-white/80 text-neutral-800 shadow-sm backdrop-blur')}>{m.text}</p>
+              <p className={cn('max-w-[85%] rounded-card px-3.5 py-2.5 text-[13px] leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-neutral-950 text-white' : 'rounded-bl-md border border-white/80 bg-white/80 text-neutral-800 shadow-sm backdrop-blur')}>{m.text}</p>
             </motion.li>
           ))}
           {typing && (
             <li className="flex">
-              <span className="flex gap-1 rounded-2xl rounded-bl-md border border-white/80 bg-white/80 px-3.5 py-3 shadow-sm" aria-label="Sidekick is typing">
+              <span className="flex gap-1 rounded-card rounded-bl-md border border-white/80 bg-white/80 px-3.5 py-3 shadow-sm" aria-label="Sidekick is typing">
                 {[0, 1, 2].map((i) => (
                   <motion.span key={i} className="size-1.5 rounded-full bg-neutral-400" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
                 ))}
@@ -135,7 +135,7 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
         </ul>
       </div>
 
-      <form onSubmit={send} className="m-3 mt-0 rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-3 pl-4">
+      <form onSubmit={send} className="m-3 mt-0 rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-3 pl-4">
         <label htmlFor="sidekick-input" className="sr-only">
           Ask Sidekick
         </label>
@@ -144,7 +144,7 @@ export function Sidekick({ draft, brand, onApply, onClose, className }) {
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600">
             <Zap className="size-4 text-neutral-900" strokeWidth={1.7} aria-hidden /> Quick tips <span className="font-normal text-neutral-400">· on this device</span>
           </span>
-          <button type="submit" aria-label="Send" disabled={!text.trim() || typing} className="grid size-9 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-neutral-300">
+          <button type="submit" aria-label="Send" disabled={!text.trim() || typing} className="grid size-9 place-items-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-neutral-300">
             <ArrowUp className="size-5" strokeWidth={1.7} aria-hidden />
           </button>
         </div>
@@ -157,12 +157,12 @@ export function SidekickSkeleton() {
   return (
     <div className="flex h-full flex-col gap-4 p-5" aria-hidden>
       <div className="h-6 w-32 animate-pulse rounded-md bg-white/70" />
-      <div className="h-64 animate-pulse rounded-[28px] bg-white/60" />
-      <div className="grid grid-cols-2 gap-3">
-        <div className="h-24 animate-pulse rounded-2xl bg-white/60" />
-        <div className="h-24 animate-pulse rounded-2xl bg-white/60" />
+      <div className="h-64 animate-pulse rounded-card bg-white/60" />
+      <div className="grid grid-cols-2 gap-4">
+        <div className="h-24 animate-pulse rounded-card bg-white/60" />
+        <div className="h-24 animate-pulse rounded-card bg-white/60" />
       </div>
-      <div className="mt-auto h-20 animate-pulse rounded-[28px] bg-white/60" />
+      <div className="mt-auto h-20 animate-pulse rounded-card bg-white/60" />
     </div>
   )
 }

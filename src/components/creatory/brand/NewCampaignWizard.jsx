@@ -185,7 +185,7 @@ export default function NewCampaignWizard() {
     <div className="creatory-bg flex h-dvh overflow-hidden text-neutral-900">
       {/* Left rail */}
       <aside className="hidden w-[232px] shrink-0 flex-col p-4 lg:flex">
-        <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-10 place-items-center rounded-2xl border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white">
+        <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-10 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white">
           <X className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
         <Stepper draft={draft} onJump={goTo} />
@@ -205,10 +205,10 @@ export default function NewCampaignWizard() {
 
       {/* Centre card */}
       <main className="flex min-w-0 flex-1 flex-col p-0 lg:py-3 lg:pr-3">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-[28px] lg:border lg:border-white/80 lg:shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)]">
-          <header className={cn('relative z-10 border-b border-neutral-900/5 px-5 py-5 transition-shadow sm:px-8', scrolled && 'shadow-[0_6px_16px_-12px_rgba(0,0,0,0.25)]')}>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-card lg:border lg:border-white/80 lg:shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)]">
+          <header className={cn('relative z-10 border-b border-neutral-900/5 px-5 py-5 transition-shadow sm:px-6', scrolled && 'shadow-[0_6px_16px_-12px_rgba(0,0,0,0.25)]')}>
             <div className="flex items-start gap-3">
-              <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-9 shrink-0 place-items-center rounded-2xl border border-white/80 bg-white/70 lg:hidden">
+              <button type="button" onClick={exit} aria-label="Save and exit" className="grid size-9 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 lg:hidden">
                 <X className="size-5" strokeWidth={1.7} aria-hidden />
               </button>
               <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export default function NewCampaignWizard() {
           </header>
 
           <div ref={bodyRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="min-h-0 flex-1 overflow-y-auto">
-            <div className={cn('mx-auto px-5 py-8 sm:px-8', last ? 'max-w-[1000px]' : 'max-w-[850px]')}>
+            <div className={cn('mx-auto px-5 py-8 sm:px-6', last ? 'max-w-[1000px]' : 'max-w-[850px]')}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={step.key} initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }} transition={{ duration: 0.22, ease: 'easeOut' }}>
                   <StepComponent draft={draft} update={update} errors={errors} brand={brand} goTo={goTo} />
@@ -241,7 +241,7 @@ export default function NewCampaignWizard() {
             </div>
           </div>
 
-          <footer className="flex flex-wrap items-center gap-3 border-t border-neutral-900/5 px-5 py-3.5 sm:px-8">
+          <footer className="flex flex-wrap items-center gap-3 border-t border-neutral-900/5 px-5 py-3.5 sm:px-6">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-neutral-500" aria-live="polite">
               {saveState === 'saving' ? (
                 <>
@@ -338,7 +338,7 @@ function Stepper({ draft, onJump }) {
               disabled={!reachable || st === 'current'}
               onClick={() => onJump(i)}
               aria-current={st === 'current' ? 'step' : undefined}
-              className={cn('flex w-full items-center gap-3 rounded-xl py-2 text-left transition', reachable && st !== 'current' && 'hover:translate-x-0.5', !reachable && 'cursor-not-allowed')}
+              className={cn('flex w-full items-center gap-3 rounded-inner py-2 text-left transition', reachable && st !== 'current' && 'hover:translate-x-0.5', !reachable && 'cursor-not-allowed')}
             >
               <span className={cn('relative grid size-[27px] shrink-0 place-items-center rounded-lg text-xs font-medium transition-colors', st === 'done' && 'bg-neutral-950 text-white', st === 'current' && 'bg-blue-600 text-white', st === 'todo' && 'border border-neutral-300 bg-white/80 text-neutral-500')}>
                 {st === 'done' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
@@ -385,7 +385,7 @@ function WizardSkeleton() {
   return (
     <div className="creatory-bg flex h-dvh overflow-hidden" aria-busy="true">
       <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-4 lg:flex">
-        <Skeleton className="size-10 rounded-2xl bg-white/70" />
+        <Skeleton className="size-10 rounded-full bg-white/70" />
         {STEPS.map((s) => (
           <div key={s.key} className="flex items-center gap-3">
             <Skeleton className="size-7 rounded-lg bg-white/70" />
@@ -394,22 +394,22 @@ function WizardSkeleton() {
         ))}
       </aside>
       <main className="flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
-        <div className="flex flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-[28px] lg:border lg:border-white/80">
-          <div className="space-y-2 border-b border-neutral-900/5 px-8 py-5">
+        <div className="flex flex-1 flex-col overflow-hidden bg-white/70 backdrop-blur-xl lg:rounded-card lg:border lg:border-white/80">
+          <div className="space-y-2 border-b border-neutral-900/5 px-5 py-5 sm:px-6">
             <Skeleton className="h-7 w-64 rounded-md" />
             <Skeleton className="h-4 w-80 rounded-md" />
           </div>
-          <div className="mx-auto w-full max-w-[850px] space-y-6 px-8 py-8">
+          <div className="mx-auto w-full max-w-[850px] space-y-6 px-5 py-8 sm:px-6">
             <Skeleton className="h-5 w-40 rounded-md" />
-            <Skeleton className="h-11 w-full rounded-2xl" />
+            <Skeleton className="h-11 w-full rounded-full" />
             <Skeleton className="h-5 w-40 rounded-md" />
             <div className="grid gap-3 sm:grid-cols-2">
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-[74px] rounded-3xl" />
+                <Skeleton key={i} className="h-[74px] rounded-inner" />
               ))}
             </div>
           </div>
-          <div className="mt-auto flex justify-end gap-2 border-t border-neutral-900/5 px-8 py-3.5">
+          <div className="mt-auto flex justify-end gap-2 border-t border-neutral-900/5 px-5 py-3.5 sm:px-6">
             <Skeleton className="h-10 w-20 rounded-full" />
             <Skeleton className="h-10 w-28 rounded-full" />
           </div>

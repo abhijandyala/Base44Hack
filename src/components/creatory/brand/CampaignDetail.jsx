@@ -101,9 +101,9 @@ function Detail({ campaign }) {
         </>
       }
     >
-      <div className="mx-auto max-w-[1600px] space-y-3">
+      <div className="space-y-4">
         {/* Photo header */}
-        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-neutral-900 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.45)]">
+        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-card bg-neutral-900 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.45)]">
           <CoverImage seed={campaign.cover_seed ?? campaign.id} image={campaign.cover_url} className="absolute inset-0 -z-10">
             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/70" />
           </CoverImage>
@@ -143,8 +143,8 @@ function Detail({ campaign }) {
           </div>
         </motion.section>
 
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-3">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-4">
             <Overview campaign={campaign} />
             <PeopleTabs campaign={campaign} />
           </div>
@@ -158,7 +158,7 @@ function Detail({ campaign }) {
 function Overview({ campaign }) {
   const shots = campaign.shot_list ?? []
   return (
-    <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+    <section className="rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 sm:p-6">
       <h3 className="text-lg font-medium tracking-tight text-neutral-950">Brief</h3>
       <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-neutral-700">{campaign.description || 'No brief yet.'}</p>
       {shots.length > 0 && (
@@ -202,8 +202,8 @@ function Details({ campaign }) {
     { label: 'Creator spots', value: campaign.spots },
   ]
   return (
-    <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-      <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+    <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+      <section className="rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 sm:p-6">
         <h3 className="text-lg font-medium tracking-tight text-neutral-950">Details</h3>
         <dl className="mt-2 divide-y divide-neutral-900/5">
           {rows.map((r) => (
@@ -215,7 +215,7 @@ function Details({ campaign }) {
         </dl>
         <p className="mt-2 text-xs text-neutral-500">The rate is listing info for creators. Creatory doesn’t process payments.</p>
       </section>
-      <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-6">
+      <section className="rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 sm:p-6">
         <h3 className="text-lg font-medium tracking-tight text-neutral-950">Categories & platforms</h3>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {campaign.categories.map((c) => (
@@ -251,11 +251,11 @@ function PeopleTabs({ campaign }) {
   const error = tab === 'submissions' ? subs.error : apps.error
 
   return (
-    <section className="rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl">
-      <div className="overflow-x-auto px-5 pt-5">
+    <section className="rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl p-5 sm:p-6">
+      <div className="mb-4 overflow-x-auto">
         <SegmentedControl options={tabs} value={tab} onChange={setTab} />
       </div>
-      <div className="p-3">
+      <div>
         {loading ? (
           <RowsSkeleton rows={3} />
         ) : error ? (
@@ -276,7 +276,7 @@ function PeopleTabs({ campaign }) {
 
 function FooterLink({ to, search, children }) {
   return (
-    <div className="flex justify-end px-2 pt-2">
+    <div className="flex justify-end pt-2">
       <Link to={to} search={search} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition hover:bg-neutral-800">
         {children} <ArrowRight className="size-4" aria-hidden />
       </Link>
@@ -305,7 +305,7 @@ function ApplicantsList({ campaign, items }) {
     <>
       <ul className="divide-y divide-neutral-900/5">
         {items.map((a) => (
-          <li key={a.id} className="flex items-start gap-3 px-2 py-3">
+          <li key={a.id} className="flex items-start gap-3 py-3">
             <Avatar name={a.creator?.name} color={a.creator?.avatar_color} src={a.creator?.cover_url} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +333,7 @@ function CreatorsList({ items }) {
       {items.map((a) => {
         const followers = a.creator?.platforms.reduce((s, p) => s + p.followers, 0) ?? 0
         return (
-          <li key={a.id} className="flex items-center gap-3 px-2 py-3">
+          <li key={a.id} className="flex items-center gap-3 py-3">
             <Avatar name={a.creator?.name} color={a.creator?.avatar_color} src={a.creator?.cover_url} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-neutral-950">{a.creator?.name}</p>
@@ -357,12 +357,12 @@ function SubmissionsGrid({ campaign, items }) {
   if (!items.length) return <MiniEmpty icon={Film} title="No videos yet" description="Videos from accepted creators land here for review." />
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 p-2 sm:grid-cols-3 md:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {items.map((s) => {
           const st = SUB_STATUS[s.status] ?? { label: s.status, tone: 'neutral' }
           return (
             <li key={s.id} className="min-w-0">
-              <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-2xl" />
+              <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-inner" />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-medium text-neutral-800">{s.creator?.name}</span>
                 <Pill tone={st.tone} className="px-2 text-[10px]">
@@ -383,11 +383,11 @@ function SubmissionsGrid({ campaign, items }) {
 function DetailSkeleton() {
   return (
     <AppPage title="Campaign" subtitle="Loading…">
-      <div className="mx-auto max-w-[1600px] space-y-3" aria-busy="true">
-        <Skeleton className="h-[320px] rounded-[28px] bg-white/70" />
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Skeleton className="h-64 rounded-[28px] bg-white/70" />
-          <Skeleton className="h-64 rounded-[28px] bg-white/70" />
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-[320px] rounded-card bg-white/70" />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <Skeleton className="h-64 rounded-card bg-white/70" />
+          <Skeleton className="h-64 rounded-card bg-white/70" />
         </div>
       </div>
     </AppPage>

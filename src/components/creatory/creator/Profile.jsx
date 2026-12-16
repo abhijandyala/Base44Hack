@@ -92,9 +92,9 @@ export default function Profile() {
       ) : !draft ? (
         <ProfileSkeleton />
       ) : (
-        <form onSubmit={onSubmit} noValidate className="mx-auto grid max-w-[1600px] gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <form onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="min-w-0">
-            <Card className="px-5 sm:px-8">
+            <Card className="px-5 sm:px-6">
               <div className="divide-y divide-neutral-900/5">
                 <FormRow title="Basics" description="Your name, handle and where you're based.">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -119,7 +119,7 @@ export default function Profile() {
                   <Field label="Short bio" hint="One or two lines about what you film and who watches." error={errors.bio} className="mt-4">
                     {(p) => (
                       <div className="relative">
-                        <textarea {...p} rows={3} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} className={cn(inputClass, 'resize-none pb-6')} />
+                        <textarea {...p} rows={3} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} className={cn(inputClass, 'resize-none rounded-inner pb-6')} />
                         <span className={cn('absolute bottom-2 right-3 text-[11px] tabular-nums', draft.bio.length > BIO_MAX ? 'font-semibold text-red-600' : 'text-neutral-400')}>
                           {draft.bio.length}/{BIO_MAX}
                         </span>
@@ -146,7 +146,7 @@ export default function Profile() {
               </div>
 
               {/* Save row: sticks to the bottom of the viewport while the form scrolls */}
-              <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 rounded-b-[28px] border-t border-neutral-900/5 bg-white/80 px-5 py-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
+              <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 rounded-b-card border-t border-neutral-900/5 bg-white/80 px-5 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
                 <Button type="submit" variant="black" size="lg" leftIcon={Save} loading={save.isPending}>
                   Save profile
                 </Button>
@@ -210,11 +210,11 @@ function FormRow({ title, description, error, children }) {
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto grid max-w-[1600px] gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <Skeleton className="h-[640px] rounded-[28px]" />
-      <div className="space-y-3">
-        <Skeleton className="h-80 rounded-[28px]" />
-        <Skeleton className="h-32 rounded-[28px]" />
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <Skeleton className="h-[640px] rounded-card" />
+      <div className="space-y-4">
+        <Skeleton className="h-80 rounded-card" />
+        <Skeleton className="h-32 rounded-card" />
       </div>
     </div>
   )

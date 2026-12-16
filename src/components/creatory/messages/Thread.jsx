@@ -107,7 +107,7 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
           type="button"
           onClick={onBack}
           aria-label="Back to conversations"
-          className="grid size-10 shrink-0 place-items-center rounded-2xl border border-neutral-300/70 bg-white/70 text-neutral-900 hover:bg-white md:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-neutral-300/70 bg-white/70 text-neutral-900 hover:bg-white md:hidden"
         >
           <ArrowLeft className="size-5" strokeWidth={1.7} aria-hidden />
         </button>
@@ -143,9 +143,9 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite" aria-label="Messages">
         {convId && msgsQ.isPending ? (
           <div className="space-y-4" aria-hidden>
-            <Skeleton className="h-10 w-2/3 rounded-2xl" />
-            <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
-            <Skeleton className="h-16 w-3/5 rounded-2xl" />
+            <Skeleton className="h-10 w-2/3 rounded-inner" />
+            <Skeleton className="ml-auto h-10 w-1/2 rounded-inner" />
+            <Skeleton className="h-16 w-3/5 rounded-inner" />
           </div>
         ) : msgsQ.isError ? (
           <ErrorState error={msgsQ.error} onRetry={msgsQ.refetch} />
@@ -188,9 +188,9 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
                             className={cn(
                               'whitespace-pre-wrap break-words px-4 py-2.5 text-[14px] leading-snug',
                               mine ? 'bg-neutral-950 text-white' : 'border border-white/90 bg-white/90 text-neutral-900 shadow-[0_4px_14px_-8px_rgba(40,30,80,0.25)]',
-                              'rounded-[22px]',
-                              mine ? !first && 'rounded-tr-lg' : !first && 'rounded-tl-lg',
-                              mine ? !end && 'rounded-br-lg' : !end && 'rounded-bl-lg',
+                              'rounded-inner',
+                              mine ? !first && 'rounded-tr-sm' : !first && 'rounded-tl-sm',
+                              mine ? !end && 'rounded-br-sm' : !end && 'rounded-bl-sm',
                             )}
                           >
                             {m.body}
@@ -218,7 +218,7 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
           submit()
         }}
       >
-        <div className="flex items-end gap-2 rounded-[26px] border border-white/90 bg-white/85 p-2 pl-5 shadow-[0_14px_36px_-16px_rgba(40,30,80,0.22)] backdrop-blur-xl transition focus-within:bg-white focus-within:ring-4 focus-within:ring-neutral-950/5">
+        <div className="flex items-end gap-2 rounded-inner border border-white/90 bg-white/85 p-2 pl-5 shadow-[0_14px_36px_-16px_rgba(40,30,80,0.22)] backdrop-blur-xl transition focus-within:bg-white focus-within:ring-4 focus-within:ring-neutral-950/5">
           <label htmlFor="composer" className="sr-only">
             Message {party?.name}
           </label>
@@ -244,7 +244,7 @@ export function Thread({ role, conversation, party, campaign, newTarget, basePat
             type="submit"
             aria-label="Send message"
             disabled={!draft.trim() || send.isPending}
-            className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white"
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white"
           >
             <SendHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
           </button>

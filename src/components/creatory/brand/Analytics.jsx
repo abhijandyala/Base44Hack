@@ -80,7 +80,7 @@ export default function BrandAnalytics() {
 
   return (
     <AppPage title="Analytics" subtitle="Views, videos and creators across your campaigns — no ad spend required.">
-      <div className="mx-auto max-w-[1600px]">
+      <div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" leftIcon={Download} onClick={exportCsv} disabled={!series.length}>
             Export
@@ -108,10 +108,10 @@ export default function BrandAnalytics() {
             />
           </div>
         ) : (
-          <div className="mt-6 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-3">
-              <section className="space-y-3" aria-label="Performance">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0 space-y-4">
+              <section className="space-y-4" aria-label="Performance">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {kpis.map((k, i) => (
                     <FadeIn key={k.label} delay={loadingKpi ? 0 : i * 0.04}>
                       <MetricTile {...k} loading={loadingKpi} className="h-full" />
@@ -126,35 +126,35 @@ export default function BrandAnalytics() {
               <Audience loading={apps.isLoading} applications={applications} />
             </div>
 
-            <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start">
-              <WidgetCard title="Summary" bodyClassName="px-5 pb-3 pt-1">
+            <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+              <WidgetCard title="Summary">
                 <dl className="divide-y divide-neutral-900/5">
                   {side.map((s, i) => (
-                    <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03} className="flex items-center gap-3 py-2.5">
+                    <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03} className="flex items-center gap-3 py-3">
                       <IconDot icon={s.icon} size="sm" />
                       <dt className="min-w-0 flex-1 text-sm text-neutral-600">{s.label}</dt>
-                      {loadingKpi ? <Skeleton className="h-5 w-10 rounded bg-white/80" /> : <dd className="text-lg font-medium tabular-nums text-neutral-950">{s.value}</dd>}
+                      {loadingKpi ? <Skeleton className="h-5 w-10 rounded-md bg-white/80" /> : <dd className="text-lg font-medium tabular-nums text-neutral-950">{s.value}</dd>}
                     </FadeIn>
                   ))}
                 </dl>
               </WidgetCard>
-              <section className={cn(PANEL, 'p-5')}>
-                <h3 className="mb-3 flex items-center gap-1.5 text-lg font-medium tracking-tight">
+              <section className={cn(PANEL, 'p-5 sm:p-6')}>
+                <h3 className="mb-4 flex items-center gap-1.5 text-lg font-medium tracking-tight">
                   Post activity
                   <span title="Videos submitted per day across your campaigns." className="text-neutral-400">
                     <Info className="size-4" aria-label="Videos submitted per day across your campaigns." />
                   </span>
                 </h3>
-                {subs.isLoading ? <Skeleton className="h-28 w-full bg-white/80" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
+                {subs.isLoading ? <Skeleton className="h-28 w-full rounded-inner bg-white/80" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
                 <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-neutral-500">
                   Fewer
                   {['bg-neutral-900/[0.06]', 'bg-blue-200', 'bg-blue-400', 'bg-blue-600'].map((c) => (
-                    <span key={c} className={cn('size-2.5 rounded-[3px]', c)} aria-hidden />
+                    <span key={c} className={cn('size-2.5 rounded-sm', c)} aria-hidden />
                   ))}
                   More
                 </div>
               </section>
-              <section className={cn(PANEL, 'flex items-center gap-3 p-5')}>
+              <section className={cn(PANEL, 'flex items-center gap-3 p-5 sm:p-6')}>
                 <IconDot icon={CheckCircle2} />
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Data is up to date</p>
@@ -176,7 +176,6 @@ function TopPosts({ loading, approved }) {
     <WidgetCard
       title="Top posts"
       sub="Approved videos from your creators"
-      bodyClassName="p-5 pt-3"
       action={
           <SegmentedControl
             size="sm"
@@ -192,7 +191,7 @@ function TopPosts({ loading, approved }) {
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="aspect-[9/16] rounded-2xl bg-white/80" />
+              <Skeleton key={i} className="aspect-[9/16] rounded-inner bg-white/80" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -202,7 +201,7 @@ function TopPosts({ loading, approved }) {
             <AnimatePresence>
               {items.map((s) => (
                 <motion.li key={s.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-w-0">
-                  <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-2xl" />
+                  <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-inner" />
                   <p className="mt-1.5 truncate text-xs font-medium text-neutral-800">{s.creator?.name}</p>
                   <p className="truncate text-[11px] text-neutral-500">{s.campaign?.title}</p>
                 </motion.li>
@@ -240,9 +239,9 @@ function TopCreators({ loading, applications, submissions }) {
   const toggle = (key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))
 
   return (
-    <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="px-2 pb-3 pt-2">
+    <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="-mx-4">
         {loading ? (
-          <RowsSkeleton rows={4} className="p-3" />
+          <RowsSkeleton rows={4} className="px-4" />
         ) : rows.length === 0 ? (
           <MiniEmpty icon={Users} title="No creators yet" description="Creator performance shows up once creators apply to your campaigns." action={<Link to="/brand/discover"><Button variant="outline" size="sm">Find creators</Button></Link>} />
         ) : (
@@ -318,7 +317,7 @@ function Audience({ loading, applications }) {
   }, [applications])
 
   return (
-    <WidgetCard title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'} bodyClassName="p-5 pt-3">
+    <WidgetCard title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'}>
         {loading ? (
           <RowsSkeleton rows={3} />
         ) : rows.length === 0 ? (

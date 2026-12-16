@@ -42,7 +42,7 @@ function PickerBody({ role, selfId, conversations, onPick }) {
       {q.isPending ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-14 rounded-2xl" />
+            <Skeleton key={i} className="h-14 rounded-inner" />
           ))}
         </div>
       ) : q.isError ? (
@@ -61,7 +61,7 @@ function PickerBody({ role, selfId, conversations, onPick }) {
               <button
                 type="button"
                 onClick={() => onPick(p)}
-                className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-neutral-950/[0.04] focus-visible:bg-neutral-950/[0.06] focus-visible:outline-none"
+                className="flex w-full items-center gap-3 rounded-inner px-2 py-2 text-left hover:bg-neutral-950/[0.04] focus-visible:bg-neutral-950/[0.06] focus-visible:outline-none"
               >
                 <PartyAvatar party={p} size={36} />
                 <span className="min-w-0 flex-1">

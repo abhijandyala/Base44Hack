@@ -61,7 +61,7 @@ export default function Jobs() {
         </Link>
       }
     >
-      <div className="mx-auto max-w-[1600px]">
+      <div>
         <div className="-mx-1 mb-5 overflow-x-auto px-1 pb-1">
           <SegmentedControl options={TABS.map(({ value, label }) => ({ value, label, count: loading ? undefined : groups[value].length }))} value={tab} onChange={setTab} />
         </div>
@@ -94,7 +94,7 @@ export default function Jobs() {
                   />
                 </Card>
               ) : (
-                <Card className="px-3 py-2 sm:px-4">
+                <Card className="px-4 py-2 sm:px-5">
                   <motion.ul variants={stagger.container} initial="hidden" animate="show" className="divide-y divide-neutral-900/5">
                     {rows.map((r) => (
                       <motion.li key={r.app.id} variants={stagger.item}>
@@ -123,7 +123,7 @@ function JobRow({ row, creatorId }) {
     <div className="group flex flex-col gap-4 px-1 py-4 md:flex-row md:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <Link {...workspace} className="relative shrink-0" tabIndex={-1} aria-hidden>
-          <CoverImage seed={c.cover_seed} image={c.cover_url} className="h-[72px] w-[88px] rounded-2xl" />
+          <CoverImage seed={c.cover_seed} image={c.cover_url} className="h-[72px] w-[88px] rounded-inner" />
           <BrandLogo brand={c.brand} size={26} className="absolute -bottom-1.5 -right-1.5 rounded-full ring-2 ring-white" />
         </Link>
         <div className="min-w-0">
@@ -218,10 +218,10 @@ function NextAction({ stage, latest, campaign, creatorId, workspace }) {
 
 function JobsSkeleton() {
   return (
-    <Card className="divide-y divide-neutral-900/5 px-4 py-2">
+    <Card className="divide-y divide-neutral-900/5 px-4 py-2 sm:px-5">
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-4 py-4">
-          <Skeleton className="h-[72px] w-[88px] rounded-2xl" />
+          <Skeleton className="h-[72px] w-[88px] rounded-inner" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-1/4" />
