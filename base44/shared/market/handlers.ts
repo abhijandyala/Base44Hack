@@ -134,16 +134,7 @@ return {
     const submissions = await Promise.all(list.map(async (s) => ({ ...withPeople(db, s), video_url: await signVideo(s.video_ref) })))
     return { submissions }
   },
-  review_submission({ submission_id, action, feedback }) {
-    const submission = byId(db.submissions, submission_id)
-    if (!submission) fail('not_found', 'Submission not found.')
-    if (action === 'request_changes' && !String(feedback || '').trim()) {
-      fail('invalid_input', 'Tell the creator what to change.', [{ field: 'feedback', message: 'Tell the creator what to change.' }])
-    }
-    submission.status = action === 'approve' ? 'approved' : 'changes_requested'
-    submission.feedback = feedback || submission.feedback
-    return { submission: withPeople(db, submission) }
-  },
+
 
   // Creator
   apply_to_campaign({ campaign_id, creator_id, pitch }) {

@@ -1,11 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import Applicants from '@/components/creatory/brand/Applicants'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Retired in Phase 6: the old campaign applicants page. Brands review videos on a posting now.
 export const Route = createFileRoute('/brand/applicants')({
-  validateSearch: (s) => ({ campaign: typeof s.campaign === 'string' ? s.campaign : undefined }),
-  component: RouteComponent,
+  beforeLoad: () => {
+    throw redirect({ to: '/brand/postings', replace: true })
+  },
 })
-
-function RouteComponent() {
-  return <Applicants />
-}

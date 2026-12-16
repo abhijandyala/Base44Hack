@@ -107,7 +107,6 @@ export const api = {
   reviewApplication: (p) => call('review_application', p),
   inviteCreator: (p) => call('invite_creator', p),
   listSubmissions: (p) => call('list_submissions', p),
-  reviewSubmission: (p) => call('review_submission', p),
   applyToCampaign: (p) => call('apply_to_campaign', p),
   uploadVideo: (p) => call('upload_video', p),
   submitContent: (p) => call('submit_content', p),

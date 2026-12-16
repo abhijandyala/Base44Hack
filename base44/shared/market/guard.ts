@@ -160,15 +160,7 @@ export const RULES = {
     if (!byId(db.creators, requireId(safe.creator_id, "creator_id"))) throw notFound("Creator");
     return safe;
   },
-  async review_submission(input, db, ctx) {
-    const safe = pick(input, { submission_id: id, action: oneOf(["approve", "request_changes"]), feedback: str(2000) });
-    const submission = byId(db.submissions, requireId(safe.submission_id, "submission_id"));
-    const campaign = submission && byId(db.campaigns, submission.campaign_id);
-    if (!campaign) throw notFound("Submission");
-    await asBrand(ctx, campaign.brand_id, { write: true });
-    if (!safe.action) throw bad("action", "action is required");
-    return safe;
-  },
+
 
   // Creator
   async apply_to_campaign(input, db, ctx) {

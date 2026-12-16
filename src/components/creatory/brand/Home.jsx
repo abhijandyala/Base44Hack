@@ -56,7 +56,7 @@ export default function BrandHome() {
 
   const { next_action, counts, postings_needing_review, plays_7d, wallet } = q.data
   const tiles = [
-    { icon: Film, label: 'Videos to pick', value: counts.videos_ready, to: '/brand/submissions', strong: counts.videos_ready > 0 },
+    { icon: Film, label: 'Videos to pick', value: counts.videos_ready, to: '/brand/postings', strong: counts.videos_ready > 0 },
     { icon: Megaphone, label: 'Open postings', value: counts.postings_open, to: '/brand/postings' },
     { icon: CheckCircle2, label: 'Answers live', value: counts.answers_live, to: '/brand/postings' },
     { icon: MessageCircleQuestion, label: 'Questions to check', value: counts.questions_suggested, to: '/brand/questions' },

@@ -211,7 +211,7 @@ function TopPosts({ loading, approved }) {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <MiniEmpty icon={FileVideo} title="No posts yet" description="Videos appear here once you approve your first submission." action={<Link to="/brand/submissions"><Button variant="outline" size="sm">Go to submissions</Button></Link>} />
+          <MiniEmpty icon={FileVideo} title="No posts yet" description="Videos appear here once you approve your first submission." action={<Link to="/brand/postings"><Button variant="outline" size="sm">Go to postings</Button></Link>} />
         ) : (
           <motion.ul layout className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <AnimatePresence>

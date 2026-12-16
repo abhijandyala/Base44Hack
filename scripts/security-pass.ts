@@ -126,8 +126,6 @@ await t("invite_creator", "wrong", "invite to another brand's job", "403", { cam
 await t("list_submissions", "anon", "a brand's videos", "401", { brand_id: STAGING_BRAND });
 await t("list_submissions", "wrong", "another brand's videos", "403", { brand_id: SB });
 await t("list_submissions", "wrong", "another creator's videos", "404", { creator_id: SC });
-await t("review_submission", "anon", "approve a video", "401", { submission_id: "sec_sub_stranger", action: "approve" });
-await t("review_submission", "wrong", "approve another brand's video", "403", { submission_id: "sec_sub_stranger", action: "approve" });
 
 await t("apply_to_campaign", "anon", "apply as a real creator", "401", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR });
 await t("apply_to_campaign", "wrong", "apply as another creator", "404", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: SC });
