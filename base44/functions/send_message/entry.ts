@@ -30,12 +30,13 @@ export default handle(async ({ req, input }) => {
   const brand = await getById(db.Brand, out.pair.brand_id);
   const creator = await getById(db.CreatorProfile, out.pair.creator_id);
   const preview = out.message.body.slice(0, 140);
+  const to_side = side === "brand" ? "creator" : "brand";
+  const from_name = side === "brand" ? (brand?.name ?? "A brand") : (creator?.first_name ?? "A creator");
   const targets = side === "brand"
-    ? (creator?.user_id ? [{ user_id: creator.user_id, title: `${brand?.name ?? "A brand"} sent you a message`, link: `/creator/messages?conversation=${out.conversation_id}` }] : [])
-    : (await db.BrandMember.filter({ brand_id: out.pair.brand_id, status: "active" }, "-created_date", 20)).map((m) => ({ user_id: m.user_id, title: `${creator?.first_name ?? "A creator"} replied`, link: `/brand/messages?conversation=${out.conversation_id}` }));
-  for (const t of targets) {
-    if (!t.user_id) continue;
-    await notify(caller, { user_id: t.user_id, event: "new_message", title: t.title, body: preview, link: t.link, data: { conversation_id: out.conversation_id }, app_url }).catch((e) => console.warn("new_message notify failed", e?.message));
+    ? (creator?.user_id ? [creator.user_id] : [])
+    : (await db.BrandMember.filter({ brand_id: out.pair.brand_id, status: "active" }, "-created_date", 20)).map((m) => m.user_id).filter((u) => u && u !== caller.user_id);
+  for (const user_id of targets) {
+    await notify(caller, { user_id, event: "new_message", data: { conversation_id: out.conversation_id, from_name, preview, to_side }, app_url }).catch((e) => console.warn("new_message notify failed", e?.message));
   }
   return { message: out.message, conversation_id: out.conversation_id };
 });

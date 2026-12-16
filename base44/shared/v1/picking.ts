@@ -20,16 +20,12 @@ async function members(db, brand_id) {
 
 async function tellTeam(db, notify, posting, n) {
   for (const m of await members(db, posting.brand_id)) {
-    await notify({ user_id: m.user_id, event: "picking_reminder", link: `/brand/postings/${posting.id}`, data: { posting_id: posting.id }, ...n }).catch((e) =>
+    await notify({ user_id: m.user_id, event: "picking_reminder", data: { posting_id: posting.id, question: posting.question_text ?? "your posting", closes_at: posting.picking_closes_at, ...n } }).catch((e) =>
       console.warn("picking notify failed", posting.id, e?.message),
     );
   }
 }
 
-const whenText = (at, now) => {
-  const days = Math.max(1, Math.round((Date.parse(at) - now) / DAY));
-  return days === 1 ? "tomorrow" : `in ${days} days`;
-};
 
 async function questionBack(db, posting) {
   const q = posting.question_id ? await getById(db.BrandQuestion, posting.question_id) : null;
@@ -58,10 +54,7 @@ export async function postingDeadline({ db, railway, notify, ref_id, now }) {
     await questionBack(db, p);
   } else {
     const ready = waiting.filter((s) => s.status === "ready").length;
-    await tellTeam(db, notify, next, {
-      title: "Time to pick your answers",
-      body: `"${p.question_text ?? "Your posting"}" stopped taking videos. ${ready ? `${ready} ${ready === 1 ? "is" : "are"} ready to pick` : "Videos are still being checked"}; picking closes ${whenText(patch.picking_closes_at, now.getTime())}.`,
-    });
+    await tellTeam(db, notify, next, { started: true, ready, now: now.getTime() });
   }
   return { ok: true, status: patch.status };
 }
@@ -73,10 +66,7 @@ export async function pickingReminder({ db, notify, ref_id, now }) {
   const ready = (await db.Submission.filter({ posting_id: p.id, status: "ready" }, "-created_date", 500)).length;
   const left = Math.max(0, (p.answers_wanted ?? 1) - (p.approved_count ?? 0));
   if (ready > 0 && left > 0) {
-    await tellTeam(db, notify, p, {
-      title: `Picking closes ${whenText(p.picking_closes_at, now.getTime())}`,
-      body: `${ready} ${ready === 1 ? "video is" : "videos are"} waiting on "${p.question_text ?? "your posting"}". Anything you don't pick by then won't be used.`,
-    });
+    await tellTeam(db, notify, p, { ready, now: now.getTime() });
   }
   const again = nextReminderAt(p.picking_closes_at, now.getTime());
   return again ? { ok: true, reminded: ready > 0, next: { key: key("picking_reminder", p.id), fire_at: again } } : { ok: true, reminded: ready > 0 };

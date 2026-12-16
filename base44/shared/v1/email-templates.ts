@@ -17,6 +17,17 @@ export function escapeHtml(value) {
 }
 
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] || "there";
+const job = (data) => `/creator/marketplace/${data.posting_id}`;
+const money = (cents) => {
+  const n = Number(cents ?? 0) / 100;
+  return `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+};
+const DAY = 86_400_000;
+const whenLeft = (iso, now = Date.now()) => {
+  const days = Math.max(1, Math.round((Date.parse(iso) - Number(now ?? Date.now())) / DAY));
+  return days === 1 ? "tomorrow" : `in ${days} days`;
+};
+const dateText = (iso) => new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
 export const TEMPLATES = {
   // data: { side: "brand" | "creator", name?, brand_name? }
@@ -86,6 +97,87 @@ export const TEMPLATES = {
       : `It passed our checks and is ready to pick for "${data.question}".`,
     cta: { label: "Watch it", path: data.submission_id ? `/brand/videos/${data.submission_id}` : `/brand/postings/${data.posting_id}` },
   }),
+  // data: { posting_id, question, brand_name, brief_item, note }
+  changes_requested: (data) => ({
+    title: `${data.brand_name ?? "The brand"} asked for one change`,
+    body: `${data.brief_item}: ${data.note}`,
+    link: job(data),
+    subject: `One change and your video is done`,
+    heading: `${data.brand_name ?? "The brand"} asked for one change.`,
+    paragraph: `On "${data.question}", they'd like this fixed: ${data.brief_item}. "${data.note}" Film it again and send it from the job page. Your spot is saved.`,
+    cta: { label: "Make the change", path: job(data) },
+  }),
+  // data: { posting_id, question, brand_name, price_cents }
+  submission_approved: (data) => ({
+    title: `${data.brand_name ?? "The brand"} approved your video`,
+    body: `You earned ${money(data.price_cents)} for "${data.question}".`,
+    link: job(data),
+    subject: `You earned ${money(data.price_cents)}`,
+    heading: `Approved. You earned ${money(data.price_cents)}.`,
+    paragraph: `${data.brand_name ?? "The brand"} picked your answer to "${data.question}". Shoppers will see it on their product page.`,
+    cta: { label: "See your job", path: job(data) },
+  }),
+  // data: { posting_id, question, brand_name, reason, note? }
+  submission_declined: (data) => ({
+    title: `${data.brand_name ?? "The brand"} didn't approve your video`,
+    body: `${data.reason}.${data.note ? ` ${data.note}` : ""}`,
+    link: job(data),
+    subject: `About your video for ${data.brand_name ?? "the brand"}`,
+    heading: "This one wasn't approved.",
+    paragraph: `${data.brand_name ?? "The brand"} didn't approve your answer to "${data.question}". Their reason: ${String(data.reason ?? "").toLowerCase()}.${data.note ? ` "${data.note}"` : ""} There are more jobs for things you own.`,
+    cta: { label: "Find another job", path: "/creator/marketplace" },
+  }),
+  // data: { posting_id, question, brand_name, because: "posting_complete" | "picking_closed" }
+  submission_not_picked: (data) => ({
+    title: "Your video wasn't picked this time",
+    body: data.because === "picking_closed" ? "The brand's picking window closed." : `"${data.question}" has all its answers now.`,
+    link: "/creator/marketplace",
+    subject: "Your video wasn't picked this time",
+    heading: "Not picked this time.",
+    paragraph:
+      data.because === "picking_closed"
+        ? `${data.brand_name ?? "The brand"} closed "${data.question}" without picking your video. That's about timing, not you. Your spot is free for other jobs.`
+        : `${data.brand_name ?? "The brand"} already has every answer it wanted for "${data.question}". Your spot is free for other jobs.`,
+    cta: { label: "Find another job", path: "/creator/marketplace" },
+  }),
+  // data: { posting_id, question, ready, closes_at, started? }
+  picking_reminder: (data) => {
+    const when = whenLeft(data.closes_at, data.now);
+    const ready = Number(data.ready ?? 0);
+    const videos = `${ready} ${ready === 1 ? "video is" : "videos are"}`;
+    return data.started
+      ? {
+          title: "Time to pick your answers",
+          body: ready ? `${videos} ready. Picking closes ${when}.` : `Videos are still being checked. Picking closes ${when}.`,
+          link: `/brand/postings/${data.posting_id}`,
+          subject: `Pick your answers for "${data.question}"`,
+          heading: "Time to pick your answers.",
+          paragraph: `"${data.question}" stopped taking videos. ${ready ? `${videos} ready to pick.` : "Videos are still being checked."} You have until ${dateText(data.closes_at)}; anything not picked by then won't be used.`,
+          cta: { label: "Pick answers", path: `/brand/postings/${data.posting_id}` },
+        }
+      : {
+          title: `Picking closes ${when}`,
+          body: `${videos} waiting on "${data.question}".`,
+          link: `/brand/postings/${data.posting_id}`,
+          subject: `Picking closes ${when}: "${data.question}"`,
+          heading: `Picking closes ${when}.`,
+          paragraph: `${videos} waiting on "${data.question}". Anything you don't pick by ${dateText(data.closes_at)} won't be used.`,
+          cta: { label: "Pick answers", path: `/brand/postings/${data.posting_id}` },
+        };
+  },
+  // data: { conversation_id, from_name, preview, to_side: "brand" | "creator" }
+  new_message: (data) => {
+    const path = `/${data.to_side === "brand" ? "brand" : "creator"}/messages?conversation=${data.conversation_id}`;
+    return {
+      title: `${data.from_name} sent you a message`,
+      body: data.preview,
+      link: path,
+      subject: `New message from ${data.from_name}`,
+      heading: `${data.from_name} sent you a message.`,
+      paragraph: `"${data.preview}"`,
+      cta: { label: "Reply", path },
+    };
+  },
   ownership_verified: (data) => ({
     title: `Your ${data.item_label} is verified`,
     body: "Brands see the check mark when you apply.",

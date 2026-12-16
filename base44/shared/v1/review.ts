@@ -63,6 +63,9 @@ async function audit(db, { actor, action, sub, before, after, note }) {
   }
 }
 
+// What every creator email about a posting needs.
+const about = (posting, brand) => ({ posting_id: posting.id, question: posting.question_text ?? "this job", brand_name: brand?.name ?? "The brand" });
+
 async function tell(deps, creator, input) {
   if (!creator?.user_id || !deps.notify) return;
   try {
@@ -83,12 +86,12 @@ function assertPickable(sub, posting) {
 // creator told, and its spot released. `because` is posting_complete or picking_closed.
 export async function retireLeftovers(db, posting, { statuses = ["ready"], because, now, deps }) {
   const leftovers = (await db.Submission.filter({ posting_id: posting.id }, "-created_date", 1000)).filter((s) => statuses.includes(s.status));
-  const why = because === "picking_closed" ? "The brand's picking window closed." : `"${posting.question_text ?? "This job"}" has all its answers now.`;
+  const brand = leftovers.length ? await getById(db.Brand, posting.brand_id) : null;
   for (const s of leftovers) {
     await db.Submission.update(s.id, { status: "not_picked", decided_at: now.toISOString() });
     await audit(db, { actor: "system", action: "submission.not_picked", sub: s, before: { status: s.status }, after: { status: "not_picked", because } });
     const creator = await getById(db.CreatorProfile, s.creator_id);
-    await tell(deps, creator, { event: "submission_not_picked", title: "Your video wasn't picked this time", body: why, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: s.id } });
+    await tell(deps, creator, { event: "submission_not_picked", data: { ...about(posting, brand), submission_id: s.id, because } });
     if (deps.railway) await releaseSpot(db, deps.railway, posting, s.creator_id);
   }
   return leftovers.length;
@@ -131,7 +134,7 @@ async function approve(db, { sub, posting, actor, license_version, deps, now }) 
   const count = approved.length + 1;
   const patch = { approved_count: count };
   await db.Posting.update(posting.id, patch);
-  await tell(deps, creator, { event: "submission_approved", title: "Your video was approved", body: `${brand?.name ?? "The brand"} picked your answer to "${posting.question_text ?? "their question"}".`, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: sub.id } });
+  await tell(deps, creator, { event: "submission_approved", data: { ...about(posting, brand), submission_id: sub.id, price_cents: posting.price_cents ?? 0 } });
   let notPicked = 0;
   if (count >= wanted) notPicked = await completePosting(db, { ...posting, ...patch }, { actor, now, deps });
   return { approved_count: count, status: count >= wanted ? "completed" : posting.status, not_picked: notPicked };
@@ -142,7 +145,7 @@ async function decline(db, { sub, posting, actor, reason_code, note, deps, now }
   await db.Submission.update(sub.id, { status: "declined", decline: { reason_code, ...(note ? { note } : {}) }, decided_by: actor, decided_at: now.toISOString() });
   await audit(db, { actor, action: "submission.declined", sub, before: { status: sub.status }, after: { status: "declined", reason_code }, note });
   const creator = await getById(db.CreatorProfile, sub.creator_id);
-  await tell(deps, creator, { event: "submission_declined", title: "Your video wasn't approved", body: `${DECLINE_REASONS[reason_code]}.${note ? ` ${note}` : ""}`, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: sub.id, reason_code } });
+  await tell(deps, creator, { event: "submission_declined", data: { ...about(posting, await getById(db.Brand, posting.brand_id)), submission_id: sub.id, reason_code, reason: DECLINE_REASONS[reason_code], ...(note ? { note } : {}) } });
   if (deps.railway) await releaseSpot(db, deps.railway, posting, sub.creator_id);
   return { approved_count: posting.approved_count ?? 0, status: posting.status };
 }
@@ -154,7 +157,7 @@ async function requestChanges(db, { sub, posting, actor, brief_item, note, deps,
   if (await revisionUsed(db, sub)) throw state("revision_used", "You already asked for a change on this video.");
   await db.Submission.update(sub.id, { status: "changes_requested", changes: { brief_item: items[brief_item], note: note.trim(), at: now.toISOString() }, decided_by: actor, decided_at: now.toISOString() });
   const creator = await getById(db.CreatorProfile, sub.creator_id);
-  await tell(deps, creator, { event: "changes_requested", title: "One change, then you're done", body: `${items[brief_item]}: ${note.trim()}`, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: sub.id } });
+  await tell(deps, creator, { event: "changes_requested", data: { ...about(posting, await getById(db.Brand, posting.brand_id)), submission_id: sub.id, brief_item: items[brief_item], note: note.trim() } });
   return { approved_count: posting.approved_count ?? 0, status: posting.status };
 }
 
