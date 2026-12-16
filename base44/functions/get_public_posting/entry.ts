@@ -1,7 +1,9 @@
 import { allowFields, getById, getUser, isRecordId } from "../../shared/access.ts";
+import { DEMO_CREATOR_ID } from "../../shared/v1/creator-read.ts";
 import { marketContext } from "../../shared/market/guard.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { isListed, publicPostingOut } from "../../shared/v1/public-postings.ts";
+import { creatorJob, liveItems } from "../../shared/v1/marketplace.ts";
 
 const MINE = ["uploading", "processing", "checking", "ready", "changes_requested", "approved", "declined", "failed_check", "not_picked"];
 
@@ -10,7 +12,7 @@ const MINE = ["uploading", "processing", "checking", "ready", "changes_requested
 // Drafts, closed postings and suspended brands are not_found.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
-  const data = allowFields(input, ["posting_id"]);
+  const data = allowFields(input, ["posting_id", "creator_id"]);
   if (!isRecordId(data.posting_id)) throw new ApiError("not_found", "This job isn't open.");
   const db = caller.base44.asServiceRole.entities;
   const posting = await getById(db.Posting, data.posting_id);
@@ -18,14 +20,23 @@ export default handle(async ({ req, input }) => {
   const [brand, product] = await Promise.all([getById(db.Brand, posting.brand_id), getById(db.BrandProduct, posting.product_id)]);
   if (!isListed(posting, brand)) throw new ApiError("not_found", "This job isn't open.");
 
-  const viewer = { signed_in: caller.is_signed_in };
-  if (caller.is_signed_in) {
-    const [creator] = await db.CreatorProfile.filter({ user_id: caller.user_id });
+  // The localhost demo creator (creator_maya…) reads as that seeded creator off live.
+  const demoCreator = typeof data.creator_id === "string" && DEMO_CREATOR_ID.test(data.creator_id) && !marketContext(caller, req).isLive;
+  const viewer = { signed_in: caller.is_signed_in || demoCreator };
+  if (caller.is_signed_in || demoCreator) {
+    const [creator] = await db.CreatorProfile.filter(demoCreator ? { user_id: `demo:${data.creator_id}`, is_demo: true } : { user_id: caller.user_id });
     if (creator) {
-      const owned = (await db.Ownership.filter({ creator_id: creator.id, product_id: posting.product_id }))[0] ?? null;
-      viewer.owns_item = !!owned;
-      viewer.ownership_id = owned?.id ?? null;
-      const mine = (await db.Submission.filter({ posting_id: posting.id, creator_id: creator.id }, "-created_date", 20)).find((s) => MINE.includes(s.status));
+      const [items, subs] = await Promise.all([
+        db.Ownership.filter({ creator_id: creator.id }, "-created_date", 200),
+        db.Submission.filter({ posting_id: posting.id, creator_id: creator.id }, "-created_date", 20),
+      ]);
+      const job = creatorJob({ posting, brand, product }, { items: liveItems(items), attributes: creator.attributes ?? [], submissions: [] });
+      viewer.owns_item = job.owns_item;
+      viewer.ownership_id = job.ownership_id;
+      viewer.proof = job.proof;
+      viewer.match = job.match;
+      viewer.match_rules = job.match_rules;
+      const mine = subs.find((s) => MINE.includes(s.status));
       viewer.my_submission = mine ? { id: mine.id, status: mine.status } : null;
     }
   }

@@ -8,7 +8,7 @@ import { getById } from "../access.ts";
 import { DEMO_BRAND_IDS, DEMO_CREATOR_IDS } from "./guard.ts";
 
 const BRAND_ID_FNS = new Set(["get_brand"]);
-const CREATOR_ID_FNS = new Set(["get_creator", "save_creator", "get_creator_dashboard", "apply_to_campaign", "submit_content"]);
+const CREATOR_ID_FNS = new Set(["get_creator", "apply_to_campaign", "submit_content"]);
 
 const hostOf = (url) => {
   try {

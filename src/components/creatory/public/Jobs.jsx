@@ -4,7 +4,7 @@
 // UI rules: full width, main text and visuals only, card rule.
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Check, Package, Search, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleHelp, Package, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/creatory/api'
 import { ATTRIBUTE_LABELS, attributeValue } from '@/lib/creatory/attributes'
@@ -26,9 +26,18 @@ export const dollars = (cents) => `$${Math.round(cents / 100)}`
 const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const spotsText = (n) => `${n} ${n === 1 ? 'spot' : 'spots'} left`
 
-export function JobCard({ job, className }) {
+// Inside the creator app the card opens the creator job page and shows how the job
+// fits them: "You own this" or the match result.
+const MATCH_BADGE = {
+  meets: { text: 'You match', cls: 'bg-[#1269C1] text-white' },
+  unknown: { text: 'Add your details', cls: 'bg-white text-neutral-900' },
+  does_not_meet: { text: "Doesn't fit you", cls: 'bg-white/90 text-neutral-600' },
+}
+export function JobCard({ job, className, creator = false }) {
+  const link = creator ? { to: '/creator/marketplace/$campaignId', params: { campaignId: job.id } } : { to: '/jobs/$postingId', params: { postingId: job.id } }
+  const badge = !creator ? null : job.owns_item ? { text: 'You own this', cls: 'bg-[#1269C1] text-white', Icon: BadgeCheck } : MATCH_BADGE[job.match]
   return (
-    <Link to="/jobs/$postingId" params={{ postingId: job.id }} className={cn(CARD, 'group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md', className)}>
+    <Link {...link} className={cn(CARD, 'group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md', className)}>
       <div className="relative aspect-[4/3] bg-neutral-100">
         {job.product?.image_url ? (
           <img src={job.product.image_url} alt="" loading="lazy" className="size-full object-cover" />
@@ -38,6 +47,13 @@ export function JobCard({ job, className }) {
           </span>
         )}
         <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1.5 text-[17px] font-medium text-neutral-950 shadow-sm">{dollars(job.price_cents)}</span>
+        {badge && (
+          <span className={cn('absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] font-medium shadow-sm', badge.cls)}>
+            {badge.Icon && <badge.Icon className="size-4" aria-hidden />}
+            {badge.text}
+          </span>
+        )}
+        {creator && job.my_submission && <span className="absolute right-4 top-4 rounded-full bg-neutral-950 px-3 py-1.5 text-[15px] font-medium text-white shadow-sm">Video sent</span>}
       </div>
       <div className="flex flex-1 flex-col gap-4 p-6">
         <p className="text-[20px] font-medium leading-snug tracking-tight text-neutral-950">“{job.question_text}”</p>
@@ -54,27 +70,32 @@ export function JobCard({ job, className }) {
 }
 
 // Shown wherever there are no open jobs yet (landing plan, item 8).
-export function DropSoon({ className }) {
+export function DropSoon({ className, cta = true }) {
   return (
     <section className={cn('flex flex-col items-start gap-6 rounded-card bg-[#1269C1] p-8 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10', className)}>
       <p className="max-w-2xl text-[30px] font-medium leading-tight tracking-tight sm:text-[40px]">First jobs drop soon.</p>
-      <Link to="/join" search={{ side: 'creator' }}>
-        <Button variant="soft" size="lg" className="bg-white text-[#1269C1] hover:bg-white/90">
-          Get notified <ArrowRight className="size-4" aria-hidden />
-        </Button>
-      </Link>
+      {cta && (
+        <Link to="/join" search={{ side: 'creator' }}>
+          <Button variant="soft" size="lg" className="bg-white text-[#1269C1] hover:bg-white/90">
+            Get notified <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        </Link>
+      )}
     </section>
   )
 }
 
-export default function Jobs() {
+export default function Jobs({ creator = false }) {
   const search = useSearch({ strict: false })
   const navigate = useNavigate()
+  const mine = creator && search.mine === true
+  const { user } = useSession()
+  const asDemo = creator && user?.method === 'demo' ? { creator_id: user.creator_id } : {}
   const category = JOB_CATEGORIES.some((c) => c.value === search.category) ? search.category : undefined
   const q = search.q || undefined
   const [text, setText] = useState(q ?? '')
   const pushed = useRef(q ?? '')
-  const setParams = (patch) => navigate({ to: '/marketplace', search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })
+  const setParams = (patch) => navigate({ to: creator ? '/creator/marketplace' : '/marketplace', search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })
   useEffect(() => {
     const next = text.trim()
     if (next === pushed.current) return
@@ -85,29 +106,31 @@ export default function Jobs() {
     return () => clearTimeout(t)
   }, [text])
 
-  const filters = { q, category }
+  const filters = creator ? { q, category, ...(mine ? { for_my_items: true } : {}), ...asDemo } : { q, category }
+  const fetchPage = creator ? api.listMarketplace : api.listPublicPostings
   const list = useInfiniteQuery({
-    queryKey: ['public-postings', 'grid', filters],
-    queryFn: ({ pageParam }) => api.listPublicPostings({ ...filters, cursor: pageParam }),
+    queryKey: [creator ? 'marketplace' : 'public-postings', 'grid', filters],
+    queryFn: ({ pageParam }) => fetchPage({ ...filters, cursor: pageParam }),
     initialPageParam: undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     placeholderData: keepPreviousData,
   })
-  const all = useQuery({ queryKey: ['public-postings', {}], queryFn: () => api.listPublicPostings({}) })
+  const all = useQuery({ queryKey: [creator ? 'marketplace' : 'public-postings', {}], queryFn: () => fetchPage(asDemo) })
+  const ownedTotal = all.data?.owned_total ?? 0
   const items = list.data?.pages.flatMap((p) => p.items ?? []) ?? []
   const none = all.isSuccess && (all.data.items ?? []).length === 0
-  const hasFilters = !!(q || category)
+  const hasFilters = !!(q || category || mine)
   const clear = () => {
     setText('')
     pushed.current = ''
-    setParams({ q: undefined, category: undefined })
+    setParams({ q: undefined, category: undefined, mine: undefined })
   }
 
   return (
     <div className="space-y-6 px-5 pb-16 pt-8 sm:px-8 lg:px-12">
-      <h1 className="text-[40px] font-medium leading-[1.05] tracking-[-0.03em] text-neutral-950 sm:text-[56px]">Get paid to film what you own.</h1>
+      <h1 className="text-[40px] font-medium leading-[1.05] tracking-[-0.03em] text-neutral-950 sm:text-[56px]">{creator ? 'Jobs for what you own.' : 'Get paid to film what you own.'}</h1>
       {none ? (
-        <DropSoon />
+        <DropSoon cta={!creator} />
       ) : (
         <>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -116,6 +139,12 @@ export default function Jobs() {
               <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-neutral-500" aria-hidden />
               <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search jobs" maxLength={100} className="h-12 w-full rounded-full border border-white/80 bg-white/90 pl-12 pr-4 text-[16px] shadow-sm outline-none focus:border-[#1269C1]/40 focus:ring-4 focus:ring-[#1269C1]/10" />
             </label>
+            {creator && (
+              <button type="button" aria-pressed={mine} onClick={() => setParams({ mine: mine ? undefined : true })} className={cn('inline-flex h-12 items-center gap-2 rounded-full border px-5 text-[16px] font-medium transition', mine ? 'border-[#1269C1] bg-[#1269C1] text-white' : 'border-white/80 bg-white/90 text-neutral-900 shadow-sm hover:border-[#1269C1]/40')}>
+                <BadgeCheck className="size-5" aria-hidden />
+                Things I own{ownedTotal ? ` · ${ownedTotal}` : ''}
+              </button>
+            )}
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Category">
               {[{ value: undefined, label: 'All' }, ...JOB_CATEGORIES].map((c) => {
                 const active = c.value === category
@@ -138,7 +167,12 @@ export default function Jobs() {
             <ErrorState error={list.error} onRetry={() => list.refetch()} />
           ) : items.length === 0 ? (
             <div className={cn(CARD, 'grid place-items-center gap-4 p-10 text-center')}>
-              <p className="text-[22px] font-medium tracking-tight text-neutral-950">No jobs match.</p>
+              <p className="text-[22px] font-medium tracking-tight text-neutral-950">{mine && !q && !category ? 'No open jobs for what you own yet.' : 'No jobs match.'}</p>
+              {mine && (
+                <Link to="/creator/stuff">
+                  <Button variant="primary">Add what you own</Button>
+                </Link>
+              )}
               {hasFilters && (
                 <Button variant="outline" leftIcon={X} onClick={clear}>
                   Clear filters
@@ -149,7 +183,7 @@ export default function Jobs() {
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {items.map((job) => (
                 <li key={job.id}>
-                  <JobCard job={job} />
+                  <JobCard job={job} creator={creator} />
                 </li>
               ))}
             </ul>
@@ -169,10 +203,13 @@ export default function Jobs() {
 
 const OPS = { '>=': 'at least', '<=': 'at most', '=': '' }
 
-export function JobPage() {
-  const { postingId } = useParams({ strict: false })
+// creator: inside the creator app (back to /creator/marketplace, your own match per
+// requirement). notFound: what to show instead when the id isn't an open job.
+export function JobPage({ postingId: idProp, creator = false, notFound } = {}) {
+  const params = useParams({ strict: false })
+  const postingId = idProp ?? params.postingId
   const { user } = useSession()
-  const q = useQuery({ queryKey: ['public-posting', postingId, !!user], queryFn: () => api.getPublicPosting({ posting_id: postingId }), retry: (n, err) => err?.code !== 'not_found' && n < 2 })
+  const q = useQuery({ queryKey: ['public-posting', postingId, !!user, creator], queryFn: () => api.getPublicPosting({ posting_id: postingId, ...(creator && user?.method === 'demo' ? { creator_id: user.creator_id } : {}) }), retry: (n, err) => err?.code !== 'not_found' && n < 2 })
 
   if (q.isPending) {
     return (
@@ -182,13 +219,14 @@ export function JobPage() {
       </div>
     )
   }
+  if (q.isError && notFound && q.error?.code === 'not_found') return notFound
   if (q.isError) {
     return (
       <div className="space-y-6 px-5 pb-16 pt-8 sm:px-8 lg:px-12">
         {q.error?.code === 'not_found' ? (
           <div className={cn(CARD, 'grid place-items-center gap-4 p-10 text-center')}>
             <p className="text-[24px] font-medium tracking-tight text-neutral-950">This job isn't open any more.</p>
-            <Link to="/marketplace">
+            <Link to={creator ? '/creator/marketplace' : '/marketplace'}>
               <Button variant="primary">See open jobs</Button>
             </Link>
           </div>
@@ -208,7 +246,7 @@ export function JobPage() {
 
   return (
     <div className="space-y-4 px-5 pb-16 pt-8 sm:px-8 lg:px-12">
-      <Link to="/marketplace" className="inline-flex items-center gap-2 text-[16px] font-medium text-neutral-700 hover:text-neutral-950">
+      <Link to={creator ? '/creator/marketplace' : '/marketplace'} className="inline-flex items-center gap-2 text-[16px] font-medium text-neutral-700 hover:text-neutral-950">
         <ArrowLeft className="size-4" aria-hidden /> All jobs
       </Link>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -254,14 +292,16 @@ export function JobPage() {
             <div className="space-y-2 text-[17px] text-neutral-800">
               <p>{spotsText(p.spots_left)}</p>
               <p>Closes {shortDate(p.deadline_at)}</p>
-              {p.match.map((m, i) => (
-                <p key={i}>
-                  {ATTRIBUTE_LABELS[m.attribute] ?? m.attribute.replace(/_/g, ' ')} {OPS[m.op]} {attributeValue(m.attribute, m.value)}
-                </p>
-              ))}
-              {p.requires_proof && <p>Proof you own it</p>}
             </div>
-            <ViewerAction viewer={viewer} />
+            {(p.match.length > 0 || p.requires_proof) && (
+              <ul className="space-y-2 border-t border-neutral-900/10 pt-5">
+                {p.match.map((m, i) => (
+                  <Requirement key={i} rule={m} result={viewer.match_rules?.[i]} />
+                ))}
+                {p.requires_proof && <Requirement text="Photo proof you own it" result={viewer.proof === undefined ? undefined : { result: viewer.proof === 'verified' ? 'meets' : 'unknown' }} />}
+              </ul>
+            )}
+            <ViewerAction viewer={viewer} posting={p} />
           </section>
         </aside>
       </div>
@@ -269,7 +309,31 @@ export function JobPage() {
   )
 }
 
-function ViewerAction({ viewer }) {
+const RESULT_ICON = {
+  meets: { Icon: Check, cls: 'bg-[#1269C1] text-white' },
+  unknown: { Icon: CircleHelp, cls: 'bg-neutral-900/5 text-neutral-700' },
+  does_not_meet: { Icon: X, cls: 'bg-red-50 text-red-700' },
+}
+// One "who can answer" line. For a signed-in creator it also says how they fit.
+function Requirement({ rule, text, result }) {
+  const label = text ?? `${ATTRIBUTE_LABELS[rule.attribute] ?? rule.attribute.replace(/_/g, ' ')} ${OPS[rule.op]} ${attributeValue(rule.attribute, rule.value)}`.replace(/\s+/g, ' ')
+  const r = result ? RESULT_ICON[result.result] : null
+  return (
+    <li className="flex items-center gap-3 text-[17px] text-neutral-900">
+      {r ? (
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', r.cls)}>
+          <r.Icon className="size-4" aria-hidden />
+        </span>
+      ) : (
+        <span className="size-2 shrink-0 rounded-full bg-neutral-400" aria-hidden />
+      )}
+      <span className="min-w-0">{label}</span>
+    </li>
+  )
+}
+
+const NOTE = 'rounded-inner px-4 py-3 text-center text-[17px] font-medium'
+function ViewerAction({ viewer, posting }) {
   if (!viewer.signed_in) {
     return (
       <Link to="/join" search={{ side: 'creator' }} className="block">
@@ -279,7 +343,36 @@ function ViewerAction({ viewer }) {
       </Link>
     )
   }
-  if (viewer.my_submission) return <p className="rounded-inner bg-[#1269C1]/10 px-4 py-3 text-center text-[17px] font-medium text-[#1269C1]">You sent a video</p>
-  if (viewer.owns_item) return <p className="rounded-inner bg-emerald-50 px-4 py-3 text-center text-[17px] font-medium text-emerald-800">You own this. Applying opens soon.</p>
-  return <p className="rounded-inner bg-neutral-900/5 px-4 py-3 text-center text-[17px] font-medium text-neutral-800">Applying opens soon.</p>
+  if (viewer.my_submission) return <p className={cn(NOTE, 'bg-[#1269C1]/10 text-[#1269C1]')}>You sent a video</p>
+  if (viewer.owns_item === undefined) return <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>Applying opens soon.</p>
+  if (!viewer.owns_item) {
+    return (
+      <div className="space-y-3">
+        <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>Only people who own it can answer.</p>
+        <Link to="/creator/stuff" className="block">
+          <Button variant="outline" size="lg" className="w-full">
+            I own this
+          </Button>
+        </Link>
+      </div>
+    )
+  }
+  const needsProof = posting.requires_proof && viewer.proof !== 'verified'
+  return (
+    <div className="space-y-3">
+      <p className={cn(NOTE, 'inline-flex w-full items-center justify-center gap-2 bg-[#1269C1] text-white')}>
+        <BadgeCheck className="size-5" aria-hidden />
+        {viewer.proof === 'verified' ? 'You own this · verified' : 'You own this'}
+      </p>
+      {needsProof ? (
+        <Link to="/creator/stuff" className="block">
+          <Button variant="outline" size="lg" className="w-full">
+            Verify it to apply
+          </Button>
+        </Link>
+      ) : (
+        <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>{viewer.match === 'does_not_meet' ? "This one doesn't fit your details." : 'Applying opens soon.'}</p>
+      )}
+    </div>
+  )
 }

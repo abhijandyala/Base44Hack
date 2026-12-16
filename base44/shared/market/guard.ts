@@ -39,21 +39,6 @@ const bool = (v, f) => {
   if (typeof v !== "boolean") throw bad(f, `${f} must be true or false`);
   return v;
 };
-const num = (min, max) => (v, f) => {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) throw bad(f, `${f} must be a number from ${min} to ${max}`);
-  return v;
-};
-const strList = (maxItems, maxLen) => (v, f) => {
-  if (!Array.isArray(v) || v.length > maxItems || v.some((x) => typeof x !== "string" || x.length > maxLen)) throw bad(f, `${f} must be a list of at most ${maxItems} short texts`);
-  return v;
-};
-const listOf = (maxItems, spec) => (v, f) => {
-  if (!Array.isArray(v) || v.length > maxItems) throw bad(f, `${f} must be a list of at most ${maxItems}`);
-  return v.map((item, i) => {
-    if (!isPlain(item)) throw bad(`${f}[${i}]`, "must be an object");
-    return pick(item, spec, `${f}[${i}].`);
-  });
-};
 
 // Keeps only the fields in spec that were sent, each checked. Unknown fields are dropped.
 export function pick(input, spec, prefix = "") {
@@ -67,17 +52,6 @@ export function pick(input, spec, prefix = "") {
 }
 
 const PLATFORM = oneOf(["tiktok", "instagram", "youtube", "facebook", "x", "linkedin"]);
-const CREATOR_FIELDS = {
-  name: str(80),
-  handle: str(40),
-  location: str(80),
-  age: num(13, 120),
-  bio: str(1000),
-  categories: strList(6, 40),
-  content_types: strList(10, 40),
-  platforms: listOf(6, { platform: PLATFORM, handle: str(40), followers: num(0, 1_000_000_000) }),
-  avatar_color: str(16),
-};
 
 // ---------- who is calling ----------
 export function marketContext(caller, req) {
@@ -197,10 +171,6 @@ export const RULES = {
   },
 
   // Creator
-  async save_creator(input, db, ctx) {
-    const creator_id = await asCreator(ctx, input?.creator_id, { write: true });
-    return { creator_id, ...pick(input, CREATOR_FIELDS) };
-  },
   async apply_to_campaign(input, db, ctx) {
     const safe = pick(input, { campaign_id: id, creator_id: id, pitch: str(1000) });
     safe.creator_id = await asCreator(ctx, safe.creator_id, { write: true });
@@ -221,10 +191,6 @@ export const RULES = {
     }
     return safe;
   },
-  async get_creator_dashboard(input, db, ctx) {
-    return { creator_id: await asCreator(ctx, input?.creator_id) };
-  },
-
   // Messages
   async list_conversations(input, db, ctx) {
     const safe = pick(input, { role: oneOf(["brand", "creator"]), brand_id: id, creator_id: id });

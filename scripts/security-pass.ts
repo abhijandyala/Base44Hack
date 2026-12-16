@@ -129,12 +129,6 @@ await t("list_submissions", "wrong", "another creator's videos", "404", { creato
 await t("review_submission", "anon", "approve a video", "401", { submission_id: "sec_sub_stranger", action: "approve" });
 await t("review_submission", "wrong", "approve another brand's video", "403", { submission_id: "sec_sub_stranger", action: "approve" });
 
-await t("save_creator", "anon", "edit a real creator", "401", { creator_id: STAGING_CREATOR, name: "hacked" });
-await t("save_creator", "wrong", "edit another creator", "404", { creator_id: SC, name: "hacked" });
-await t("save_creator", "extra", "own profile + stats, rating, tier, verified", "ok", { creator_id: STAGING_CREATOR, name: "Staging Creator", stats: { views: 9e6, approved: 99 }, rating: { score: 5, count: 99 }, tier: "top", is_verified: true, joined_at: "2000-01-01" }, async () => {
-  const c = await marketRecord("creators", STAGING_CREATOR);
-  return c?.is_verified || c?.tier !== "new" || c?.rating?.score || c?.stats?.approved || c?.joined_at === "2000-01-01" ? `protected field stuck: ${JSON.stringify(c).slice(0, 200)}` : null;
-});
 await t("apply_to_campaign", "anon", "apply as a real creator", "401", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR });
 await t("apply_to_campaign", "wrong", "apply as another creator", "404", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: SC });
 await t("apply_to_campaign", "wrong", "apply to an unlisted draft", "404", { campaign_id: "sec_campaign_stranger", creator_id: STAGING_CREATOR });
@@ -142,8 +136,6 @@ await t("apply_to_campaign", "extra", "own apply + status accepted, fit", "ok", 
 await t("submit_content", "anon", "submit as a real creator", "401", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, video_ref: "sec_video_stranger" });
 await t("submit_content", "wrong", "submit as another creator", "404", { campaign_id: "sec_campaign_stranger", creator_id: SC, video_ref: "sec_video_stranger" });
 await t("submit_content", "wrong", "submit someone else's video", "400", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, video_ref: "sec_video_stranger" });
-await t("get_creator_dashboard", "anon", "a real creator's dashboard", "401", { creator_id: STAGING_CREATOR });
-await t("get_creator_dashboard", "wrong", "another creator's dashboard", "404", { creator_id: SC });
 
 await t("list_conversations", "anon", "a brand's inbox", "401", { role: "brand", brand_id: STAGING_BRAND });
 await t("list_conversations", "wrong", "another brand's inbox", "403", { role: "brand", brand_id: SB });
@@ -366,6 +358,32 @@ await t("get_creator_profile", "anon", "a bad posting id", "400", { creator_id: 
 await E.CreatorProfile.update(SC, { status: "suspended" });
 await t("get_creator_profile", "anon", "a suspended creator", "404", { creator_id: SC });
 await E.CreatorProfile.update(SC, { status: "active" });
+// Phase 4 card 6: creator marketplace and home
+await t("list_marketplace", "anon", "creator jobs, signed out", "401", {});
+await t("list_marketplace", "anon", "signed out, naming a real creator's record id", "401", { creator_id: STAGING_CREATOR });
+await t("get_creator_home", "anon", "signed out, naming a real creator's record id", "401", { creator_id: STAGING_CREATOR });
+await t("get_creator_home", "anon", "the localhost demo creator (staging only)", "ok", { creator_id: "creator_maya" }, (r) => (r.data.creator?.first_name === "Maya" ? null : "not the demo creator"));
+await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
+  const items = r.data.items ?? [];
+  if (items.some((i: any) => "fee_cents" in i || "funded_cents" in i || "wallet_reserved_cents" in i)) return "leaked money fields";
+  if (items.some((i: any) => !["meets", "unknown", "does_not_meet"].includes(i.match) || typeof i.owns_item !== "boolean")) return "missing owns_item or match";
+  const firstNotOwned = items.findIndex((i: any) => !i.owns_item);
+  if (firstNotOwned >= 0 && items.slice(firstNotOwned).some((i: any) => i.owns_item)) return "owned jobs aren't first";
+  return null;
+});
+await t("list_marketplace", "me", "a made-up category", "400", { category: "weapons" });
+await t("list_marketplace", "me", "for_my_items that isn't true/false", "400", { for_my_items: "yes" });
+await t("list_marketplace", "me", "a negative cursor", "400", { cursor: "-5" });
+await t("get_creator_home", "anon", "a creator home, signed out", "401", {});
+await t("get_creator_home", "me", "my home: expected money only", "ok", { creator_id: SC }, (r) => {
+  const e = r.data.earnings;
+  if (e.clearing || e.available || e.paid) return `Phase 8 money showed: ${JSON.stringify(e)}`;
+  const jobs = Object.values(r.data.jobs_by_stage).flat() as any[];
+  if (jobs.some((j) => j.status === "uploading" ? false : !j.posting_id)) return "a job without a posting";
+  if (!r.data.next_action?.kind || !r.data.next_action?.href?.startsWith("/creator")) return "no next step";
+  return null;
+});
+for (const fn of ["save_creator", "get_creator_dashboard"]) await t(fn, "me", "a removed function", "404", {});
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });
@@ -393,7 +411,6 @@ await t("get_task", "wrong", "a well-formed task id that isn't yours", "404", { 
 // Malformed ids are "not found", never a crash
 await t("get_brand_home", "wrong", "a made-up brand id", "404", { brand_id: "not-a-real-id" });
 await t("get_brand_home", "wrong", "a well-formed brand id that doesn't exist", "404", { brand_id: "0123456789abcdef01234567" });
-await t("get_creator_dashboard", "wrong", "a made-up creator id", "404", { creator_id: "not-a-real-id" });
 // ---------- public by design ----------
 await t("get_public_answer", "anon", "public answer page (unknown slug)", "404", { slug: "sec-no-such-answer" });
 await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok", { product_key: "sec-none", question_text: "Does it fit?" }, (r) => (r.data?.answer ? "returned an answer for a product that doesn't exist" : null));

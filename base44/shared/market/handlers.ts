@@ -146,29 +146,6 @@ return {
   },
 
   // Creator
-  save_creator({ creator_id, ...fields }) {
-    let creator = creator_id && byId(db.creators, creator_id)
-    if (creator) Object.assign(creator, fields)
-    else {
-      creator = {
-        id: creator_id || nextId('creator'), // the v1 CreatorProfile id for real creators
-        avatar_color: '#3B82F6',
-        categories: [],
-        platforms: [],
-        stats: { views: 0, engagement_rate: 0, posts: 0, approved: 0, rejected: 0 },
-        rating: { score: 0, count: 0 },
-        tier: 'new',
-        is_verified: false,
-        videos: [],
-        // No made-up 50/50 audience and no "last active" stamped at signup: neither is
-        // recorded in v1, so screens hide them when missing.
-        joined_at: now(),
-        ...fields,
-      }
-      db.creators.push(creator)
-    }
-    return { creator }
-  },
   apply_to_campaign({ campaign_id, creator_id, pitch }) {
     if (!byId(db.campaigns, campaign_id)) fail('not_found', 'This campaign is no longer available.')
     let application = db.applications.find((a) => a.campaign_id === campaign_id && a.creator_id === creator_id)
@@ -188,26 +165,6 @@ return {
     db.submissions.push(submission)
     return { submission: withPeople(db, submission) }
   },
-  get_creator_dashboard({ creator_id }) {
-    const apps = db.applications.filter((a) => a.creator_id === creator_id).map((a) => withPeople(db, a))
-    const creator = byId(db.creators, creator_id)
-    const recommended = db.campaigns
-      .filter((c) => c.is_on_marketplace && c.status === 'active' && !apps.some((a) => a.campaign_id === c.id))
-      .sort((a, b) => (creator?.categories.some((x) => b.categories.includes(x)) ? 1 : 0) - (creator?.categories.some((x) => a.categories.includes(x)) ? 1 : 0))
-      .slice(0, 6)
-      .map((c) => withBrand(db, c))
-    const subs = db.submissions.filter((s) => s.creator_id === creator_id)
-    return {
-      creator,
-      applications: apps,
-      active_jobs: apps.filter((a) => a.status === 'accepted'),
-      invitations: apps.filter((a) => a.status === 'invited'),
-      submissions: subs,
-      recommended,
-      totals: { applied: apps.length, active: apps.filter((a) => a.status === 'accepted').length, approved_videos: subs.filter((s) => s.status === 'approved').length },
-    }
-  },
-
   // Messages (both roles)
   list_conversations({ role, brand_id, creator_id }) {
     const conversations = db.conversations

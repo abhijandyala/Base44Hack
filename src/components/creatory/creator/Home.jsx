@@ -1,56 +1,53 @@
-// Creator Home: one page instead of separate boxes (docs/design/creator-home-references.md).
-// Greeting → money band (big number + Tally-style chart) → one "do this next" line →
-// jobs by stage beside a plain inbox → jobs for things you own. Money comes from lib/creatory/earnings.js.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+// Creator Home (Phase 4 card 6): one page from get_creator_home, real records only.
+// Greeting → money band (expected money; clearing and paid stay $0 until Phase 8) →
+// one "do this next" line → jobs by stage beside the inbox → open jobs for things you own.
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, Check, Plus, Store } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bell, Package, Plus, Store } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
-import { jobLedger, money, moneySeries, moneySummary } from '@/lib/creatory/earnings'
 import { timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
-import { CampaignCard } from '../cards'
 import { PixelBubbles } from '../landing/ui'
+import { JobCard } from '../public/Jobs'
 import { AppPage } from '../shell'
-import { BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, Skeleton, stagger } from '../ui'
+import { Button, Card, EmptyState, ErrorState, Skeleton, stagger } from '../ui'
 import { firstName } from './shared'
+
+const money = (cents, { cents: withCents = false } = {}) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: withCents ? 2 : 0, maximumFractionDigits: withCents ? 2 : 0 })
 
 export default function CreatorHome() {
   const { user } = useSession()
-  const creator_id = user.creator_id
-  const dash = useQuery({ queryKey: ['dashboard', 'creator', creator_id], queryFn: () => api.getCreatorDashboard({ creator_id }) })
-  const d = dash.data
-  const ledger = useMemo(() => (d ? jobLedger(d) : []), [d])
-  const sum = useMemo(() => moneySummary(ledger), [ledger])
-
+  const q = useQuery({ queryKey: ['creator-home', user.creator_id], queryFn: () => api.getCreatorHome(user.method === 'demo' ? { creator_id: user.creator_id } : {}) })
+  const d = q.data
   return (
     <AppPage
-      title={<Greeting name={firstName(user.name)} coming={d ? sum.coming : null} />}
+      title={<Greeting name={d?.creator?.first_name ?? firstName(user.name)} coming={d ? d.earnings.expected : null} />}
       actions={
         <Link to="/creator/marketplace" className="hidden sm:block">
           <Button variant="dark" leftIcon={Store}>
-            Browse marketplace
+            Browse jobs
           </Button>
         </Link>
       }
     >
-      {dash.isError ? (
-        <ErrorState error={dash.error} onRetry={() => dash.refetch()} />
+      {q.isError ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <div className="space-y-10">
-          <MoneyBand dash={d} ledger={ledger} sum={sum} />
-          <NextUp dash={d} ledger={ledger} />
+          <MoneyBand d={d} />
+          <NextUp d={d} />
           <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <JobStages dash={d} ledger={ledger} />
-            <Inbox dash={d} creatorId={creator_id} />
+            <JobStages d={d} />
+            <Inbox d={d} />
           </div>
-          <Recommended dash={d} />
+          <ForMyItems d={d} />
         </div>
       )}
-      <ProfilePill missing={user.method === 'demo' ? [] : user.creator_missing ?? []} />
+      <ProfilePill missing={d?.missing ?? user.creator_missing ?? []} />
     </AppPage>
   )
 }
@@ -71,31 +68,59 @@ function Greeting({ name, coming }) {
   )
 }
 
-// ---------- Money band (Nixtio band + Tally chart) ----------
-function MoneyBand({ dash, ledger, sum }) {
+// ---------- Money band ----------
+const DAY = 86_400_000
+const allJobs = (d) => Object.values(d?.jobs_by_stage ?? {}).flat()
+
+// Running total of expected money by the day each video was sent: one point per day
+// (2 weeks) or per week (3 months), ending today.
+function expectedSeries(jobs, range) {
+  const steps = range === '2w' ? 14 : 13
+  const span = range === '2w' ? DAY : 7 * DAY
+  const end = new Date()
+  end.setHours(23, 59, 59, 999)
+  const counted = jobs.filter((j) => j.status !== 'uploading' && j.sent_at)
+  return Array.from({ length: steps }, (_, k) => {
+    const date = new Date(end.getTime() - (steps - 1 - k) * span)
+    const value = counted.filter((j) => Date.parse(j.sent_at) <= date.getTime()).reduce((n, j) => n + j.price_cents, 0)
+    return { i: k, date, value, today: k === steps - 1 }
+  })
+}
+
+const STAGE_LINE = {
+  uploading: () => 'Finish your upload',
+  processing: () => 'Processing your video',
+  checking: () => 'Checking your video',
+  ready: (b) => `${b} is reviewing your video`,
+  changes_requested: (b) => `${b} asked for a quick fix`,
+  approved: () => 'Approved',
+}
+
+function MoneyBand({ d }) {
   const [range, setRange] = useState('2w')
-  const points = useMemo(() => moneySeries(ledger, range), [ledger, range])
-  if (!dash) return <Skeleton className="h-[420px] rounded-card lg:h-[380px]" />
-  const headline = sum.coming > 0 ? sum.coming : sum.approved
-  const next = nextMoney(ledger)
+  const jobs = useMemo(() => allJobs(d), [d])
+  const points = useMemo(() => expectedSeries(jobs, range), [jobs, range])
+  if (!d) return <Skeleton className="h-[420px] rounded-card lg:h-[380px]" />
+  const e = d.earnings
+  const next = jobs.find((j) => j.status === 'ready') ?? jobs.find((j) => j.status === 'checking' || j.status === 'processing')
   return (
     <section aria-label="Your money" className="relative overflow-hidden rounded-card bg-vc-800 text-white">
       <PixelBubbles seed={11} block={8} className="absolute inset-0 size-full opacity-70" />
       <div className="absolute inset-0 bg-gradient-to-r from-vc-950/70 via-vc-950/35 to-vc-950/10" aria-hidden />
       <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-12">
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-lg font-medium text-white/85">{sum.coming > 0 ? 'Coming your way' : 'Earned so far'}</h2>
-          <BigMoney value={headline} />
+          <h2 className="text-lg font-medium text-white/85">{e.paid > 0 ? 'Paid so far' : 'Coming your way'}</h2>
+          <BigMoney value={e.paid > 0 ? e.paid : e.expected} />
           <dl className="mt-6 divide-y divide-white/15 border-y border-white/15">
-            <LegendRow mark="solid" label="Approved" value={sum.approved} />
-            <LegendRow mark="soft" label="In review" value={sum.inReview} />
-            <LegendRow mark="dashed" label="Still to film" value={sum.toFilm} />
+            <LegendRow mark="dashed" label="Expected" value={e.expected} />
+            <LegendRow mark="soft" label="Clearing" value={e.clearing} />
+            <LegendRow mark="solid" label="Paid" value={e.paid} />
           </dl>
           {next && (
-            <Link {...next.link} className="group mt-auto flex items-center gap-3 pt-6">
-              <BrandLogo brand={next.brand} size={32} className="rounded-full ring-2 ring-white/30" />
+            <Link to="/creator/marketplace/$campaignId" params={{ campaignId: next.posting_id }} className="group mt-auto flex items-center gap-3 pt-6">
+              {next.brand?.logo_url ? <img src={next.brand.logo_url} alt="" className="size-8 rounded-full object-cover ring-2 ring-white/30" /> : <span className="size-8 rounded-full bg-white/20" aria-hidden />}
               <span className="min-w-0 flex-1 text-[15px] leading-snug">
-                <span className="font-medium">Next {money(next.amount)}</span> <span className="text-white/75">{next.text}</span>
+                <span className="font-medium">Next {money(next.price_cents)}</span> <span className="text-white/75">when {next.brand?.name ?? 'the brand'} approves your video</span>
               </span>
               <ArrowRight className="size-5 shrink-0 transition group-hover:translate-x-0.5" aria-hidden />
             </Link>
@@ -105,7 +130,7 @@ function MoneyBand({ dash, ledger, sum }) {
           <div className="mb-4 flex justify-end">
             <RangeSwitch value={range} onChange={setRange} />
           </div>
-          <MoneyChart points={points} range={range} empty={sum.approved + sum.inReview === 0} />
+          <MoneyChart points={points} range={range} empty={e.expected + e.paid === 0} />
         </div>
       </div>
     </section>
@@ -171,7 +196,7 @@ function MoneyChart({ points, range, empty }) {
   const H = 200
   return (
     <div className="relative flex-1">
-      {empty && <p className="absolute inset-x-0 top-16 text-center text-lg font-medium text-white/90">Your first approved video shows up here.</p>}
+      {empty && <p className="absolute inset-x-0 top-16 text-center text-lg font-medium text-white/90">Your first video's pay shows up here.</p>}
       <div className="flex items-end justify-between gap-1" style={{ height: H + 44 }}>
         {points.map((p) => {
           const h = empty ? 0 : Math.round((p.value / max) * (H - 16))
@@ -185,7 +210,7 @@ function MoneyChart({ points, range, empty }) {
               <span
                 className={cn(
                   'relative z-[1] shrink-0 rounded-full',
-                  p.value === 0 || empty ? 'size-2 bg-white/35' : p.filmed > p.approved && p.today ? 'size-4 bg-white ring-4 ring-white/25' : 'size-3.5 bg-white',
+                  p.value === 0 || empty ? 'size-2 bg-white/35' : p.today ? 'size-4 bg-white ring-4 ring-white/25' : 'size-3.5 bg-white',
                 )}
               />
               <span className="w-0 shrink-0 border-l-2 border-white/45" style={{ height: h }} />
@@ -205,249 +230,183 @@ function MoneyChart({ points, range, empty }) {
   )
 }
 
-function nextMoney(ledger) {
-  const review = ledger.find((j) => j.inReview.length)
-  if (review) return { amount: review.per, brand: review.campaign.brand, text: `when ${review.campaign.brand?.name ?? 'the brand'} approves your video`, link: jobLink(review) }
-  const filming = ledger.find((j) => j.toFilm > 0)
-  if (filming) return { amount: filming.per, brand: filming.campaign.brand, text: `when you film your next ${filming.campaign.title} video`, link: jobLink(filming) }
-  return null
-}
-
-const jobLink = (j) => ({ to: '/creator/jobs/$campaignId', params: { campaignId: j.campaign.id } })
 
 // ---------- Do this next ----------
-function profileParts(c) {
-  const parts = [c?.display_name || c?.name, c?.handle, c?.bio, c?.location, c?.platforms?.length, c?.categories?.length]
-  return { done: parts.filter(Boolean).length, total: parts.length }
+function nextText(n, d) {
+  const brand = n.brand?.name ?? 'the brand'
+  switch (n.kind) {
+    case 'fix_video':
+      return { text: `${brand} asked for a quick fix`, cta: 'Open job' }
+    case 'finish_upload':
+      return { text: `Finish your ${n.product?.title ?? brand} upload`, cta: 'Open job' }
+    case 'add_item':
+      return { text: 'Add something you own to match with jobs', cta: 'Add it' }
+    case 'prove_item':
+      return { text: n.product ? `Verify your ${n.product.title} to apply` : 'Verify something you own', cta: 'Verify it' }
+    case 'apply':
+      return { text: `${money(n.price_cents)} to film your ${n.product?.title ?? brand}`, cta: 'See the job' }
+    case 'finish_profile':
+      return { text: d.missing.includes('photo') ? 'Add a photo so brands know you' : 'Record a 15-second hello', cta: 'Finish profile' }
+    default:
+      return { text: 'Find a job for something you own', cta: 'Browse jobs' }
+  }
 }
 
-function pickNext(dash, ledger) {
-  const fix = ledger.find((j) => j.changes.length)
-  if (fix) return { text: `Fix your ${fix.campaign.title} video`, cta: 'Open job', link: jobLink(fix), campaign: fix.campaign }
-  const film = ledger.find((j) => j.toFilm > 0)
-  if (film) return { text: `Film your next ${film.campaign.brand?.name ?? 'job'} video`, cta: 'Upload', link: jobLink(film), campaign: film.campaign }
-  const invite = dash.invitations[0]
-  if (invite) return { text: `${invite.campaign?.brand?.name ?? 'A brand'} invited you to film`, cta: 'See invite', link: { to: '/creator/marketplace/$campaignId', params: { campaignId: invite.campaign_id } }, campaign: invite.campaign }
-  const p = profileParts(dash.creator)
-  if (p.done < p.total) return { text: 'Finish your profile so brands can find you', cta: 'Finish profile', link: { to: '/creator/profile' } }
-  if (!ledger.length) return { text: 'Apply to your first job', cta: 'Find a job', link: { to: '/creator/marketplace' } }
-  return { text: 'Find another job while brands decide', cta: 'Browse jobs', link: { to: '/creator/marketplace' } }
-}
-
-function NextUp({ dash, ledger }) {
-  if (!dash) return <Skeleton className="h-16 rounded-card" />
-  const next = pickNext(dash, ledger)
+function NextUp({ d }) {
+  if (!d) return <Skeleton className="h-16 rounded-card" />
+  const n = d.next_action
+  const t = nextText(n, d)
   return (
     <section aria-label="Do this next" className="flex flex-wrap items-center gap-4 border-b border-neutral-900/10 pb-10">
-      {next.campaign && <CampaignThumb campaign={next.campaign} />}
-      <h2 className="min-w-[12rem] flex-1 text-2xl font-medium tracking-tight text-neutral-950 sm:text-[28px]">{next.text}</h2>
-      <Link {...next.link} className="w-full sm:w-auto">
+      {n.product?.image_url && <img src={n.product.image_url} alt="" className="size-14 shrink-0 rounded-thumb object-cover" />}
+      <h2 className="min-w-[12rem] flex-1 text-2xl font-medium tracking-tight text-neutral-950 sm:text-[28px]">{t.text}</h2>
+      <Link to={n.href} className="w-full sm:w-auto">
         <Button size="lg" rightIcon={ArrowRight} className="w-full sm:w-auto">
-          {next.cta}
+          {t.cta}
         </Button>
       </Link>
     </section>
   )
 }
 
-function CampaignThumb({ campaign, size = 'size-14' }) {
-  return (
-    <span className="relative shrink-0">
-      <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className={cn(size, 'rounded-thumb')} />
-      <BrandLogo brand={campaign.brand} size={22} className="absolute -bottom-1 -right-1 rounded-full ring-2 ring-white" />
-    </span>
-  )
-}
-
 // ---------- Jobs by stage ----------
 const STAGES = [
-  { key: 'applied', label: 'Applied' },
-  { key: 'filming', label: 'Filming' },
-  { key: 'review', label: 'In review' },
+  { key: 'checking', label: 'Checking' },
+  { key: 'ready', label: 'With the brand' },
+  { key: 'changes_requested', label: 'Needs a fix' },
   { key: 'approved', label: 'Approved' },
 ]
 
-function statusLine(j) {
-  const brand = j.campaign.brand?.name ?? 'The brand'
-  if (j.stage === 'applied') return `Waiting on ${brand}`
-  if (j.stage === 'review') return `${brand} is reviewing your video`
-  if (j.stage === 'approved') return `Approved, ${money(j.approved.length * j.per)} earned`
-  if (j.changes.length) return `${brand} asked for a quick fix`
-  return `${j.toFilm} ${j.toFilm === 1 ? 'video' : 'videos'} left, ${money(j.per)} each`
-}
-
-function JobStages({ dash, ledger }) {
+function JobStages({ d }) {
+  const none = d && allJobs(d).length === 0
   return (
     <section aria-labelledby="your-jobs" className="min-w-0">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 id="your-jobs" className="text-2xl font-medium tracking-tight text-neutral-950">
-          Your jobs
+          Your videos
         </h2>
-        <Link to="/creator/jobs">
-          <Button variant="soft" size="sm" rightIcon={ArrowUpRight}>
-            View all
-          </Button>
-        </Link>
       </div>
-      {!dash ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {STAGES.map((s) => (
-            <Skeleton key={s.key} className="h-56 rounded-card" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {STAGES.map((s, si) => {
-            const jobs = ledger.filter((j) => j.stage === s.key)
-            return (
-              <div key={s.key} className="min-w-0">
-                <div className="mb-3 flex items-center gap-2 text-[15px] font-medium text-neutral-950">
-                  <span>{s.label}</span>
-                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-neutral-900/5 px-1.5 text-[13px] text-neutral-600">{jobs.length}</span>
-                  {si < STAGES.length - 1 && <ArrowRight className="ml-auto hidden size-4 text-neutral-300 lg:block" aria-hidden />}
-                </div>
-                <motion.ul variants={stagger.container} initial="hidden" animate="show" className="space-y-4">
-                  {jobs.map((j) => (
-                    <motion.li key={j.app.id} variants={stagger.item}>
-                      <JobTile job={j} />
-                    </motion.li>
-                  ))}
-                  {jobs.length === 0 && (
-                    <li>
-                      {s.key === 'applied' && ledger.length === 0 ? (
-                        <Link to="/creator/marketplace" className="grid h-[150px] place-items-center rounded-card border-2 border-dashed border-vc-300 sm:h-[200px] text-center text-[15px] font-medium text-vc-700 transition hover:bg-vc-50">
-                          <span className="flex flex-col items-center gap-2">
-                            <Plus className="size-6" aria-hidden />
-                            Apply to your first job
-                          </span>
-                        </Link>
-                      ) : (
-                        <div className="h-[150px] rounded-card border-2 border-dashed border-neutral-900/10 sm:h-[200px]" aria-hidden />
-                      )}
-                    </li>
-                  )}
-                </motion.ul>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {STAGES.map((s, si) => {
+          if (!d) return <Skeleton key={s.key} className="h-56 rounded-card" />
+          const jobs = d.jobs_by_stage[s.key] ?? []
+          return (
+            <div key={s.key} className="min-w-0">
+              <div className="mb-3 flex items-center gap-2 text-[15px] font-medium text-neutral-950">
+                <span>{s.label}</span>
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-neutral-900/5 px-1.5 text-[13px] text-neutral-600">{jobs.length}</span>
+                {si < STAGES.length - 1 && <ArrowRight className="ml-auto hidden size-4 text-neutral-300 lg:block" aria-hidden />}
               </div>
-            )
-          })}
-        </div>
-      )}
+              <motion.ul variants={stagger.container} initial="hidden" animate="show" className="space-y-4">
+                {jobs.map((j) => (
+                  <motion.li key={j.submission_id} variants={stagger.item}>
+                    <JobTile job={j} />
+                  </motion.li>
+                ))}
+                {jobs.length === 0 && (
+                  <li>
+                    {si === 0 && none ? (
+                      <Link to="/creator/marketplace" className="grid h-[150px] place-items-center rounded-card border-2 border-dashed border-vc-300 text-center text-[15px] font-medium text-vc-700 transition hover:bg-vc-50 sm:h-[200px]">
+                        <span className="flex flex-col items-center gap-2">
+                          <Plus className="size-6" aria-hidden />
+                          Film your first job
+                        </span>
+                      </Link>
+                    ) : (
+                      <div className="h-[150px] rounded-card border-2 border-dashed border-neutral-900/10 sm:h-[200px]" aria-hidden />
+                    )}
+                  </li>
+                )}
+              </motion.ul>
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }
 
 function JobTile({ job }) {
-  const c = job.campaign
-  const link = job.stage === 'applied' ? { to: '/creator/marketplace/$campaignId', params: { campaignId: c.id } } : jobLink(job)
+  const line = (STAGE_LINE[job.status] ?? (() => ''))(job.brand?.name ?? 'The brand')
   return (
-    <Link {...link} className="group block rounded-card border border-white/80 bg-white/70 p-2 shadow-sm backdrop-blur transition hover:bg-white">
+    <Link to="/creator/marketplace/$campaignId" params={{ campaignId: job.posting_id }} className="group block rounded-card border border-white/80 bg-white/70 p-2 shadow-sm backdrop-blur transition hover:bg-white">
       <span className="relative block">
-        <CoverImage seed={c.cover_seed} image={c.cover_url} className="aspect-[4/3] w-full rounded-inner" />
-        <BrandLogo brand={c.brand} size={28} className="absolute bottom-2 left-2 rounded-full ring-2 ring-white" />
+        {job.product?.image_url ? (
+          <img src={job.product.image_url} alt="" className="aspect-[4/3] w-full rounded-inner object-cover" />
+        ) : (
+          <span className="grid aspect-[4/3] w-full place-items-center rounded-inner bg-neutral-100 text-neutral-400">
+            <Package className="size-8" aria-hidden />
+          </span>
+        )}
+        <span className="absolute left-2 top-2 rounded-full bg-white px-2.5 py-1 text-[14px] font-medium text-neutral-950 shadow-sm">{money(job.price_cents)}</span>
       </span>
       <span className="block px-2 pb-2 pt-3">
-        <span className="block text-[15px] font-medium leading-snug text-neutral-950">{c.title}</span>
-        <span className="mt-1 block text-sm text-neutral-600">{statusLine(job)}</span>
+        <span className="line-clamp-2 block text-[15px] font-medium leading-snug text-neutral-950">{job.question_text ?? job.product?.title}</span>
+        <span className="mt-1 block text-sm text-neutral-600">{line}</span>
       </span>
     </Link>
   )
 }
 
-// ---------- Inbox: invites + messages in one list ----------
-function Inbox({ dash, creatorId }) {
-  const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['conversations', { role: 'creator', creator_id: creatorId }], queryFn: () => api.listConversations({ role: 'creator', creator_id: creatorId }) })
-  const accept = useMutation({
-    mutationFn: (campaign_id) => api.applyToCampaign({ campaign_id, creator_id: creatorId }),
-    onSuccess: ({ application }) => {
-      toast.success(`You're on "${application.campaign?.title}". Check the brief and start filming.`)
-      qc.invalidateQueries()
-    },
-    onError: (err) => toast.error(err.message),
-  })
-  const invites = dash?.invitations ?? []
-  const convs = (q.data?.conversations ?? []).slice(0, 6)
+// ---------- Inbox ----------
+function Inbox({ d }) {
   return (
-    <aside aria-labelledby="inbox" className="min-w-0 xl:border-l xl:border-neutral-900/10 xl:pl-8">
+    <section aria-labelledby="inbox" className="min-w-0 xl:border-l xl:border-neutral-900/10 xl:pl-10">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 id="inbox" className="text-2xl font-medium tracking-tight text-neutral-950">
           Inbox
         </h2>
-        <Link to="/creator/messages">
+        <Link to="/creator/inbox">
           <Button variant="soft" size="sm" rightIcon={ArrowUpRight}>
-            Open
+            All
           </Button>
         </Link>
       </div>
-      {!dash || q.isPending ? (
-        <div className="space-y-4">
+      {!d ? (
+        <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3">
-              <Skeleton className="size-10 rounded-full" />
-              <div className="flex-1 space-y-1.5">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-3 w-4/5" />
-              </div>
-            </div>
+            <Skeleton key={i} className="h-16 rounded-inner" />
           ))}
         </div>
-      ) : q.isError ? (
-        <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : invites.length + convs.length === 0 ? (
-        <p className="py-6 text-[15px] text-neutral-500">Brands you work with show up here.</p>
+      ) : d.inbox.length === 0 ? (
+        <p className="text-[17px] text-neutral-700">Nothing new.</p>
       ) : (
         <ul className="divide-y divide-neutral-900/10">
-          {invites.map((inv) => (
-            <li key={inv.id} className="flex items-center gap-3 py-4">
-              <BrandLogo brand={inv.campaign?.brand} size={40} className="rounded-full" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium text-neutral-950">{inv.campaign?.brand?.name} invited you</span>
-                <span className="block truncate text-sm text-neutral-600">{inv.campaign?.title}</span>
-              </span>
-              <Button size="sm" loading={accept.isPending && accept.variables === inv.campaign_id} disabled={accept.isPending} onClick={() => accept.mutate(inv.campaign_id)}>
-                Accept
-              </Button>
-            </li>
-          ))}
-          {convs.map((c) => (
-            <li key={c.id}>
-              <Link to="/creator/messages" search={{ conversation: c.id }} className="-mx-2 flex items-center gap-3 rounded-inner px-2 py-4 transition hover:bg-white/70">
-                <BrandLogo brand={c.brand} size={40} className="rounded-full" />
+          {d.inbox.map((n) => {
+            const body = (
+              <span className="flex items-start gap-3 py-3">
+                <span className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-[#1269C1]')} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium text-neutral-950">{c.brand?.name}</span>
-                  <span className={cn('block truncate text-sm', c.unread_count ? 'font-medium text-neutral-900' : 'text-neutral-600')}>
-                    {c.last_message ? `${c.last_message.sender_role === 'creator' ? 'You' : c.brand?.name}: ${c.last_message.body}` : 'No messages yet'}
-                  </span>
+                  <span className="block text-[16px] font-medium leading-snug text-neutral-950">{n.title}</span>
+                  <span className="mt-0.5 block text-sm text-neutral-500">{timeAgo(n.created_at)}</span>
                 </span>
-                <span className="flex flex-col items-end gap-1">
-                  <span className={cn('whitespace-nowrap text-[13px]', c.unread_count ? 'font-medium text-neutral-950' : 'text-neutral-500')}>{timeAgo(c.last_message?.created_at ?? c.updated_at)}</span>
-                  {c.unread_count > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-vc-700 px-1 text-[11px] font-medium leading-5 text-white">{c.unread_count}</span>}
-                </span>
-              </Link>
-            </li>
-          ))}
+                {n.link && <ArrowRight className="mt-1 size-4 shrink-0 text-neutral-400" aria-hidden />}
+              </span>
+            )
+            return <li key={n.id}>{n.link?.startsWith('/') ? <Link to={n.link} className="block rounded-inner transition hover:bg-white/60">{body}</Link> : body}</li>
+          })}
         </ul>
       )}
-    </aside>
+    </section>
   )
 }
 
 // ---------- Jobs for things you own ----------
-function Recommended({ dash }) {
-  const list = dash?.recommended ?? []
+function ForMyItems({ d }) {
+  const list = d?.jobs_for_my_items ?? []
   return (
     <section aria-labelledby="for-you" className="border-t border-neutral-900/10 pt-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 id="for-you" className="text-2xl font-medium tracking-tight text-neutral-950">
           Jobs for things you own
         </h2>
-        <Link to="/creator/marketplace">
+        <Link to="/creator/marketplace" search={{ mine: true }}>
           <Button variant="soft" size="sm" rightIcon={ArrowUpRight}>
-            Browse all
+            See all
           </Button>
         </Link>
       </div>
-      {!dash ? (
+      {!d ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-[300px] rounded-card" />
@@ -455,16 +414,16 @@ function Recommended({ dash }) {
         </div>
       ) : list.length === 0 ? (
         <Card>
-          <EmptyState icon={Store} title="You've seen everything" className="py-10" />
+          <EmptyState icon={Bell} title="No open jobs for what you own yet" className="py-10" />
         </Card>
       ) : (
-        <motion.div variants={stagger.container} initial="hidden" animate="show" className="gap-4 sm:columns-2 xl:columns-3">
-          {list.map((c) => (
-            <motion.div key={c.id} variants={stagger.item} className="mb-4 break-inside-avoid">
-              <CampaignCard campaign={c} to="/creator/marketplace/$campaignId" params={{ campaignId: c.id }} />
-            </motion.div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((job) => (
+            <li key={job.id}>
+              <JobCard job={job} creator />
+            </li>
           ))}
-        </motion.div>
+        </ul>
       )}
     </section>
   )
