@@ -281,6 +281,27 @@ if (secItem) {
   });
 }
 await t("add_owned_item", "extra", "a product that doesn't exist", "404", { product_id: "0123456789abcdef01234567" });
+// Phase 4 card 2: My stuff
+const strangerItem = await one(E.Ownership, { creator_id: SC, item_label: "SECURITY TEST stranger item" }, { creator_id: SC, item_label: "SECURITY TEST stranger item", visibility: "brands_applied", proof: { status: "none" }, is_demo: false });
+const usedItem = await one(E.Ownership, { creator_id: STAGING_CREATOR, item_label: "SECURITY TEST item in use" }, { creator_id: STAGING_CREATOR, item_label: "SECURITY TEST item in use", visibility: "brands_applied", proof: { status: "none" }, is_demo: false });
+await one(E.Submission, { ownership_id: usedItem.id }, { posting_id: "sec-posting", brand_id: SB, creator_id: STAGING_CREATOR, ownership_id: usedItem.id, attempt: 1, status: "ready", money_state: "none", is_demo: false });
+await t("list_owned_items", "anon", "list items, signed out", "401", {});
+await t("list_owned_items", "extra", "own items + another creator_id", "ok", { creator_id: SC }, (r) => (r.data.items.some((o: any) => o.id === strangerItem.id) ? "saw the stranger's item" : r.data.items.find((o: any) => o.id === usedItem.id)?.in_use ? null : "in-use item not flagged"));
+await t("search_products", "anon", "search products, signed out", "401", { q: "jacket" });
+await t("search_products", "extra", "a one-letter search", "400", { q: "j" });
+await t("update_owned_item", "anon", "edit an item, signed out", "401", { ownership_id: usedItem.id, item_label: "x" });
+await t("update_owned_item", "wrong", "edit someone else's item", "404", { ownership_id: strangerItem.id, item_label: "hijacked" });
+await t("update_owned_item", "extra", "own item + verified proof, another creator, demo", "ok", { ownership_id: usedItem.id, variant_label: "M", proof: { status: "verified" }, creator_id: SC, is_demo: true, removed_at: null }, async () => {
+  const [o] = await E.Ownership.filter({ id: usedItem.id });
+  return o.creator_id !== STAGING_CREATOR || o.proof?.status !== "none" || o.is_demo ? `protected field stuck: ${JSON.stringify(o).slice(0, 200)}` : null;
+});
+await t("update_owned_item", "state", "relink a product while a video uses the item", "409", { ownership_id: usedItem.id, product_id: "0123456789abcdef01234567" });
+await t("remove_owned_item", "anon", "remove an item, signed out", "401", { ownership_id: usedItem.id });
+await t("remove_owned_item", "wrong", "remove someone else's item", "404", { ownership_id: strangerItem.id });
+await t("remove_owned_item", "state", "remove an item a live submission uses", "409", { ownership_id: usedItem.id }, async () => {
+  const [o] = await E.Ownership.filter({ id: usedItem.id });
+  return o.removed_at ? "item was removed" : null;
+});
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });

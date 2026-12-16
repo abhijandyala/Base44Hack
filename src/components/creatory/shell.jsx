@@ -152,6 +152,7 @@ export const CREATOR_NAV = [
   ] },
   { group: 'Work', items: [
     { to: '/creator/jobs', label: 'My jobs', icon: Briefcase },
+    { to: '/creator/stuff', label: 'My stuff', icon: Package },
   ] },
   { group: 'Account', items: [
     { to: '/creator/profile', label: 'Profile', icon: UserRound },

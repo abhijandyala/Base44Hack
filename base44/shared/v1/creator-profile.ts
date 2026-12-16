@@ -106,3 +106,53 @@ export const ownedOut = (o) => ({
 export const sameItem = (a, b) =>
   (a.product_id && a.product_id === b.product_id && (a.variant_label ?? "") === (b.variant_label ?? "")) ||
   (!a.product_id && !b.product_id && String(a.item_label).toLowerCase() === String(b.item_label).toLowerCase());
+
+// Removed items stay in the table (past submissions point at them) but count for nothing.
+export const activeItems = (rows) => rows.filter((o) => !o.removed_at);
+
+// Submissions that still depend on the item: it can't be removed or relinked while one exists.
+export const LIVE_SUBMISSION = new Set(["uploading", "processing", "checking", "ready", "changes_requested", "approved"]);
+
+// A loose key for matching a pasted product link to BrandProduct.url:
+// host without www, path without a trailing slash, no query or hash.
+export function linkKey(raw) {
+  try {
+    const u = new URL(String(raw).trim());
+    if (!/^https?:$/.test(u.protocol)) return null;
+    return `${u.hostname.toLowerCase().replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
+  } catch {
+    return null;
+  }
+}
+
+const fold = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+// Every word must appear in the product title or brand name.
+export function productMatches(product, brand, q) {
+  const words = fold(q).split(/\s+/).filter((w) => w.length > 0).slice(0, 8);
+  if (!words.length) return false;
+  const hay = fold(`${product.title} ${brand?.name ?? ""}`);
+  return words.every((w) => hay.includes(w));
+}
+
+export const productCard = (p, brand) => ({
+  id: p.id,
+  title: p.title,
+  image_url: p.image_url ?? null,
+  brand: { name: brand?.name ?? null, logo_url: brand?.logo_url ?? null },
+  variants: (p.variants ?? []).map((v) => v.label).filter(Boolean).slice(0, 30),
+});
+
+// The caller's own item, or not_found (someone else's or removed items look the same).
+export async function myItem(caller, ownership_id, { isRecordId, getById, ApiError }) {
+  const db = caller.base44.asServiceRole.entities;
+  const [creator] = await db.CreatorProfile.filter({ user_id: caller.user_id });
+  const item = creator && isRecordId(ownership_id) ? await getById(db.Ownership, ownership_id) : null;
+  if (!creator || !item || item.creator_id !== creator.id || item.removed_at) throw new ApiError("not_found", "That item isn't on your list.");
+  if (creator.status === "suspended") throw new ApiError("forbidden", "Your creator account is suspended.", { reason: "suspended" });
+  return { db, creator, item };
+}
+
+export async function liveSubmissionFor(db, ownership_id) {
+  const subs = await db.Submission.filter({ ownership_id }, "-created_date", 50);
+  return subs.find((s) => LIVE_SUBMISSION.has(s.status)) ?? null;
+}

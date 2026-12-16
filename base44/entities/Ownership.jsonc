@@ -90,6 +90,10 @@
         }
       }
     },
+    "removed_at": {
+      "type": "string",
+      "description": "Set by remove_owned_item; removed items are hidden, never deleted"
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

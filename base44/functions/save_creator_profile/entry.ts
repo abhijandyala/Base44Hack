@@ -1,7 +1,7 @@
 import { allowFields, getUser, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
-import { AGE_RANGES, FIRST_NAME, missingParts, normalizeAttributes, normalizeRegion, profileOut, statusFor } from "../../shared/v1/creator-profile.ts";
+import { activeItems, AGE_RANGES, FIRST_NAME, missingParts, normalizeAttributes, normalizeRegion, profileOut, statusFor } from "../../shared/v1/creator-profile.ts";
 import { isHttpsUrl } from "../../shared/v1/me.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
@@ -59,7 +59,7 @@ export default handle(async ({ req, input }) => {
       console.warn("save_creator_profile: welcome notification failed", error?.message);
     }
   }
-  const owned = await db.Ownership.filter({ creator_id: profile.id }, "-created_date", 1);
+  const owned = activeItems(await db.Ownership.filter({ creator_id: profile.id }, "-created_date", 60));
   const out = profileOut(profile);
   // `creator` kept for screens written against the Phase 2 shape.
   return { profile: out, missing: missingParts(profile, owned.length), creator: { id: out.id, status: out.status, first_name: out.first_name, photo_url: out.photo_url } };

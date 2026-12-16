@@ -1,7 +1,7 @@
 import { allowFields, getById, getUser, isRecordId, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
-import { MAX_OWNED, OWNED_SINCE, ownedOut, sameItem } from "../../shared/v1/creator-profile.ts";
+import { activeItems, MAX_OWNED, OWNED_SINCE, ownedOut, sameItem } from "../../shared/v1/creator-profile.ts";
 
 const bad = (field, message) => new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field, message }] });
 const clean = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -9,7 +9,7 @@ const clean = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, m
 // "What do you own?": adds one item to the caller's own list, either a Creatory
 // product (product_id, so matching works) or a typed item (item_label) when the
 // brand isn't on Creatory yet. Works while the profile is still onboarding.
-// Phase 4 card 2 adds search, edit, remove and the My stuff screen.
+// search_products finds the product_id; list/update/remove are the My stuff screen.
 export default handle(async ({ req, input }) => {
   const caller = requireSignedIn(await getUser(req));
   await rateLimit(caller, { name: "add_owned_item", limit: 120, windowSeconds: 3600 });
@@ -43,7 +43,7 @@ export default handle(async ({ req, input }) => {
     row.owned_since = data.owned_since;
   }
 
-  const mine = await db.Ownership.filter({ creator_id: creator.id }, "-created_date", MAX_OWNED + 1);
+  const mine = activeItems(await db.Ownership.filter({ creator_id: creator.id }, "-created_date", 500));
   if (mine.length >= MAX_OWNED) throw new ApiError("invalid_state", `You can list up to ${MAX_OWNED} items.`, { reason: "too_many_items" });
   const twin = mine.find((o) => sameItem(o, row));
   if (twin) throw new ApiError("invalid_input", "That item is already on your list.", { reason: "duplicate", field_errors: [{ field: "item_label", message: "That item is already on your list." }] });
