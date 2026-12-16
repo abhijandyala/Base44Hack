@@ -214,7 +214,6 @@ function LiveScreen({ campaign, creators, onFinish }) {
         <Confetti count={36} />
       </div>
       <h1 className="mt-4 text-[34px] font-medium tracking-tight text-neutral-950">Your campaign is live</h1>
-      <p className="mt-1 text-sm text-neutral-500">New campaigns usually see their first applicants within a day.</p>
 
       <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mt-7 w-full">
         <CampaignPhotoCard

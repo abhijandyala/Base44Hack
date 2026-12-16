@@ -1,34 +1,13 @@
 // One creator in the onboarding shortlist deck: story-style video on the left, profile details on
-// the right (stats, accounts, categories, audience, experiences, reviews) and a sticky Invite / skip bar.
+// the right (stats, accounts, categories, audience, experiences) and a sticky Invite / skip bar.
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  Briefcase,
-  ChevronDown,
-  Cpu,
-  Crown,
-  Dumbbell,
-  Flame,
-  Gamepad2,
-  Gem,
-  House,
-  Landmark,
-  Mountain,
-  PawPrint,
-  Plane,
-  Shirt,
-  Smartphone,
-  Sparkles,
-  Sprout,
-  Star,
-  UtensilsCrossed,
-  X,
-} from 'lucide-react'
+import { Briefcase, ChevronDown, Cpu, Dumbbell, Gamepad2, House, Landmark, Mountain, PawPrint, Plane, Shirt, Smartphone, Sparkles, UtensilsCrossed, Video, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, gradientFor, platformLabel } from '@/lib/creatory/format'
-import { Avatar, BrandLogo, Button, PlatformIcon, Skeleton, VerifiedBadge, VideoThumb } from '../ui'
+import { Avatar, BrandLogo, Button, PlatformIcon, Skeleton, VideoThumb } from '../ui'
 
 const CATEGORY_ICONS = {
   Beauty: Sparkles,
@@ -44,12 +23,6 @@ const CATEGORY_ICONS = {
   Apps: Smartphone,
   Outdoors: Mountain,
 }
-const TIERS = {
-  top: { icon: Crown, label: 'Top creator', cls: 'text-neutral-900' },
-  pro: { icon: Gem, label: 'Pro creator', cls: 'text-neutral-900' },
-  rising: { icon: Flame, label: 'Rising creator', cls: 'text-neutral-900' },
-  new: { icon: Sprout, label: 'New creator', cls: 'text-neutral-900' },
-}
 export const flag = (code = '') => (code.length === 2 ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 127397 + c.charCodeAt(0))) : '')
 const COUNTRY_OF = (location = '') => (/,\s*[A-Z]{2}$/.test(location) ? 'US' : '')
 
@@ -59,14 +32,24 @@ const CLIP_MS = 5000
 const VARIANTS = [undefined, 'zoom', 'mirror']
 const stillFor = (creator, v) => v.thumbnail_url ?? creator.cover_url ?? null
 function StoryPlayer({ creator }) {
-  const videos = creator.videos.length ? creator.videos : [{ id: `${creator.id}_x`, title: '', views: 0 }]
+  const videos = creator.videos ?? []
   const [active, setActive] = useState(0)
+  if (!videos.length) {
+    return (
+      <div className="grid h-[420px] place-items-center bg-neutral-950 text-white sm:h-[520px] lg:h-full">
+        <span className="flex flex-col items-center gap-3">
+          <Video className="size-7" strokeWidth={1.7} aria-hidden />
+          <span className="text-lg font-medium tracking-tight">No videos yet</span>
+        </span>
+      </div>
+    )
+  }
   const v = videos[active]
   return (
     <div className="relative h-[420px] overflow-hidden bg-black sm:h-[520px] lg:h-full">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={v.id} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-          <VideoThumb seed={v.id} image={stillFor(creator, v)} variant={VARIANTS[active % 3]} aspect="auto" views={v.views} className="h-full rounded-none" />
+          <VideoThumb seed={v.id} image={stillFor(creator, v)} variant={VARIANTS[active % 3]} aspect="auto" views={v.views > 0 ? v.views : undefined} className="h-full rounded-none" />
         </motion.div>
       </AnimatePresence>
       {v.title && (
@@ -137,8 +120,10 @@ function Section({ title, meta, children, right }) {
   )
 }
 
+// Audience is shown only when the record carries real audience data (a country breakdown).
 function Audience({ creator }) {
-  const a = creator.audience ?? { female: 50, male: 50, countries: [] }
+  const a = creator.audience
+  if (!a?.countries?.length || !(a.female + a.male > 0)) return null
   const unknown = Math.max(0, 100 - a.female - a.male)
   const source = platformLabel(creator.platforms[0]?.platform ?? 'tiktok')
   return (
@@ -178,7 +163,6 @@ function Audience({ creator }) {
                 <b className="w-9 text-right text-neutral-950">{c.share}%</b>
               </li>
             ))}
-            {!a.countries.length && <li className="text-[13px] text-neutral-400">No country data yet.</li>}
           </ul>
         </div>
       </div>
@@ -230,38 +214,6 @@ function Experiences({ history, loading }) {
   )
 }
 
-function Reviews({ creator, history }) {
-  if (!creator.rating?.count) return null
-  const rows = history.length
-    ? history.map((c) => ({
-        id: c.id,
-        brand: c.brand,
-        score: creator.rating.score,
-      }))
-    : [{ id: 'avg', brand: null, score: creator.rating.score }]
-  return (
-    <Section title="Reviews" meta={creator.rating.count}>
-      <ul className="divide-y divide-neutral-900/5">
-        {rows.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 py-2.5">
-            {r.brand ? (
-              <BrandLogo brand={r.brand} size={30} />
-            ) : (
-              <span className="grid size-[30px] shrink-0 place-items-center text-neutral-900">
-                <Star className="size-5" strokeWidth={1.7} aria-hidden />
-              </span>
-            )}
-            <span className="min-w-0 flex-1 break-words text-sm font-medium text-neutral-900">{r.brand?.name ?? `Average of ${creator.rating.count} reviews`}</span>
-            <span className="flex items-center gap-1 text-sm font-medium">
-              <Star className="size-3.5 fill-neutral-900 text-neutral-900" aria-hidden /> {r.score.toFixed(1)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  )
-}
-
 // ---------- Card ----------
 export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
   const [accountsOpen, setAccountsOpen] = useState(false)
@@ -270,15 +222,18 @@ export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
     queryFn: () => api.getCreator({ creator_id: creator.id }),
   })
   const history = detail.data?.history ?? []
-  const tier = TIERS[creator.tier]
   const country = COUNTRY_OF(creator.location)
   const cats = creator.categories
+  // Unrecorded stats show only when the record has a real (nonzero) value.
+  const st = creator.stats ?? {}
   const stats = [
-    ['Views', formatCompact(creator.stats.views)],
-    ['Posts', formatCompact(creator.stats.posts)],
-    ['Eng.', formatPercent(creator.stats.engagement_rate)],
-    ['Approved', creator.stats.approved],
-  ]
+    st.views > 0 && ['Views', formatCompact(st.views)],
+    st.posts > 0 && ['Posts', formatCompact(st.posts)],
+    st.engagement_rate > 0 && ['Eng.', formatPercent(st.engagement_rate)],
+    st.approved > 0 && ['Approved', st.approved],
+  ].filter(Boolean)
+  const record = [st.approved > 0 && `${st.approved} approved`, st.rejected > 0 && `${st.rejected} rejected`].filter(Boolean).join(' · ')
+  const place = [creator.location, creator.age].filter(Boolean).join(' · ')
   return (
     <article
       className="grid overflow-hidden rounded-[32px] border border-white/80 bg-white/75 shadow-[0_24px_60px_-24px_rgba(40,30,80,0.3)] backdrop-blur-xl lg:h-[min(660px,calc(100vh-48px))] lg:grid-cols-[minmax(0,38%)_minmax(0,1fr)]"
@@ -291,38 +246,24 @@ export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
           <div className="flex flex-wrap items-start gap-4">
             <Avatar name={creator.name} color={creator.avatar_color} src={creator.cover_url ?? undefined} size={60} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <h2 className="break-words text-lg font-medium tracking-tight text-neutral-950">{creator.name}</h2>
-                {tier && (
-                  <span title={tier.label} className={tier.cls}>
-                    <tier.icon className="size-4 fill-current" aria-label={tier.label} />
-                  </span>
-                )}
-                {creator.is_verified && <VerifiedBadge size={18} />}
-              </div>
-              <p className="mt-0.5 text-sm text-neutral-500">
-                {country && (
-                  <span className="mr-1" aria-hidden>
-                    {flag(country)}
-                  </span>
-                )}
-                {creator.location} · {creator.age}
-              </p>
-            </div>
-            <div className="text-right">
-              {creator.rating?.count > 0 && (
-                <p className="flex items-center justify-end gap-1 text-sm font-medium text-neutral-950">
-                  <Star className="size-4 fill-neutral-900 text-neutral-900" aria-hidden /> {creator.rating.score.toFixed(1)} <span className="font-normal text-neutral-400">({creator.rating.count})</span>
+              <h2 className="break-words text-lg font-medium tracking-tight text-neutral-950">{creator.name}</h2>
+              {place && (
+                <p className="mt-0.5 text-sm text-neutral-500">
+                  {country && (
+                    <span className="mr-1" aria-hidden>
+                      {flag(country)}
+                    </span>
+                  )}
+                  {place}
                 </p>
               )}
-              <p className="mt-0.5 text-xs text-neutral-500">
-                {creator.stats.approved} approved · {creator.stats.rejected} rejected
-              </p>
             </div>
+            {record && <p className="text-right text-sm text-neutral-500">{record}</p>}
           </div>
 
-          {/* Stats strip */}
-          <dl className="mt-5 grid grid-cols-2 gap-y-3 border-y border-neutral-900/5 py-4 sm:grid-cols-4 sm:divide-x sm:divide-neutral-900/5">
+          {/* Stats strip: only stats the record actually has */}
+          {stats.length > 0 && (
+          <dl className={cn('mt-5 grid grid-cols-2 gap-y-3 border-y border-neutral-900/5 py-4 sm:divide-x sm:divide-neutral-900/5', stats.length >= 4 ? 'sm:grid-cols-4' : stats.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
             {stats.map(([l, v]) => (
               <div key={l} className="text-center">
                 <dt className="text-[13px] text-neutral-500">{l}</dt>
@@ -330,6 +271,7 @@ export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
               </div>
             ))}
           </dl>
+          )}
 
           {/* Accounts + categories */}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -360,7 +302,7 @@ export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
                     <li key={p.platform} className="flex items-center gap-2.5 py-2 text-sm">
                       <PlatformIcon platform={p.platform} size={24} />
                       <span className="font-medium text-neutral-900">{p.handle}</span>
-                      <span className="ml-auto text-neutral-500">{formatCompact(p.followers)} followers</span>
+                      {p.followers > 0 && <span className="ml-auto text-neutral-500">{formatCompact(p.followers)} followers</span>}
                     </li>
                   ))}
                 </ul>
@@ -371,7 +313,6 @@ export function ShortlistCard({ creator, onInvite, onSkip, inviting }) {
           <div className="mt-5">
             <Audience creator={creator} />
           <Experiences history={history} loading={detail.isLoading} />
-          <Reviews creator={creator} history={history} />
           </div>
         </div>
 

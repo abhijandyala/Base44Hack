@@ -12,7 +12,7 @@ import { platformLabel } from '@/lib/creatory/format'
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { CampaignCard } from '../cards'
 import { AppPage } from '../shell'
-import { BrandLogo, Button, Chip, EmptyState, ErrorState, PageFade, VerifiedBadge, stagger } from '../ui'
+import { BrandLogo, Button, Chip, EmptyState, ErrorState, PageFade, stagger } from '../ui'
 import { CampaignCardSkeleton, SelectPill } from './parts'
 
 const PLATFORM_OPTIONS = [{ value: '', label: 'All platforms' }, ...PLATFORMS.map((p) => ({ value: p, label: platformLabel(p) }))]
@@ -136,18 +136,20 @@ function Hero({ text, setText, brandCount, campaignCount }) {
   return (
     <section className="relative">
       <div className="mx-auto flex max-w-4xl flex-col items-center px-4 pb-10 pt-14 text-center sm:px-6 sm:pt-20">
-        <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-60" />
-            <span className="relative inline-flex size-2 rounded-full bg-green-500" />
-          </span>
-          {campaignCount != null ? `${campaignCount} open video jobs from ${brandCount} brands` : 'New video jobs every day'}
-        </motion.span>
-        <motion.h1 {...rise(0.05)} className="mt-6 text-balance text-[40px] font-medium leading-[1.05] tracking-tight text-neutral-950 sm:text-[60px]">
+        {campaignCount > 0 && (
+          <motion.span {...rise(0)} className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-green-500" />
+            </span>
+            {`${campaignCount} open video ${campaignCount === 1 ? 'job' : 'jobs'} from ${brandCount} ${brandCount === 1 ? 'brand' : 'brands'}`}
+          </motion.span>
+        )}
+        <motion.h1 {...rise(0.05)} className="text-balance text-[40px] font-medium leading-[1.05] tracking-tight text-neutral-950 sm:text-[60px]">
           Short videos for small brands. Side income for creators.
         </motion.h1>
         <motion.p {...rise(0.1)} className="mt-5 max-w-xl text-pretty text-[17px] leading-relaxed text-neutral-500">
-          Growing brands post simple video jobs, usually $10–$40 a clip. Creators pick the ones they like, film on their phone and earn on the side.
+          Growing brands post simple video jobs. Creators pick the ones they like, film on their phone and earn on the side.
         </motion.p>
         <motion.form {...rise(0.15)} role="search" onSubmit={(e) => e.preventDefault()} className="relative mt-9 w-full max-w-2xl">
           <Search className="pointer-events-none absolute left-6 top-1/2 z-10 size-5 -translate-y-1/2 text-neutral-400" aria-hidden />
@@ -358,7 +360,6 @@ function BrandStrip({ brands, loading, onPick }) {
                 >
                   <BrandLogo brand={brand} size={36} className="rounded-full" />
                   {brand.name}
-                  {brand.is_verified && <VerifiedBadge size={15} label="Verified brand" />}
                   <span className="text-xs text-neutral-500">{count} open</span>
                 </button>
               </li>

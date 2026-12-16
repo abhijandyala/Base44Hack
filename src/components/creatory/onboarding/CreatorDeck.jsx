@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
-import { Avatar, ErrorState, Spinner } from '../ui'
+import { Avatar, Button, ErrorState, Spinner } from '../ui'
 import { CloseButton, useLeaveSetup } from './common'
 import { ShortlistCard, ShortlistCardSkeleton } from './ShortlistCard'
 import { loadProgress, patchProgress, pickShortlist } from './store'
@@ -202,10 +202,10 @@ export default function CreatorDeck() {
       </div>
       <header className="mx-auto max-w-[760px] px-5 pt-16 text-center sm:pt-20">
         <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-[28px] font-medium leading-tight tracking-[-0.025em] text-neutral-950 sm:text-[38px]">
-          Almost done. We picked the {shortlist.length || 8} creators most likely to hit your goal.
+          {shortlist.length ? `Almost done. We picked ${shortlist.length} ${shortlist.length === 1 ? 'creator' : 'creators'} that match your niches.` : 'Almost done.'}
         </motion.h1>
         <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-3 text-[15px] text-neutral-500">
-          Invite the ones you like and skip the rest. Most charge $10–$40 a video, and everyone you invite hears from you the moment you launch.
+          Invite the ones you like and skip the rest. Everyone you invite hears from you the moment you launch.
         </motion.p>
         {loading ? (
           <div className="mt-7 flex justify-center gap-4" aria-hidden>
@@ -229,6 +229,13 @@ export default function CreatorDeck() {
           />
         ) : loading ? (
           <ShortlistCardSkeleton />
+        ) : shortlist.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 py-24 text-center">
+            <p className="text-lg font-medium tracking-tight text-neutral-950">No creators match your niches yet</p>
+            <Button variant="black" size="lg" onClick={() => navigate({ to: '/brand/onboarding/launch', search: { draft } })}>
+              Continue to launch
+            </Button>
+          </div>
         ) : finished ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-3 py-24 text-sm text-neutral-500" role="status">
             <Spinner className="size-5" />

@@ -1,4 +1,4 @@
-// Brand › Applicants: review creators who applied, by campaign, fit and status.
+// Brand › Applicants: review creators who applied, by campaign and status.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Button, Chip, EmptyState, ErrorState, SegmentedControl } from '@/components/creatory/ui'
+import { Button, EmptyState, ErrorState, SegmentedControl } from '@/components/creatory/ui'
 import { ApplicantCard } from './talent/ApplicantCard'
 import { GRID, SearchField, SelectPill, TalentCardSkeleton } from './talent/parts'
 
@@ -17,12 +17,6 @@ const STATUS_TABS = [
   { value: 'accepted', label: 'Accepted' },
   { value: 'rejected', label: 'Rejected' },
   { value: 'invited', label: 'Invited' },
-]
-const FITS = [
-  { value: 'all', label: 'All' },
-  { value: 'great', label: 'Great fit' },
-  { value: 'good', label: 'Good fit' },
-  { value: 'fair', label: 'Fair' },
 ]
 
 const EMPTY = {
@@ -59,7 +53,6 @@ export default function Applicants() {
   const campaignId = search.campaign
 
   const [status, setStatus] = useState('applied')
-  const [fit, setFit] = useState('all')
   const [text, setText] = useState('')
   const [menuFor, setMenuFor] = useState(null)
   const lastAction = useRef('accept')
@@ -103,10 +96,9 @@ export default function Applicants() {
   const current = campaigns.find((c) => c.id === campaignId)
   const all = appsQ.data?.applications
   const base = useMemo(() => (all ?? []).filter((a) => matchesText(a, text.trim())), [all, text])
-  const statusCounts = useMemo(() => Object.fromEntries(STATUS_TABS.map((t) => [t.value, base.filter((a) => a.status === t.value && (fit === 'all' || a.fit === fit)).length])), [base, fit])
-  const fitCounts = useMemo(() => Object.fromEntries(FITS.map((f) => [f.value, base.filter((a) => a.status === status && (f.value === 'all' || a.fit === f.value)).length])), [base, status])
-  const shown = useMemo(() => base.filter((a) => a.status === status && (fit === 'all' || a.fit === fit)), [base, status, fit])
-  const filtered = fit !== 'all' || !!text.trim()
+  const statusCounts = useMemo(() => Object.fromEntries(STATUS_TABS.map((t) => [t.value, base.filter((a) => a.status === t.value).length])), [base])
+  const shown = useMemo(() => base.filter((a) => a.status === status), [base, status])
+  const filtered = !!text.trim()
 
   const accept = useCallback((application) => review.mutate({ application, action: 'accept' }), [review])
   const reject = useCallback((application) => review.mutate({ application, action: 'reject' }), [review])
@@ -125,7 +117,7 @@ export default function Applicants() {
         <SearchField className="min-w-[200px] flex-1 sm:max-w-sm sm:ml-auto" value={text} onChange={setText} placeholder="Search applicants" />
       </div>
 
-      {/* Campaign + fit filters */}
+      {/* Campaign filter */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <SelectPill
           label="Campaign"
@@ -135,12 +127,6 @@ export default function Applicants() {
           onChange={(v) => navigate({ to: '/brand/applicants', search: { campaign: v || undefined } })}
           options={[{ value: '', label: 'All campaigns' }, ...campaigns.map((c) => ({ value: c.id, label: c.title }))]}
         />
-        {FITS.map((f) => (
-          <Chip key={f.value} selected={fit === f.value} onClick={() => setFit(f.value)} className="h-10">
-            {f.label}
-            {all && <span className={fit === f.value ? 'text-white/60' : 'text-neutral-400'}>{fitCounts[f.value]}</span>}
-          </Chip>
-        ))}
       </div>
 
       <div className="mt-5">
@@ -157,16 +143,10 @@ export default function Applicants() {
             <EmptyState
               icon={SearchX}
               title="No applicants match"
-              description="Try another fit level or clear your search."
+              description="Try another search."
               action={
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setFit('all')
-                    setText('')
-                  }}
-                >
-                  Clear filters
+                <Button variant="outline" onClick={() => setText('')}>
+                  Clear search
                 </Button>
               }
             />

@@ -10,8 +10,8 @@ import { api } from '@/lib/creatory/api'
 import { platformLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, Card, EmptyState, ErrorState, Pill, PlatformIcon, SegmentedControl, Skeleton, VerifiedBadge, VideoThumb, inputClass } from '@/components/creatory/ui'
-import { SelectPill, TierBadge } from './talent/parts'
+import { Avatar, Button, Card, EmptyState, ErrorState, Pill, PlatformIcon, SegmentedControl, Skeleton, VideoThumb, inputClass } from '@/components/creatory/ui'
+import { SelectPill } from './talent/parts'
 
 const TABS = [
   { value: 'in_review', label: 'In review' },
@@ -322,8 +322,6 @@ function Details({ submission: s, review }) {
                 <Link to="/creators/$creatorId" params={{ creatorId: c.id }} className="truncate text-lg font-medium tracking-tight text-neutral-950 hover:underline">
                   {c.name}
                 </Link>
-                {c.is_verified && <VerifiedBadge size={16} />}
-                <TierBadge tier={c.tier} />
               </p>
               <p className="truncate text-xs text-neutral-500">
                 @{c.handle} · {c.location}

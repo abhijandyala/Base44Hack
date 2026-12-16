@@ -1,7 +1,7 @@
 // Shared building blocks for the brand core screens (Home, Analytics, Campaigns, Campaign detail).
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Plus, X } from 'lucide-react'
+import { ArrowUpRight, Play, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { cn } from '@/lib/utils'
@@ -89,9 +89,9 @@ export function RowsSkeleton({ rows = 3, className }) {
 }
 
 // Compact empty state for widgets (smaller than the page-level EmptyState).
-export function MiniEmpty({ icon: Icon, title, description, action, className }) {
+export function MiniEmpty({ icon: Icon, title, description, action, className, style }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-4 py-10 text-center', className)}>
+    <div className={cn('flex flex-col items-center justify-center px-4 py-10 text-center', className)} style={style}>
       {Icon && (
         <Icon className="mb-3 size-7 text-neutral-900" strokeWidth={1.7} aria-hidden />
       )}
@@ -162,7 +162,9 @@ function ChartTooltip({ active, payload, label, metrics }) {
   )
 }
 
-export function MetricsChart({ data, metrics, loading, height = 280, className, title, sub, actions }) {
+// Draws only when at least one metric has a nonzero value; otherwise shows an honest empty state
+// (views/engagement aren't recorded yet, so an all-zero series must not render as a flat chart).
+export function MetricsChart({ data, metrics, loading, height = 280, className, title, sub, actions, emptyTitle = 'No plays yet', emptyIcon = Play }) {
   const [active, setActive] = useState(() => metrics.map((m) => m.key))
   const [adding, setAdding] = useState(false)
   const addRef = useRef(null)
@@ -181,6 +183,8 @@ export function MetricsChart({ data, metrics, loading, height = 280, className, 
       window.removeEventListener('keydown', close)
     }
   }, [adding])
+
+  const hasData = useMemo(() => (data ?? []).some((row) => metrics.some((m) => (row[m.key] ?? 0) > 0)), [data, metrics])
 
   const ticks = useMemo(() => {
     if (!data?.length) return []
@@ -203,6 +207,8 @@ export function MetricsChart({ data, metrics, loading, height = 280, className, 
         <div style={{ height }}>
           <Skeleton className="size-full rounded-inner bg-white/70" />
         </div>
+      ) : !hasData ? (
+        <MiniEmpty icon={emptyIcon} title={emptyTitle} className="py-0" style={{ height }} />
       ) : (
         <div className="relative" style={{ height }}>
           {shown.length === 0 ? (
@@ -224,6 +230,7 @@ export function MetricsChart({ data, metrics, loading, height = 280, className, 
           )}
         </div>
       )}
+      {!loading && hasData && (
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <AnimatePresence initial={false}>
           {shown.map((m) => (
@@ -269,6 +276,7 @@ export function MetricsChart({ data, metrics, loading, height = 280, className, 
           </AnimatePresence>
         </div>
       </div>
+      )}
     </section>
   )
 }

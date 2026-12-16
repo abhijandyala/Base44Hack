@@ -1,4 +1,4 @@
-// Creator filters drawer for Discover: category, platform, tier, min engagement, location.
+// Creator filters drawer for Discover: category, platform, location.
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
@@ -6,17 +6,10 @@ import { CATEGORIES, PLATFORMS } from '@/lib/creatory/fixtures'
 import { platformLabel } from '@/lib/creatory/format'
 import { Button, Chip, Drawer, PlatformIcon, inputClass } from '@/components/creatory/ui'
 
-export const EMPTY_FILTERS = { categories: [], platforms: [], tiers: [], minEngagement: 0, location: '' }
-
-export const TIERS = [
-  { value: 'new', label: 'New' },
-  { value: 'rising', label: 'Rising' },
-  { value: 'pro', label: 'Pro' },
-  { value: 'top', label: 'Top' },
-]
+export const EMPTY_FILTERS = { categories: [], platforms: [], location: '' }
 
 export function countApplied(f) {
-  return f.categories.length + f.platforms.length + f.tiers.length + (f.minEngagement > 0 ? 1 : 0) + (f.location.trim() ? 1 : 0)
+  return f.categories.length + f.platforms.length + (f.location.trim() ? 1 : 0)
 }
 
 export function applyFilters(creators, f) {
@@ -25,8 +18,6 @@ export function applyFilters(creators, f) {
     (c) =>
       (!f.categories.length || c.categories.some((x) => f.categories.includes(x))) &&
       (!f.platforms.length || c.platforms.some((p) => f.platforms.includes(p.platform))) &&
-      (!f.tiers.length || f.tiers.includes(c.tier)) &&
-      c.stats.engagement_rate >= f.minEngagement &&
       (!loc || c.location.toLowerCase().includes(loc)),
   )
 }
@@ -73,7 +64,7 @@ export function DiscoverFilters({ open, onClose, filters, onChange, resultCount 
       }
     >
       <p className="-mt-1 text-sm text-neutral-500" aria-live="polite">
-        {applied ? `${applied} applied` : 'No filters yet. Narrow by topic, platform, tier or place.'}
+        {applied ? `${applied} applied` : 'No filters yet. Narrow by topic, platform or place.'}
       </p>
       <Section title="Category">
         <div className="flex flex-wrap gap-2">
@@ -92,28 +83,6 @@ export function DiscoverFilters({ open, onClose, filters, onChange, resultCount 
               {platformLabel(p)}
             </Chip>
           ))}
-        </div>
-      </Section>
-      <Section title="Tier">
-        <div className="flex flex-wrap gap-2">
-          {TIERS.map((t) => (
-            <Chip key={t.value} selected={filters.tiers.includes(t.value)} onClick={() => set({ tiers: toggle(filters.tiers, t.value) })}>
-              {t.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-      <Section title="Engagement">
-        <label className="block">
-          <span className="flex items-center justify-between text-sm text-neutral-600">
-            Minimum engagement rate
-            <span className="rounded-full bg-neutral-950 px-3 py-0.5 text-[13px] font-medium tabular-nums text-white">{filters.minEngagement > 0 ? `${filters.minEngagement}%+` : 'Any'}</span>
-          </span>
-          <input type="range" min={0} max={15} step={0.5} value={filters.minEngagement} onChange={(e) => set({ minEngagement: Number(e.target.value) })} className="mt-3 w-full accent-neutral-950" />
-        </label>
-        <div className="mt-1 flex justify-between text-[11px] text-neutral-400">
-          <span>Any</span>
-          <span>15%</span>
         </div>
       </Section>
       <Section title="Location">

@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BadgeCheck, Building2, Check, Globe, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
+import { Building2, Check, Globe, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -10,7 +10,7 @@ import { api } from '@/lib/creatory/api'
 import { CATEGORIES } from '@/lib/creatory/fixtures'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton, VerifiedBadge } from '@/components/creatory/ui'
+import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton } from '@/components/creatory/ui'
 
 const PALETTE = ['#0A0A0A', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#E58FB0', '#EF4444', '#F59E0B', '#22C55E', '#2F6B4F', '#0EA5E9', '#7C4A2D']
 
@@ -197,10 +197,7 @@ function CompanyForm({ brand }) {
             <div className="flex items-center gap-3">
               <IconTile icon={Building2} />
               <dt className="flex-1 text-sm text-neutral-500">Name</dt>
-              <dd className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-neutral-950">
-                {form.name || brand.name}
-                {brand.is_verified && <VerifiedBadge size={16} label="Verified brand" />}
-              </dd>
+              <dd className="min-w-0 truncate text-sm font-medium text-neutral-950">{form.name || brand.name}</dd>
             </div>
             <div className="flex items-center gap-3">
               <IconTile icon={Globe} />
@@ -211,11 +208,6 @@ function CompanyForm({ brand }) {
               <IconTile icon={Tag} />
               <dt className="flex-1 text-sm text-neutral-500">Niches</dt>
               <dd className="min-w-0 truncate text-right text-sm font-medium text-neutral-950">{form.niches.length ? form.niches.join(', ') : '—'}</dd>
-            </div>
-            <div className="flex items-center gap-3">
-              <IconTile icon={BadgeCheck} />
-              <dt className="flex-1 text-sm text-neutral-500">Status</dt>
-              <dd className="text-sm font-medium text-neutral-950">{brand.is_verified ? 'Verified' : 'Not verified yet'}</dd>
             </div>
           </dl>
         </section>

@@ -1,8 +1,9 @@
 // Small pieces shared by Discover, Applicants, Submissions and Messages.
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Gem, MoreHorizontal, Search, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, MoreHorizontal, Plus, Search, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
+import { formatCompact, formatPercent } from '@/lib/creatory/format'
 import { Skeleton } from '@/components/creatory/ui'
 
 // ---------- Menus ----------
@@ -96,20 +97,45 @@ export function MoreMenu({ label, items, open, onOpenChange, className, panelCla
   )
 }
 
-// ---------- Badges ----------
-const TIER = {
-  top: { label: 'Top creator', className: 'text-neutral-950' },
-  pro: { label: 'Pro creator', className: 'text-blue-600' },
-  rising: { label: 'Rising creator', className: 'text-neutral-700' },
-  new: { label: 'New creator', className: 'text-neutral-500' },
+// ---------- Creator stats strip ----------
+// Views / engagement / posts aren't recorded by any v1 flow, so each one shows only when the
+// creator record has a nonzero value. With none, the strip says the creator is new and when they joined.
+function joinedLabel(iso) {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
-export function TierBadge({ tier, className }) {
-  const t = TIER[tier]
-  if (!t) return null
+
+export function CreatorStats({ creator, className }) {
+  const s = creator.stats ?? {}
+  const items = [
+    s.views > 0 && { label: 'Views', value: formatCompact(s.views) },
+    s.engagement_rate > 0 && { label: 'Eng.', value: formatPercent(s.engagement_rate) },
+    s.posts > 0 && { label: 'Posts', value: formatCompact(s.posts) },
+  ].filter(Boolean)
+  const box = 'mb-0.5 flex-1 rounded-inner border border-white/80 bg-white/90 shadow-sm backdrop-blur'
+  if (!items.length) {
+    return (
+      <div className={cn(box, 'px-3 py-1.5', className)}>
+        <p className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-950">
+          <Plus className="size-4 shrink-0 text-neutral-900" strokeWidth={1.9} aria-hidden />
+          New to Creatory
+        </p>
+        {creator.joined_at && (
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-neutral-500">
+            <CalendarDays className="size-3" aria-hidden /> Joined {joinedLabel(creator.joined_at)}
+          </p>
+        )}
+      </div>
+    )
+  }
   return (
-    <span title={t.label} className={cn('inline-flex shrink-0', className)}>
-      <Gem className={cn('size-4', t.className)} aria-label={t.label} />
-    </span>
+    <dl className={cn(box, 'grid px-2 py-1.5 text-center', items.length === 3 ? 'grid-cols-3' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-1', className)}>
+      {items.map((it) => (
+        <div key={it.label}>
+          <dt className="text-[10px] text-neutral-500">{it.label}</dt>
+          <dd className="text-sm font-semibold">{it.value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

@@ -11,7 +11,7 @@ import { api } from '@/lib/creatory/api'
 import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatDate, platformLabel, rateLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '../shell'
-import { BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, inputClass, PlatformIcon, ProgressBar, Skeleton, stagger, VerifiedBadge, VideoThumb } from '../ui'
+import { BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, inputClass, PlatformIcon, ProgressBar, Skeleton, stagger, VideoThumb } from '../ui'
 import { deliverableProgress, jobStage, SubmissionPill } from './shared'
 
 const MAX_BYTES = 200 * 1024 * 1024
@@ -144,7 +144,6 @@ function JobHeader({ campaign, stage }) {
           <p className="flex items-center gap-2 text-sm font-medium text-white/90">
             <BrandLogo brand={campaign.brand} size={28} className="rounded-full ring-2 ring-white/60" />
             {campaign.brand?.name}
-            {campaign.brand?.is_verified && <VerifiedBadge size={15} label="Verified brand" />}
           </p>
           {STAGE_LABEL[stage] && <span className="rounded-full border border-white/50 bg-white/25 px-4 py-1.5 text-xs font-medium text-white backdrop-blur">{STAGE_LABEL[stage]}</span>}
         </div>
@@ -502,7 +501,7 @@ function StateCard({ stage, campaign, application, creatorId }) {
     rejected: {
       icon: XCircle,
       title: 'Not selected this time',
-      body: 'The brand went with other creators for this one. Similar campaigns open every week.',
+      body: 'The brand went with other creators for this one.',
       actions: (
         <Link to="/creator/marketplace" search={{ category: campaign.categories[0] }}>
           <Button variant="dark">Find similar campaigns</Button>

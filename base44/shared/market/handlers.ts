@@ -193,10 +193,12 @@ return {
       { key: 'review', title: 'Review your first video', description: 'Approve it or ask for changes.', done: subs.some((s) => s.status !== 'in_review'), href: '/brand/submissions' },
       { key: 'results', title: 'Track your results', description: 'See views and top posts as they land.', done: approved.length > 0, href: '/brand/analytics' },
     ]
+    // Views and engagement aren't recorded in v1 yet (answer plays arrive in Phase 7),
+    // so the series is honest zeros rather than a made-up curve.
     const series = Array.from({ length: 30 }, (_, i) => ({
       date: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10),
-      views: approved.length ? Math.round(800 + i * 420 + Math.sin(i) * 300) : 0,
-      engagement: approved.length ? Math.round(60 + i * 22 + Math.cos(i) * 20) : 0,
+      views: 0,
+      engagement: 0,
     }))
     return {
       checklist,
@@ -233,9 +235,9 @@ return {
         tier: 'new',
         is_verified: false,
         videos: [],
-        audience: { female: 50, male: 50, countries: [] },
+        // No made-up 50/50 audience and no "last active" stamped at signup: neither is
+        // recorded in v1, so screens hide them when missing.
         joined_at: now(),
-        last_active_at: now(),
         ...fields,
       }
       db.creators.push(creator)

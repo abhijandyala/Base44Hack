@@ -41,6 +41,11 @@ export default function BrandAnalytics() {
     return d.series.map((row) => ({ ...row, videos: perDay[row.date] ?? 0 }))
   }, [d, submissions])
 
+  // Views and engagement only appear once the API reports nonzero values (they aren't recorded in v1).
+  const totalViews = d?.totals.views ?? 0
+  const totalEngagement = d?.totals.engagement ?? 0
+  const chartMetrics = useMemo(() => CHART_METRICS.filter((m) => m.key === 'videos' || series.some((r) => r[m.key] > 0)), [series])
+
   const approved = submissions.filter((s) => s.status === 'approved')
   const reviewed = submissions.filter((s) => s.status !== 'in_review')
   const accepted = applications.filter((a) => a.status === 'accepted')
@@ -49,7 +54,8 @@ export default function BrandAnalytics() {
   const loadingKpi = dashboard.isLoading || subs.isLoading || apps.isLoading
 
   const exportCsv = () => {
-    const rows = [['date', 'views', 'engagement', 'videos'], ...series.map((r) => [r.date, r.views, r.engagement, r.videos])]
+    const keys = chartMetrics.map((m) => m.key)
+    const rows = [['date', ...keys], ...series.map((r) => [r.date, ...keys.map((k) => r[k])])]
     const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = Object.assign(document.createElement('a'), { href: url, download: 'creatory-analytics.csv' })
@@ -59,22 +65,22 @@ export default function BrandAnalytics() {
   }
 
   const kpis = [
-    { icon: Eye, label: 'Views', value: formatCompact(d?.totals.views ?? 0), delta: halfDelta(series, 'views') },
-    { icon: TrendingUp, label: 'Engagement', value: formatCompact(d?.totals.engagement ?? 0), delta: halfDelta(series, 'engagement') },
+    totalViews > 0 && { icon: Eye, label: 'Views', value: formatCompact(totalViews), delta: halfDelta(series, 'views') },
+    totalEngagement > 0 && { icon: TrendingUp, label: 'Engagement', value: formatCompact(totalEngagement), delta: halfDelta(series, 'engagement') },
     { icon: Film, label: 'Videos submitted', value: submissions.length },
     { icon: CheckCircle2, label: 'Approved videos', value: approved.length },
     { icon: Users, label: 'Active creators', value: accepted.length },
     { icon: UserPlus, label: 'Applicants waiting', value: pending.length },
-  ]
+  ].filter(Boolean)
 
   const side = [
-    { icon: Eye, label: 'Total views', value: formatCompact(d?.totals.views ?? 0) },
-    { icon: FileVideo, label: 'Avg views/video', value: approved.length ? formatCompact(Math.round((d?.totals.views ?? 0) / approved.length)) : '—' },
+    totalViews > 0 && { icon: Eye, label: 'Total views', value: formatCompact(totalViews) },
+    totalViews > 0 && approved.length > 0 && { icon: FileVideo, label: 'Avg views/video', value: formatCompact(Math.round(totalViews / approved.length)) },
     { icon: Percent, label: 'Approval rate', value: reviewed.length ? formatPercent((approved.length / reviewed.length) * 100, 0) : '—' },
     { icon: Clock, label: 'Waiting review', value: submissions.length - reviewed.length },
     { icon: Megaphone, label: 'Active campaigns', value: d?.totals.active_campaigns ?? 0 },
     { icon: Users, label: 'Open spots', value: openSpots },
-  ]
+  ].filter(Boolean)
 
   const error = dashboard.error || subs.error || apps.error
 
@@ -111,14 +117,14 @@ export default function BrandAnalytics() {
           <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-4">
               <section className="space-y-4" aria-label="Performance">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={cn('grid gap-4 sm:grid-cols-2', kpis.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
                   {kpis.map((k, i) => (
                     <FadeIn key={k.label} delay={loadingKpi ? 0 : i * 0.04}>
                       <MetricTile {...k} loading={loadingKpi} className="h-full" />
                     </FadeIn>
                   ))}
                 </div>
-                <MetricsChart title="Performance" sub="Last 30 days · all campaigns" data={series} metrics={CHART_METRICS} loading={dashboard.isLoading || subs.isLoading} height={300} />
+                <MetricsChart key={chartMetrics.map((m) => m.key).join()} title="Performance" sub="Last 30 days · all campaigns" data={series} metrics={chartMetrics} loading={dashboard.isLoading || subs.isLoading} height={300} emptyTitle="No videos yet" emptyIcon={Film} />
               </section>
 
               <TopPosts loading={subs.isLoading} approved={approved} />
@@ -221,7 +227,7 @@ const COLS = [
 ]
 
 function TopCreators({ loading, applications, submissions }) {
-  const [sort, setSort] = useState({ key: 'views', dir: 'desc' })
+  const [sortState, setSort] = useState(null)
   const rows = useMemo(() => {
     const map = new Map()
     for (const a of applications) {
@@ -232,11 +238,14 @@ function TopCreators({ loading, applications, submissions }) {
     }
     return [...map.values()].map((r) => {
       const mine = submissions.filter((s) => s.creator_id === r.creator.id)
-      return { ...r, views: r.creator.stats.views, engagement: r.creator.stats.engagement_rate, videos: mine.length, approved: mine.filter((s) => s.status === 'approved').length }
+      return { ...r, views: r.creator.stats?.views ?? 0, engagement: r.creator.stats?.engagement_rate ?? 0, videos: mine.length, approved: mine.filter((s) => s.status === 'approved').length }
     })
   }, [applications, submissions])
+  // Views / engagement aren't recorded in v1: the columns only appear when a creator record has them.
+  const cols = COLS.filter((c) => !['views', 'engagement'].includes(c.key) || rows.some((r) => r[c.key] > 0))
+  const sort = sortState && cols.some((c) => c.key === sortState.key) ? sortState : { key: cols[0].key, dir: 'desc' }
   const sorted = [...rows].sort((a, b) => (sort.dir === 'desc' ? b[sort.key] - a[sort.key] : a[sort.key] - b[sort.key]))
-  const toggle = (key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))
+  const toggle = (key) => setSort({ key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' })
 
   return (
     <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="-mx-4">
@@ -251,7 +260,7 @@ function TopCreators({ loading, applications, submissions }) {
                 <tr className="border-b border-neutral-900/5 text-left text-xs text-neutral-500">
                   <th scope="col" className="w-14 px-4 py-3 font-medium">Rank</th>
                   <th scope="col" className="px-4 py-3 font-medium">Creator</th>
-                  {COLS.map((c) => {
+                  {cols.map((c) => {
                     const active = sort.key === c.key
                     const Arrow = active && sort.dir === 'asc' ? ArrowUp : ArrowDown
                     return (
@@ -279,8 +288,8 @@ function TopCreators({ loading, applications, submissions }) {
                         <Pill tone={r.status === 'accepted' ? 'dark' : 'neutral'}>{r.status === 'accepted' ? 'Active' : 'Applied'}</Pill>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">{formatCompact(r.views)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatPercent(r.engagement)}</td>
+                    {cols.some((c) => c.key === 'views') && <td className="px-4 py-3 text-right font-medium tabular-nums">{r.views > 0 ? formatCompact(r.views) : ''}</td>}
+                    {cols.some((c) => c.key === 'engagement') && <td className="px-4 py-3 text-right tabular-nums">{r.engagement > 0 ? formatPercent(r.engagement) : ''}</td>}
                     <td className="px-4 py-3 text-right tabular-nums">{r.videos}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{r.approved}</td>
                   </motion.tr>
@@ -303,7 +312,7 @@ function Audience({ loading, applications }) {
     for (const a of pool) {
       if (seen.has(a.creator_id)) continue
       seen.add(a.creator_id)
-      const followers = a.creator.platforms.reduce((s, p) => s + p.followers, 0) || 1
+      const followers = a.creator.platforms.reduce((s, p) => s + (p.followers ?? 0), 0) || 1
       for (const c of a.creator.audience?.countries ?? []) {
         weights[c.code] = (weights[c.code] ?? 0) + (c.share / 100) * followers
       }
@@ -317,7 +326,7 @@ function Audience({ loading, applications }) {
   }, [applications])
 
   return (
-    <WidgetCard title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'}>
+    <WidgetCard title="Audience by country" sub={rows.length ? `Based on ${basis}` : 'Where your creators’ viewers are'}>
         {loading ? (
           <RowsSkeleton rows={3} />
         ) : rows.length === 0 ? (

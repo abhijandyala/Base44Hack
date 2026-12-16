@@ -172,7 +172,7 @@ export default function OasisStudio() {
                     <div><dt className="text-xs font-medium uppercase text-neutral-400">Exact setup</dt><dd>{g.setup}</dd></div>
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {open && <Button leftIcon={CheckCircle2} loading={act.isPending && act.variables?.group?.id === g.id && act.variables?.action === 'approve_task'} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'approve_task' })}>Approve & commission · $15</Button>}
+                    {open && <Button leftIcon={CheckCircle2} loading={act.isPending && act.variables?.group?.id === g.id && act.variables?.action === 'approve_task'} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'approve_task' })}>Approve & commission</Button>}
                     {open && <Button variant="secondary" leftIcon={MessageSquareText} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'ask' })}>Ask brand via Oasis</Button>}
                     {open && <Button variant="ghost" leftIcon={XCircle} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'reject' })}>Reject</Button>}
                     {task && <Button variant="secondary" leftIcon={FileVideo} onClick={() => setTaskId(task.id)}>{TASK_LABEL[task.status] ?? task.status} · open</Button>}

@@ -7,7 +7,6 @@ import { Check } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
-import { formatCompact } from '@/lib/creatory/format'
 import { Avatar, ErrorState } from '../ui'
 import { AiTile, Confetti, LoaderRow, panelClass, ShimmerText } from './common'
 import { deliverablesFor, EXPERIENCES, GOALS, pickShortlist, targetLabel } from './store'
@@ -19,8 +18,8 @@ const STAGES = [
     ms: 1500,
   },
   {
-    title: 'Projecting your results',
-    headline: 'Projecting your plan',
+    title: 'Sizing your plan',
+    headline: 'Sizing your plan',
     ms: 1500,
   },
   {
@@ -224,6 +223,7 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
   }, [stage, onFinished])
 
   const success = stage === 5
+  const shortlisted = state.shortlist?.length ?? 0
   const bodyFor = (i) => {
     if (success && i === 4) {
       return (
@@ -233,7 +233,13 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
           </p>
           <div className="my-3 h-px bg-neutral-900/5" />
           <p className="text-[13px] text-neutral-600">
-            <b className="text-neutral-950">{goal.title}</b> · <b className="text-neutral-950">{formatCompact(plan.projected)}</b> {plan.unit} / mo · <b className="text-neutral-950">8</b> creators shortlisted
+            <b className="text-neutral-950">{goal.title}</b> · <b className="text-neutral-950">{plan.posts}</b> videos / mo
+            {shortlisted > 0 && (
+              <>
+                {' '}
+                · <b className="text-neutral-950">{shortlisted}</b> {shortlisted === 1 ? 'creator' : 'creators'} shortlisted
+              </>
+            )}
           </p>
         </div>
       )
@@ -254,22 +260,10 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
         )
       case 1:
         return (
-          <div>
-            <p className="flex items-baseline gap-1.5">
-              <span className="text-[28px] font-medium tracking-tight text-neutral-950">{formatCompact(plan.projected)}</span>
-              <span className="text-sm text-neutral-500">{plan.unit} / mo</span>
-            </p>
-            <div className="relative mt-3 h-2 rounded-full bg-neutral-900/10">
-              <motion.div className="h-full rounded-full bg-gradient-to-r from-neutral-950 to-blue-600" initial={{ width: 0 }} animate={{ width: '62%' }} transition={{ duration: 1, ease: 'easeOut' }} />
-              <motion.span
-                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-white shadow"
-                initial={{ left: '0%' }}
-                animate={{ left: '62%' }}
-                transition={{ duration: 1, ease: 'easeOut' }}
-              />
-            </div>
-            <p className="mt-2 pl-[50%] text-[11px] text-neutral-500">your plan projects</p>
-          </div>
+          <dl>
+            <KV k="Videos / mo">{plan.posts}</KV>
+            <KV k="Creators">{plan.creators}</KV>
+          </dl>
         )
       case 2:
         return <Typewriter text={profile.description} onDone={() => setStage(3)} />
@@ -308,10 +302,10 @@ export default function BuildLoader({ state, plan, user, patch, updateUser, onFi
             className="text-[30px] font-medium tracking-tight text-neutral-950"
             aria-live="polite"
           >
-            {success ? 'Your shortlist is ready.' : STAGES[stage].headline}
+            {success ? (shortlisted > 0 ? 'Your shortlist is ready.' : 'Your campaign is ready.') : STAGES[stage].headline}
           </motion.h1>
         </AnimatePresence>
-        <p className="mt-1 text-sm text-neutral-500">{success ? 'Now pick your favorites.' : 'We are matching creators to your brief, at about $15 a video.'}</p>
+        <p className="mt-1 text-sm text-neutral-500">{success ? (shortlisted > 0 ? 'Now pick your favorites.' : 'Next, launch it.') : 'We are matching creators to your brief, at $15 a video.'}</p>
         <div
           className="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-neutral-900/10"
           role="progressbar"

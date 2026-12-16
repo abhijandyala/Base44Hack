@@ -1,23 +1,16 @@
 // Public creator profile (/creators/$creatorId). Modelled on the details side of the creator deck
-// card: header with track record, stats strip, accounts + niches, audience bars, videos, history.
+// card: header, stats strip (only recorded stats), accounts + niches, audience bars, videos, history.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useRouterState } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Briefcase, Crown, MapPin, MessageCircle, Pencil, Sprout, Star, TrendingUp, UserX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Briefcase, MapPin, MessageCircle, Pencil, UserX, Video } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, platformLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
-import { Avatar, BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, PageFade, Pill, PlatformIcon, Skeleton, VerifiedBadge, VideoThumb, stagger } from '../ui'
+import { Avatar, BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, PageFade, PlatformIcon, Skeleton, VideoThumb, stagger } from '../ui'
 import { flagFor, panelSections, photoPill, SectionTitle } from './parts'
-
-const TIERS = {
-  top: { label: 'Top creator', tone: 'dark', icon: Crown },
-  pro: { label: 'Pro', tone: 'neutral', icon: TrendingUp },
-  rising: { label: 'Rising', tone: 'neutral', icon: TrendingUp },
-  new: { label: 'New', tone: 'neutral', icon: Sprout },
-}
 
 export default function CreatorProfile() {
   const { creatorId } = useParams({ strict: false })
@@ -55,14 +48,16 @@ export default function CreatorProfile() {
 function Profile({ creator, history }) {
   const platforms = creator.platforms.map((p) => p.platform)
   const followers = creator.platforms.reduce((n, p) => n + (p.followers ?? 0), 0)
-  const tier = TIERS[creator.tier]
+  // Stats no v1 flow records show only when the record has a real (nonzero) value.
+  const st = creator.stats ?? {}
   const stats = [
-    { label: 'Views', value: formatCompact(creator.stats.views) },
-    { label: 'Posts', value: formatCompact(creator.stats.posts) },
-    { label: 'Eng.', value: formatPercent(creator.stats.engagement_rate) },
-    { label: 'Followers', value: formatCompact(followers) },
-    { label: 'Approved', value: creator.stats.approved },
-  ]
+    st.views > 0 && { label: 'Views', value: formatCompact(st.views) },
+    st.posts > 0 && { label: 'Posts', value: formatCompact(st.posts) },
+    st.engagement_rate > 0 && { label: 'Eng.', value: formatPercent(st.engagement_rate) },
+    followers > 0 && { label: 'Followers', value: formatCompact(followers) },
+    st.approved > 0 && { label: 'Approved', value: st.approved },
+  ].filter(Boolean)
+  const record = [st.approved > 0 && `${st.approved} approved`, st.rejected > 0 && `${st.rejected} rejected`].filter(Boolean).join(' · ')
 
   return (
     <PageFade className="grid gap-3 lg:grid-cols-[minmax(0,360px)_1fr] lg:items-start">
@@ -74,24 +69,24 @@ function Profile({ creator, history }) {
           <header className="flex flex-wrap items-start gap-4">
             <Avatar name={creator.name} color={creator.avatar_color} src={creator.avatar_url} size={72} platforms={platforms} />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[28px] font-medium leading-tight tracking-tight text-neutral-950">{creator.name}</h1>
-                {creator.is_verified && <VerifiedBadge size={20} label="Verified creator" />}
-                {tier && (
-                  <Pill tone={tier.tone} icon={tier.icon} className="font-medium">
-                    {tier.label}
-                  </Pill>
-                )}
-              </div>
+              <h1 className="text-[28px] font-medium leading-tight tracking-tight text-neutral-950">{creator.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
-                <span>@{creator.handle}</span>
-                <span aria-hidden>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {creator.location}
-                </span>
-                <span aria-hidden>·</span>
-                <span>{creator.age}</span>
+                {creator.handle && <span>@{creator.handle}</span>}
+                {creator.location && (
+                  <>
+                    {creator.handle && <span aria-hidden>·</span>}
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3.5" aria-hidden />
+                      {creator.location}
+                    </span>
+                  </>
+                )}
+                {creator.age > 0 && (
+                  <>
+                    {(creator.handle || creator.location) && <span aria-hidden>·</span>}
+                    <span>{creator.age}</span>
+                  </>
+                )}
               </p>
               <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
                 <span className="size-1.5 rounded-full bg-green-500" aria-hidden /> Active {timeAgo(creator.last_active_at)}
@@ -99,29 +94,19 @@ function Profile({ creator, history }) {
                 Joined {new Date(creator.joined_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}
               </p>
             </div>
-            <div className="text-right">
-              {creator.rating?.count > 0 ? (
-                <p className="flex items-center justify-end gap-1 text-lg font-medium text-neutral-950">
-                  <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-                  {creator.rating.score.toFixed(1)} <span className="text-sm font-normal text-neutral-400">({creator.rating.count})</span>
-                </p>
-              ) : (
-                <p className="text-sm text-neutral-400">No ratings yet</p>
-              )}
-              <p className="mt-0.5 text-xs text-neutral-500">
-                {creator.stats.approved} approved · {creator.stats.rejected} rejected
-              </p>
-            </div>
+            {record && <p className="text-right text-sm text-neutral-500">{record}</p>}
           </header>
 
-          <dl className="mt-6 grid grid-cols-3 gap-y-4 border-t border-neutral-900/5 pt-5 sm:grid-cols-5">
-            {stats.map((s) => (
-              <div key={s.label}>
-                <dt className="text-[13px] text-neutral-500">{s.label}</dt>
-                <dd className="mt-1 text-[26px] font-medium leading-none tracking-tight text-neutral-950">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {stats.length > 0 && (
+            <dl className="mt-6 grid grid-cols-3 gap-y-4 border-t border-neutral-900/5 pt-5 sm:grid-cols-5">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dt className="text-[13px] text-neutral-500">{s.label}</dt>
+                  <dd className="mt-1 text-[26px] font-medium leading-none tracking-tight text-neutral-950">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           <ProfileActions creator={creator} />
         </Card>
@@ -146,7 +131,7 @@ function Profile({ creator, history }) {
                         <span className="block truncate text-sm font-medium text-neutral-900">{p.handle}</span>
                         <span className="block text-xs text-neutral-500">{platformLabel(p.platform)}</span>
                       </span>
-                      <span className="text-[15px] font-medium text-neutral-950">{formatCompact(p.followers)}</span>
+                      {p.followers > 0 && <span className="text-[15px] font-medium text-neutral-950">{formatCompact(p.followers)}</span>}
                     </li>
                   ))}
                 </ul>
@@ -181,8 +166,18 @@ const THUMB_VARIANTS = [undefined, 'zoom', 'mirror']
 
 // Deck-style vertical player: big 9:16 photo tile, story progress bars, thumbs to switch.
 function VideoPlayer({ creator }) {
-  const videos = creator.videos.length ? creator.videos : [{ id: `${creator.id}_x`, title: '', views: null }]
+  const videos = creator.videos ?? []
   const [active, setActive] = useState(0)
+  if (!videos.length) {
+    return (
+      <div className="mx-auto grid aspect-[9/16] w-full max-w-[360px] place-items-center rounded-[28px] bg-neutral-950 text-white shadow-[0_18px_40px_-18px_rgba(40,30,80,0.35)] lg:sticky lg:top-24 lg:max-w-none">
+        <span className="flex flex-col items-center gap-3">
+          <Video className="size-7" strokeWidth={1.7} aria-hidden />
+          <span className="text-lg font-medium tracking-tight">No videos yet</span>
+        </span>
+      </div>
+    )
+  }
   const current = videos[active] ?? videos[0]
   const imageFor = (v) => v.thumbnail_url ?? creator.cover_url
   return (
@@ -194,7 +189,7 @@ function VideoPlayer({ creator }) {
       </AnimatePresence>
       <div aria-live="polite" className="absolute inset-x-4 top-7 flex items-start justify-between gap-3 text-white">
         {current.title && <p className="line-clamp-2 text-[15px] font-medium leading-snug drop-shadow">{current.title}</p>}
-        {current.views != null && <span className={cn(photoPill, 'shrink-0 bg-black/15')}>{formatCompact(current.views)} views</span>}
+        {current.views > 0 && <span className={cn(photoPill, 'shrink-0 bg-black/15')}>{formatCompact(current.views)} views</span>}
       </div>
       <div className="absolute inset-x-4 top-3.5 flex gap-1" aria-hidden>
         {videos.map((v, i) => (
@@ -242,7 +237,7 @@ function ProfileActions({ creator }) {
   if (!user) {
     return (
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-neutral-900/5 pt-5">
-        <p className="min-w-0 flex-1 text-[15px] text-neutral-600">Want {first} to film a short video for your brand? Most creators here charge $10–$25 a clip.</p>
+        <p className="min-w-0 flex-1 text-[15px] text-neutral-600">Want {first} to film a short video for your brand?</p>
         <Link to="/sign-in" search={{ role: 'brand', redirect: pathname }}>
           <Button variant="black" rightIcon={ArrowRight}>
             Hire creators like {first}
@@ -254,8 +249,9 @@ function ProfileActions({ creator }) {
   return null
 }
 
+// Shown only when the record carries real audience data (a country breakdown), not the 50/50 default.
 function Audience({ audience, source }) {
-  if (!audience) return null
+  if (!audience?.countries?.length || !((audience.female ?? 0) + (audience.male ?? 0) > 0)) return null
   const female = audience.female ?? 0
   const male = audience.male ?? 0
   const other = Math.max(0, 100 - female - male)
@@ -286,8 +282,7 @@ function Audience({ audience, source }) {
         </div>
         <div>
           <p className="text-[13px] font-medium text-neutral-500">Top countries</p>
-          {audience.countries?.length ? (
-            <ul className="mt-2 space-y-2">
+          <ul className="mt-2 space-y-2">
               {audience.countries.map((c, i) => (
                 <li key={c.code} className="flex items-center gap-2.5 text-sm">
                   <span className="w-12 shrink-0 font-medium text-neutral-800">
@@ -300,9 +295,6 @@ function Audience({ audience, source }) {
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="mt-2 text-sm text-neutral-400">Not enough data yet.</p>
-          )}
         </div>
       </div>
     </Card>

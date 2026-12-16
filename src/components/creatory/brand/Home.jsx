@@ -3,14 +3,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, CheckCheck, ChevronRight, Eye, Film, Megaphone, MessageSquare, Play, PlusCircle, ShieldCheck, UserPlus, Users, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, CheckCheck, ChevronRight, Eye, Film, Megaphone, MessageSquare, Play, PlusCircle, UserPlus, Users } from 'lucide-react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatDate, platformLabel, rateLabel, timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, CoverImage, ErrorState, Modal, ProgressBar, Skeleton, VerifiedBadge, VideoThumb } from '@/components/creatory/ui'
+import { Avatar, Button, CoverImage, ErrorState, ProgressBar, Skeleton, VideoThumb } from '@/components/creatory/ui'
 import { FadeIn, halfDelta, IconDot, MetricsChart, MetricTile, MiniEmpty, PANEL, rangeLabel, RowsSkeleton, ViewAllLink, WidgetCard } from './core/widgets'
 
 const CHART_METRICS = [
@@ -26,7 +26,6 @@ export default function BrandHome() {
   const { user } = useSession()
   const brand_id = user.brand_id
   const dashboard = useQuery({ queryKey: ['dashboard', { brand_id }], queryFn: () => api.getBrandDashboard({ brand_id }), enabled: !!brand_id })
-  const brand = useQuery({ queryKey: ['brand', { brand_id }], queryFn: () => api.getBrand({ brand_id }), enabled: !!brand_id })
   const firstName = user.name?.split(' ')[0]
 
   return (
@@ -42,7 +41,6 @@ export default function BrandHome() {
       }
     >
       <div className="space-y-4">
-        {brand.data && !brand.data.brand.is_verified && <VerifyBanner brand={brand.data.brand} />}
         {dashboard.isError ? (
           <ErrorState error={dashboard.error} onRetry={() => dashboard.refetch()} />
         ) : (
@@ -83,55 +81,6 @@ export default function BrandHome() {
   )
 }
 
-// ---------- Verify banner (info only, no KYC flow) ----------
-function VerifyBanner({ brand }) {
-  const key = `creatory.verify_dismissed.${brand.id}`
-  const [hidden, setHidden] = useState(true)
-  const [open, setOpen] = useState(false)
-  useEffect(() => setHidden(localStorage.getItem(key) === '1'), [key])
-  const dismiss = () => {
-    localStorage.setItem(key, '1')
-    setHidden(true)
-  }
-  return (
-    <>
-      <AnimatePresence>
-        {!hidden && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className={cn(PANEL, 'flex flex-wrap items-center gap-3 p-5 sm:p-6')}>
-            <IconDot icon={ShieldCheck} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-neutral-950">Verify your brand</p>
-              <p className="text-xs text-neutral-500">A verified badge helps creators trust your campaigns and apply faster.</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-              Verify brand
-            </Button>
-            <button type="button" onClick={dismiss} aria-label="Dismiss" className="grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-white/70 hover:text-neutral-900">
-              <X className="size-5" strokeWidth={1.7} aria-hidden />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Brand verification is coming soon"
-        description={`We'll add a quick way to verify ${brand.name} shortly.`}
-        footer={
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            Got it
-          </Button>
-        }
-      >
-        <div className="flex items-start gap-3 text-sm text-neutral-600">
-          <VerifiedBadge size={20} className="mt-0.5" />
-          <p>Verified brands get a blue check on every listing. Until then, your campaigns stay live and creators can still apply — they'll just see an “Unverified brand” tag.</p>
-        </div>
-      </Modal>
-    </>
-  )
-}
-
 // ---------- Photo hero: top active campaign ----------
 function FeaturedCampaign({ brand_id, className }) {
   const q = useQuery({ queryKey: ['campaigns', { brand_id, only_marketplace: false }], queryFn: () => api.listCampaigns({ brand_id, only_marketplace: false }), enabled: !!brand_id })
@@ -148,7 +97,7 @@ function FeaturedCampaign({ brand_id, className }) {
         <div className="relative flex h-full min-h-[inherit] flex-col p-6">
           <p className="text-[15px] font-medium text-white/80">Your campaigns</p>
           <h2 className="mt-4 max-w-[14ch] text-[36px] font-medium leading-[1.05] tracking-tight">Get your first creator videos</h2>
-          <p className="mt-3 max-w-xs text-sm text-white/70">Post a short brief and creators apply from the marketplace. Most videos cost $10–$40.</p>
+          <p className="mt-3 max-w-xs text-sm text-white/70">Post a short brief and creators apply from the marketplace.</p>
           <div className="mt-auto">
             <Link to="/brand/campaigns/new">
               <Button variant="soft" leftIcon={PlusCircle}>
@@ -264,10 +213,7 @@ function LatestVideo({ brand_id, className }) {
                 <Play className="size-5 fill-white text-white" aria-hidden />
               </Link>
               <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-                <span className={PHOTO_PILL}>
-                  {s.creator?.name}
-                  {s.creator?.is_verified && <VerifiedBadge size={14} />}
-                </span>
+                <span className={PHOTO_PILL}>{s.creator?.name}</span>
                 {items.length > 1 && (
                   <div className="flex shrink-0 gap-2">
                     <button type="button" aria-label="Previous video" onClick={() => step(-1)} className={PHOTO_ROUND}>
@@ -291,8 +237,10 @@ function LatestVideo({ brand_id, className }) {
 function TopStats({ dashboard, className }) {
   const loading = dashboard.isLoading
   const d = dashboard.data
+  // Views only show once plays are actually recorded; until then the tile shows active campaigns.
+  const views = d?.totals.views ?? 0
   const stats = [
-    { icon: Eye, label: 'Views', value: formatCompact(d?.totals.views), delta: halfDelta(d?.series, 'views') },
+    views > 0 ? { icon: Eye, label: 'Views', value: formatCompact(views), delta: halfDelta(d?.series, 'views') } : { icon: Megaphone, label: 'Active campaigns', value: d?.totals.active_campaigns ?? 0 },
     { icon: Film, label: 'Approved videos', value: d?.totals.approved_videos },
     { icon: Users, label: 'Creators', value: d?.totals.creators },
   ]

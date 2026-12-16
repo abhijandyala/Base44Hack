@@ -59,24 +59,21 @@ export const EXPERIENCES = [
   },
 ]
 
-// Monthly target tiers per metric, sized for small and growing brands. `views` is the reach needed to get there (for projections).
+// Monthly target tiers per metric, sized for small and growing brands.
 export const METRICS = {
   views: {
     label: 'Views',
     unit: 'views',
-    rate: 1,
     tiers: [10e3, 50e3, 100e3, 250e3, 500e3, 1e6],
   },
   installs: {
     label: 'Installs',
     unit: 'installs',
-    rate: 0.01,
     tiers: [100, 250, 500, 1e3, 2.5e3, 5e3],
   },
   customers: {
     label: 'Customers',
     unit: 'customers',
-    rate: 0.002,
     tiers: [20, 50, 100, 250, 500, 1e3],
   },
 }
@@ -87,34 +84,23 @@ export const targetLabel = (metric, value) => {
   return `${formatCompact(value)}${last ? '+' : ''} ${m.unit}`
 }
 
-// ---------- plan maths (display only: no money) ----------
-// Average views a single post earns at a given monthly reach goal (bigger goals = bigger creators).
-function viewsPerPost(targetViews) {
-  if (targetViews <= 50e3) return 4970
-  if (targetViews <= 100e3) return 7400
-  if (targetViews <= 250e3) return 9800
-  if (targetViews <= 500e3) return 14900
-  return 24000
-}
+// ---------- plan sizing (display only: no money, no projected results) ----------
+// The starting number of videos for each target tier. A default for the slider, not a forecast.
+const PRESET_POSTS = [4, 12, 20, 32, 48, 64]
 
 export const POSTS_MIN = 4
 export const POSTS_MAX = 80
 
 export function planFor({ metric = 'views', target = 100e3, posts }) {
   const m = METRICS[metric] ?? METRICS.views
-  const targetViews = target / m.rate
-  const vpp = viewsPerPost(targetViews)
-  const presetPosts = Math.min(POSTS_MAX, Math.max(POSTS_MIN, Math.ceil((targetViews * 1.49) / vpp)))
+  const tier = Math.max(0, m.tiers.indexOf(target))
+  const presetPosts = PRESET_POSTS[tier] ?? PRESET_POSTS[0]
   const p = posts ?? presetPosts
-  const projectedViews = p * vpp
   const creators = Math.max(1, Math.ceil(p / 6))
   return {
     presetPosts,
     posts: p,
     creators,
-    projectedViews,
-    projected: Math.round(projectedViews * m.rate),
-    hits: projectedViews * m.rate >= target,
     unit: m.unit,
   }
 }
@@ -176,7 +162,7 @@ export function pickShortlist(creators, niches = []) {
   return [...creators]
     .map((c) => ({
       c,
-      score: c.categories.filter((x) => niches.includes(x)).length * 10 + Math.log10(1 + c.stats.views),
+      score: (c.categories ?? []).filter((x) => niches.includes(x)).length * 10 + Math.log10(1 + (c.stats?.views ?? 0)),
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 8)

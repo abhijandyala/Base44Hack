@@ -183,6 +183,7 @@ const SHOTS = {
   tutorial: ['What we are making or solving', 'Step-by-step close-ups', 'The final result'],
 }
 
+// Starting values the Sidekick fills in; suggestions, not market data.
 const RATE_HINTS = { ugc_video: 15, organic_post: 20, influencer_post: 35, review: 25, unboxing: 12, tutorial: 20 }
 
 export function pickTypeFor(brand) {
@@ -225,7 +226,7 @@ export const SUGGESTIONS = {
         const platforms = d.platforms.length ? d.platforms : ['tiktok', 'instagram']
         const counts = { ...d.counts }
         platforms.forEach((p) => (counts[p] = counts[p] || (p === 'tiktok' ? 2 : 1)))
-        return { patch: { platforms, counts }, reply: 'TikTok and Instagram cover most short-form viewers, so I selected them. Add YouTube if you want Shorts too.' }
+        return { patch: { platforms, counts }, reply: 'I selected TikTok and Instagram. Add YouTube if you want Shorts too.' }
       },
     },
     {
@@ -258,7 +259,7 @@ export const SUGGESTIONS = {
       id: 'reach',
       icon: 'users',
       label: 'Who should I let apply?',
-      run: () => ({ patch: { min_followers: 1000, locations: ['US', 'CA'], age_min: 18 }, reply: 'A 1K follower minimum keeps applicants active without shutting out rising creators. I added Canada too — it usually shares the same audience.' }),
+      run: () => ({ patch: { min_followers: 0, locations: ['US'], age_min: 18 }, reply: 'No follower minimum: on Creatory the video matters, not the audience. I set the US and 18+; add more places if you ship there.' }),
     },
     {
       id: 'spots',
@@ -275,14 +276,14 @@ export const SUGGESTIONS = {
       run: (d) => {
         const amount = RATE_HINTS[d.content_type] ?? 15
         const unit = d.rate_unit || 'video'
-        return { patch: { rate_unit: unit, rate_amount: String(unit === 'month' ? amount * 3 : amount), rate_section: Math.max(d.rate_section, 2) }, reply: `Listings like this usually show around ${formatMoney(amount)} per video. I filled it in — it's only displayed on your listing; Creatory doesn't process payments.` }
+        return { patch: { rate_unit: unit, rate_amount: String(unit === 'month' ? amount * 3 : amount), rate_section: Math.max(d.rate_section, 2) }, reply: `I filled in ${formatMoney(amount)} per video as a starting point. Change it to what you want to pay.` }
       },
     },
     {
       id: 'bonus',
       icon: 'trophy',
       label: 'Should I add a views bonus?',
-      run: (d) => ({ patch: { bonus_on: true, bonus: d.bonus || '1', rate_section: 2 }, reply: 'A small bonus like +$1 per 1K views tells creators you reward reach. It shows on your listing next to the rate.' }),
+      run: (d) => ({ patch: { bonus_on: true, bonus: d.bonus || '1', rate_section: 2 }, reply: 'I added a +$1 per 1K views bonus. It shows on your listing next to the rate.' }),
     },
   ],
   5: [
@@ -314,10 +315,10 @@ export const SUGGESTIONS = {
 // Canned replies for the composer (local tips, not an AI call).
 export function tipFor(text, d) {
   const t = text.toLowerCase()
-  if (/rate|pay|price|budget|\$/.test(t)) return 'Rates are shown on your listing as information for creators. Most short-form videos on Creatory list between $10 and $40 each, depending on the brand. Creatory doesn’t handle payments.'
+  if (/rate|pay|price|budget|\$/.test(t)) return 'Set the rate you want to pay per video. Creators see it on your listing before they apply.'
   if (/platform|tiktok|instagram|youtube/.test(t)) return 'Pick the platforms your customers actually scroll. Start with one or two and add more once you see which videos land.'
   if (/brief|film|script|shot/.test(t)) return 'Great briefs name the hook, the must-show moment and the tone, then leave the rest to the creator. Avoid full scripts.'
-  if (/follower|creator|who/.test(t)) return 'Small creators (1K–10K) often have the highest engagement. A low minimum gets you more applicants to choose from.'
+  if (/follower|creator|who/.test(t)) return 'Anyone who owns your product can apply, so you don’t need a follower minimum.'
   if (/name|title/.test(t)) return 'Keep the name short and specific, like “Spring trail pack review”. Creators see it first on the marketplace.'
   return `Tip: you're on “${STEPS[d.step].label}”. ${STEPS[d.step].sub}`
 }

@@ -242,10 +242,6 @@ export function PlatformEditor({ value, onChange, errors = {}, compact = false }
 export function previewCreator(draft, base) {
   const seed = base?.id ?? (cleanHandle(draft.handle) || 'preview')
   return {
-    stats: { views: 0, engagement_rate: 0, posts: 0, approved: 0, rejected: 0 },
-    rating: { score: 0, count: 0 },
-    is_verified: false,
-    last_active_at: new Date().toISOString(),
     ...base,
     id: seed,
     videos: base?.videos?.length ? base.videos : [0, 1, 2].map((i) => ({ id: `${seed}_v${i}`, title: '' })),
@@ -268,7 +264,7 @@ export function ProfilePreview({ draft, base, className }) {
         <div>
           <p className="text-sm font-medium text-neutral-950">
             {draft.handle ? `@${cleanHandle(draft.handle)}` : '@yourhandle'}
-            <span className="ml-2 font-normal text-neutral-500">{formatCompact(totalFollowers(draft.platforms))} followers</span>
+            {totalFollowers(draft.platforms) > 0 && <span className="ml-2 font-normal text-neutral-500">{formatCompact(totalFollowers(draft.platforms))} followers</span>}
           </p>
           <p className={cn('mt-1 text-sm', draft.bio ? 'text-neutral-700' : 'italic text-neutral-400')}>{draft.bio || 'Your bio shows here.'}</p>
         </div>

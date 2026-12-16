@@ -22,8 +22,8 @@ const TABS = [
 
 const EMPTY = {
   accepted: { title: 'No active jobs', description: 'When a brand accepts you, the job shows up here with its brief and upload form.' },
-  applied: { title: 'No pending applications', description: 'Apply to campaigns that fit your niche. Brands usually reply within a few days.' },
-  invited: { title: 'No invites right now', description: 'Brands invite creators whose profiles match. A complete profile gets more invites.' },
+  applied: { title: 'No pending applications', description: 'Apply to campaigns that fit your niche.' },
+  invited: { title: 'No invites right now', description: 'Brands invite creators whose profiles match.' },
   completed: { title: 'Nothing completed yet', description: 'Jobs move here once every deliverable is approved.' },
   rejected: { title: 'Nothing declined', description: 'Campaigns that went with other creators show here.' },
 }

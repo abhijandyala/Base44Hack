@@ -375,7 +375,7 @@ export function VideoThumb({ seed = '', title, views, src, image, variant, aspec
         <Play className="size-4 fill-white text-white" aria-hidden />
       </span>
       {title && <span className="absolute inset-x-2 top-2 line-clamp-2 text-[11px] font-semibold text-white drop-shadow">{title}</span>}
-      {views != null && <span className="absolute bottom-2 left-2 text-[11px] font-semibold text-white drop-shadow">▶ {formatCompact(views)}</span>}
+      {views > 0 && <span className="absolute bottom-2 left-2 text-[11px] font-semibold text-white drop-shadow">▶ {formatCompact(views)}</span>}
     </div>
   )
 }

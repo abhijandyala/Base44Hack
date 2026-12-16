@@ -2,13 +2,13 @@
 // Research loader → "Here's what we found" review → Plan). BrandOnboarding.jsx owns the shell.
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ChevronRight, Eye, Pencil, Plus, Users, Video, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, Pencil, Plus, Users, Video, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CATEGORIES } from '@/lib/creatory/fixtures'
 import { formatCompact, initials } from '@/lib/creatory/format'
-import { BrandLogo, Button, VerifiedBadge } from '../ui'
+import { BrandLogo, Button } from '../ui'
 import { AiTile, Eyebrow, FieldLabel, LoaderRow, panelClass, stepMotion } from './common'
 import { EXPERIENCES, GOALS, guessNiches, LOGO_COLORS, METRICS, parseSource, planFor, POSTS_MAX, POSTS_MIN, targetLabel } from './store'
 
@@ -386,10 +386,7 @@ function ProofCard() {
           <div className="flex items-center gap-3">
             <BrandLogo brand={item.brand} size={40} />
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[15px] font-medium text-neutral-950">
-                <span className="break-words">{item.brand.name}</span>
-                {item.brand.is_verified && <VerifiedBadge size={15} label="Verified brand" />}
-              </p>
+              <p className="break-words text-[15px] font-medium text-neutral-950">{item.brand.name}</p>
               <p className="break-words text-xs text-neutral-500">{item.brand.niches?.join(' · ')}</p>
             </div>
           </div>
@@ -687,50 +684,25 @@ export function PlanStep({ state, patch, onContinue }) {
   const pct = ((plan.posts - POSTS_MIN) / (POSTS_MAX - POSTS_MIN)) * 100
   return (
     <>
-      <Header eyebrow={null} title="Your plan is ready, and it hits your number." subtitle="Built from your answers. Keep it as is, or move the one slider that matters." />
+      <Header eyebrow={null} title="Your plan is ready." subtitle="Built from your answers. Keep it as is, or move the one slider that matters." />
       <PanelItem className="mt-10 sm:p-7">
-        <div className="grid gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-neutral-900/5">
-          <div className="sm:pr-6">
-            <p className="text-[13px] font-medium text-neutral-500">Your target</p>
-            <p className="mt-2 flex items-baseline gap-2">
-              <span className="text-[44px] font-medium leading-none tracking-tight text-neutral-950">{formatCompact(state.target)}</span>
-              <span className="text-neutral-500">{plan.unit} / mo</span>
-            </p>
-            <p className="mt-3 text-sm text-neutral-500">A projection, not a promise.</p>
-          </div>
-          <div className="sm:pl-6">
-            <p className="text-[13px] font-medium text-neutral-500">This plan projects</p>
-            <p className="mt-2 flex items-baseline gap-2">
-              <motion.span
-                key={plan.projected}
-                initial={{ opacity: 0.5 }}
-                animate={{ opacity: 1 }}
-                className={cn('text-[44px] font-medium leading-none tracking-tight tabular-nums', plan.hits ? 'text-neutral-950' : 'text-amber-600')}
-              >
-                {formatCompact(plan.projected)}
-              </motion.span>
-              <span className="text-neutral-500">{plan.unit} / mo</span>
-            </p>
-            {plan.hits ? (
-              <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-neutral-500">
-                <span className="size-1.5 rounded-full bg-green-500" aria-hidden /> On track for your target
-              </p>
-            ) : (
-              <p className="mt-3 text-sm font-medium text-amber-700">Below your target. Add a few posts to get there.</p>
-            )}
-          </div>
+        <div>
+          <p className="text-[13px] font-medium text-neutral-500">Your target</p>
+          <p className="mt-2 flex items-baseline gap-2">
+            <span className="text-[44px] font-medium leading-none tracking-tight text-neutral-950">{formatCompact(state.target)}</span>
+            <span className="text-neutral-500">{plan.unit} / mo</span>
+          </p>
         </div>
-        <div className="mt-6 grid grid-cols-1 divide-y divide-neutral-900/5 border-y border-neutral-900/5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="mt-6 grid grid-cols-1 divide-y divide-neutral-900/5 border-y border-neutral-900/5 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <Metric icon={Users} value={plan.creators} label="Creators" />
           <Metric icon={Video} value={plan.posts} label="Videos / mo" />
-          <Metric icon={Eye} value={formatCompact(plan.projectedViews)} label="Views / mo" />
         </div>
         <div className="pt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <label htmlFor="ob-posts" className="text-lg font-medium tracking-tight text-neutral-950">
               Videos this month · {plan.posts}
             </label>
-            <span className="rounded-full border border-neutral-900/10 bg-white/60 px-3 py-0.5 text-xs font-medium text-neutral-600">{custom ? 'Custom' : 'Preset to hit your target'}</span>
+            <span className="rounded-full border border-neutral-900/10 bg-white/60 px-3 py-0.5 text-xs font-medium text-neutral-600">{custom ? 'Custom' : 'Suggested'}</span>
           </div>
           <input
             id="ob-posts"
@@ -746,7 +718,7 @@ export function PlanStep({ state, patch, onContinue }) {
             }}
           />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-sm text-neutral-500">Creators on Creatory usually charge $10–$40 a video. Yours starts at $15, and you review every video before it goes live.</p>
+            <p className="text-sm text-neutral-500">Yours starts at $15 a video, and you review every video before it goes live.</p>
             {custom && (
               <button type="button" onClick={() => patch({ posts: null })} className="shrink-0 text-xs font-semibold text-blue-600 hover:underline">
                 Reset to preset

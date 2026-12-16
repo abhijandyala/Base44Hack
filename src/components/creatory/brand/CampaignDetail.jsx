@@ -25,7 +25,6 @@ import { Avatar, Button, CoverImage, EmptyState, ErrorState, PlatformIcon, Pill,
 import { useCampaignActions } from './core/CampaignRow'
 import { campaignStatus, countryName, MiniEmpty, RowsSkeleton } from './core/widgets'
 
-const FIT_TONE = { great: 'dark', good: 'neutral', fair: 'neutral' }
 const SUB_STATUS = { in_review: { label: 'In review', tone: 'neutral' }, approved: { label: 'Approved', tone: 'dark' }, changes_requested: { label: 'Changes requested', tone: 'neutral' } }
 
 export default function BrandCampaignDetail() {
@@ -311,7 +310,7 @@ function ApplicantsList({ campaign, items }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-neutral-950">{a.creator?.name}</span>
                 <span className="text-xs text-neutral-500">@{a.creator?.handle}</span>
-                {a.status === 'invited' ? <Pill tone="neutral">Invited</Pill> : <Pill tone={FIT_TONE[a.fit] ?? 'neutral'} className="capitalize">{a.fit} fit</Pill>}
+                {a.status === 'invited' && <Pill tone="neutral">Invited</Pill>}
               </div>
               {a.pitch && <p className="mt-1 line-clamp-2 text-sm text-neutral-600">“{a.pitch}”</p>}
             </div>
@@ -331,15 +330,14 @@ function CreatorsList({ items }) {
   return (
     <ul className="divide-y divide-neutral-900/5">
       {items.map((a) => {
-        const followers = a.creator?.platforms.reduce((s, p) => s + p.followers, 0) ?? 0
+        const followers = a.creator?.platforms.reduce((s, p) => s + (p.followers ?? 0), 0) ?? 0
+        const meta = [followers > 0 ? `${formatCompact(followers)} followers` : null, a.creator?.location].filter(Boolean).join(' · ')
         return (
           <li key={a.id} className="flex items-center gap-3 py-3">
             <Avatar name={a.creator?.name} color={a.creator?.avatar_color} src={a.creator?.cover_url} size={40} platforms={a.creator?.platforms.map((p) => p.platform)} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-neutral-950">{a.creator?.name}</p>
-              <p className="text-xs text-neutral-500">
-                {formatCompact(followers)} followers · {a.creator?.location}
-              </p>
+              {meta && <p className="text-xs text-neutral-500">{meta}</p>}
             </div>
             <Link to="/brand/messages" search={{ creator: a.creator_id }}>
               <Button variant="outline" size="sm" leftIcon={MessageSquare}>

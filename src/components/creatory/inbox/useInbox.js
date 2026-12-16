@@ -1,10 +1,8 @@
 // Inbox data for the bell and the Inbox page.
-// Real accounts read list_notifications; demo accounts (localhost demo mode) get a
-// few sample rows kept in memory so the screens can be seen filled in.
+// Real accounts read list_notifications. Demo accounts have no notification records, so their
+// inbox is empty and the bell shows no count.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { api } from '@/lib/creatory/api'
-import { DEMO_NOTIFICATIONS } from '@/lib/creatory/demo-accounts'
 import { useSession } from '@/lib/creatory/session'
 
 const KEY = ['notifications']
@@ -18,8 +16,7 @@ export function useUnreadCount() {
     enabled: !!real,
     refetchInterval: 60_000,
   })
-  if (!user) return 0
-  if (!real) return demoState.items(user.role).filter((n) => !n.read_at).length
+  if (!user || !real) return 0
   return q.data?.items.length ?? user.unread?.notifications ?? 0
 }
 
@@ -27,7 +24,6 @@ export function useInbox(filter) {
   const { user } = useSession()
   const real = user && user.method !== 'demo'
   const qc = useQueryClient()
-  const [, bump] = useState(0)
 
   const list = useInfiniteQuery({
     queryKey: [...KEY, 'list', filter],
@@ -55,30 +51,16 @@ export function useInbox(filter) {
       marking: mark.isPending,
     }
   }
-  const items = demoState.items(user.role).filter((n) => filter !== 'unread' || !n.read_at)
   return {
-    items,
+    items: [],
     isLoading: false,
     error: null,
     refetch: () => {},
     hasMore: false,
     loadMore: () => {},
     loadingMore: false,
-    markRead: (ids) => { demoState.mark(user.role, ids); bump((n) => n + 1) },
-    markAllRead: () => { demoState.mark(user.role, null); bump((n) => n + 1) },
+    markRead: () => {},
+    markAllRead: () => {},
     marking: false,
   }
-}
-
-// Demo rows live in memory for the page session, so marking read sticks until reload.
-const demoState = {
-  rows: null,
-  items(role) {
-    if (!this.rows) this.rows = Object.fromEntries(Object.entries(DEMO_NOTIFICATIONS).map(([r, list]) => [r, list.map((n) => ({ ...n }))]))
-    return this.rows[role] ?? []
-  },
-  mark(role, ids) {
-    const now = new Date().toISOString()
-    for (const n of this.items(role)) if (!ids || ids.includes(n.id)) n.read_at ??= now
-  },
 }

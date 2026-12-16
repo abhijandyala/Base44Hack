@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Building2, Clapperboard, LogOut, PlayCircle, Star } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Clapperboard, LogOut, PlayCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -12,7 +12,7 @@ import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, rateLabel } from '@/
 import { useDemoMode } from '@/lib/creatory/demo'
 import { DEMO_ACCOUNTS, homeFor, useSession } from '@/lib/creatory/session'
 import { Logo } from '../shell'
-import { Avatar, BrandLogo, Button, Card, CoverImage, PlatformIcon, Spinner, VerifiedBadge } from '../ui'
+import { Avatar, BrandLogo, Button, Card, CoverImage, PlatformIcon, Spinner } from '../ui'
 import { photoPill, safeRedirect } from './parts'
 
 // Remembers where to go when the visitor comes back from the hosted Base44 sign-in.
@@ -25,7 +25,7 @@ const ROLES = {
     title: 'I’m a creator',
     subtitle: 'Earn on the side filming short videos for small brands.',
     heading: 'Earn on the side with short videos',
-    lead: 'Pick up $10–$25 video jobs from small brands, chat with them and submit your clips from your phone.',
+    lead: 'Pick up video jobs from small brands, chat with them and submit your clips from your phone.',
     demo: `Explore as ${DEMO_ACCOUNTS.creator.name}, a creator with active jobs.`,
   },
   brand: {
@@ -34,7 +34,7 @@ const ROLES = {
     title: 'I’m a brand',
     subtitle: 'Get creator videos without a big-agency budget.',
     heading: 'Get creator videos for your brand',
-    lead: 'Post a campaign, pick creators you like and approve their videos. Most clips cost $10–$40.',
+    lead: 'Post a campaign, pick creators you like and approve their videos.',
     demo: 'Explore as Trailhead Gear, a small brand with live campaigns and applicants.',
   },
 }
@@ -149,7 +149,7 @@ function RolePicker({ onPick }) {
     <div className="text-center">
       <span className="inline-flex rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">Welcome to Creatory</span>
       <h1 className="mt-5 text-balance text-[36px] font-medium leading-[1.08] tracking-tight text-neutral-950 sm:text-[46px]">Short videos for small brands. Side income for creators.</h1>
-      <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-neutral-500">Tell us how you’ll use Creatory and we’ll get you set up in a minute.</p>
+      <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-neutral-500">Tell us how you’ll use Creatory and we’ll get you set up.</p>
       <div className="mt-9 grid gap-3 text-left sm:grid-cols-2">
         {['creator', 'brand'].map((r, i) => (
           <motion.div key={r} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06 }}>
@@ -290,8 +290,8 @@ function GoogleMark() {
 
 // ---------- Right panel: social proof (demo data) ----------
 const PROOF_COPY = {
-  creator: { title: 'Small brands post new video jobs every day.', body: 'Most pay $10–$25 a clip. Pick the ones that fit your niche and film on your phone.' },
-  brand: { title: 'Creators ready to film on a small budget.', body: 'Real people with real audiences and a track record of approved videos.' },
+  creator: { title: 'Small brands post short video jobs.', body: 'Pick the ones that fit your niche and film on your phone.' },
+  brand: { title: 'Creators ready to film on a small budget.', body: 'Pick the creators you like and approve every video.' },
   none: { title: 'Affordable videos for brands, side income for creators.', body: 'Brands post simple video jobs, creators apply, short videos get made.' },
 }
 
@@ -301,7 +301,8 @@ function ProofPanel({ role }) {
   const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
   const copy = PROOF_COPY[role ?? 'none']
   const cs = campaigns.data?.campaigns ?? []
-  const cr = (creators.data?.creators ?? []).filter((c) => c.is_verified)
+  const cr = creators.data?.creators ?? []
+  const loading = campaigns.isPending || creators.isPending
 
   let tiles = []
   if (role === 'creator') tiles = cs.slice(0, 3).map((c) => ({ kind: 'campaign', item: c }))
@@ -318,7 +319,7 @@ function ProofPanel({ role }) {
             <h2 className="max-w-md text-[28px] font-medium leading-tight tracking-tight text-neutral-950">{copy.title}</h2>
             <p className="mt-2 max-w-md text-[15px] text-neutral-600">{copy.body}</p>
             <div className="mt-10 flex max-w-[420px] flex-col gap-3">
-              {tiles.length === 0
+              {tiles.length === 0 && loading
                 ? [0, 1, 2].map((i) => <div key={i} className={cn('h-28 animate-pulse rounded-[28px] bg-white/60', offsets[i])} />)
                 : tiles.map((t, i) => (
                     <motion.div
@@ -362,7 +363,6 @@ function CampaignTile({ campaign }) {
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-500">
           <BrandLogo brand={campaign.brand} size={16} />
           {campaign.brand?.name}
-          {campaign.brand?.is_verified && <VerifiedBadge size={13} />}
         </p>
         <p className="mt-1 text-xs text-neutral-400">{CONTENT_TYPE_LABELS[campaign.content_type]}</p>
       </div>
@@ -371,34 +371,33 @@ function CampaignTile({ campaign }) {
 }
 
 function CreatorTile({ creator }) {
+  // Unrecorded stats show only when the record has a real (nonzero) value.
+  const views = creator.stats?.views ?? 0
+  const eng = creator.stats?.engagement_rate ?? 0
+  const meta = [creator.location, (creator.categories ?? []).join(', ')].filter(Boolean).join(' · ')
   return (
     <div className={cn('flex items-center gap-3 p-2 pr-4', tileClass)}>
       <CoverImage seed={creator.id} image={creator.cover_url} className="h-20 w-16 shrink-0 rounded-[20px]" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 text-[15px] font-medium text-neutral-950">
-          {creator.name}
-          {creator.is_verified && <VerifiedBadge size={15} />}
-        </p>
-        <p className="truncate text-xs text-neutral-500">
-          {creator.location} · {creator.categories.join(', ')}
-        </p>
-        {creator.rating?.count > 0 && (
-          <p className="mt-1 flex items-center gap-1 text-xs font-medium text-neutral-700">
-            <Star className="size-3.5 fill-amber-400 text-amber-400" />
-            {creator.rating.score.toFixed(1)}
-          </p>
-        )}
+        <p className="text-[15px] font-medium text-neutral-950">{creator.name}</p>
+        {meta && <p className="truncate text-xs text-neutral-500">{meta}</p>}
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 text-right">
-        <div>
-          <dt className="text-[11px] text-neutral-500">Views</dt>
-          <dd className="text-lg font-medium leading-tight">{formatCompact(creator.stats.views)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-neutral-500">Eng.</dt>
-          <dd className="text-lg font-medium leading-tight">{formatPercent(creator.stats.engagement_rate)}</dd>
-        </div>
-      </dl>
+      {(views > 0 || eng > 0) && (
+        <dl className="grid grid-flow-col gap-x-4 text-right">
+          {views > 0 && (
+            <div>
+              <dt className="text-[11px] text-neutral-500">Views</dt>
+              <dd className="text-lg font-medium leading-tight">{formatCompact(views)}</dd>
+            </div>
+          )}
+          {eng > 0 && (
+            <div>
+              <dt className="text-[11px] text-neutral-500">Eng.</dt>
+              <dd className="text-lg font-medium leading-tight">{formatPercent(eng)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
     </div>
   )
 }

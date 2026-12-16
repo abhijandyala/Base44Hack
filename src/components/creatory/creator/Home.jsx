@@ -105,7 +105,7 @@ function MoneyBand({ dash, ledger, sum }) {
           <div className="mb-4 flex justify-end">
             <RangeSwitch value={range} onChange={setRange} />
           </div>
-          <MoneyChart points={points} range={range} empty={sum.total === 0} />
+          <MoneyChart points={points} range={range} empty={sum.approved + sum.inReview === 0} />
         </div>
       </div>
     </section>
@@ -165,21 +165,13 @@ function RangeSwitch({ value, onChange }) {
 
 const DAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
-// Lollipop chart: each stem is cumulative money by that day/week.
-// Past and today: solid dot. Future: dashed stem, hollow dot (expected from videos still to film).
+// Lollipop chart: each stem is cumulative money from videos sent by that day/week (past and today only).
 function MoneyChart({ points, range, empty }) {
   const max = Math.max(1, ...points.map((p) => p.value))
   const H = 200
   return (
     <div className="relative flex-1">
-      {empty && (
-        <>
-          <svg viewBox="0 0 400 120" preserveAspectRatio="none" className="absolute inset-x-0 top-8 h-[160px] w-full text-white/25" aria-hidden>
-            <path d="M0 110 C 60 105, 90 90, 140 80 S 230 60, 270 45 S 350 20, 400 12" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6" />
-          </svg>
-          <p className="absolute inset-x-0 top-16 text-center text-lg font-medium text-white/90">Your first approved video shows up here.</p>
-        </>
-      )}
+      {empty && <p className="absolute inset-x-0 top-16 text-center text-lg font-medium text-white/90">Your first approved video shows up here.</p>}
       <div className="flex items-end justify-between gap-1" style={{ height: H + 44 }}>
         {points.map((p) => {
           const h = empty ? 0 : Math.round((p.value / max) * (H - 16))
@@ -193,14 +185,14 @@ function MoneyChart({ points, range, empty }) {
               <span
                 className={cn(
                   'relative z-[1] shrink-0 rounded-full',
-                  p.value === 0 || empty ? 'size-2 bg-white/35' : p.future ? 'size-3.5 border-2 border-dashed border-white bg-transparent' : p.filmed > p.approved && p.today ? 'size-4 bg-white ring-4 ring-white/25' : 'size-3.5 bg-white',
+                  p.value === 0 || empty ? 'size-2 bg-white/35' : p.filmed > p.approved && p.today ? 'size-4 bg-white ring-4 ring-white/25' : 'size-3.5 bg-white',
                 )}
               />
-              <span className={cn('w-0 shrink-0 border-l-2', p.future ? 'border-dashed border-white/50' : 'border-white/45')} style={{ height: h }} />
+              <span className="w-0 shrink-0 border-l-2 border-white/45" style={{ height: h }} />
               <span
                 className={cn(
                   'mt-3 grid h-6 w-full max-w-8 place-items-center rounded-full text-[11px] font-medium sm:h-8 sm:text-[13px]',
-                  p.today ? 'bg-white text-vc-900' : p.future ? 'text-white/60' : 'text-white/85 sm:bg-white/10',
+                  p.today ? 'bg-white text-vc-900' : 'text-white/85 sm:bg-white/10',
                 )}
               >
                 {range === '2w' ? DAY_LETTER[p.date.getDay()] : p.date.getDate()}

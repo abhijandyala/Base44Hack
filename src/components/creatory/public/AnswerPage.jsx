@@ -73,8 +73,6 @@ function Lookup({ productKey }) {
         <select aria-label="Your variant" className={inputClass} value={variant} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Which version?</option>
           {options.map((o) => <option key={o.variant_key} value={o.variant_key}>{o.display_name}</option>)}
-          {!options.length && <option value="22l-standard-insert">22L, standard insert</option>}
-          {!options.length && <option value="18l-compact-insert">18L, compact insert</option>}
         </select>
         <input aria-label="Your question" className={inputClass} placeholder="e.g. Will my camera fit with a 24-70 attached?" value={question} onChange={(e) => setQuestion(e.target.value)} />
         <Button leftIcon={Search} loading={look.isPending} disabled={!question.trim()} onClick={() => look.mutate()}>Check</Button>

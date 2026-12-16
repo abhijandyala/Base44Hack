@@ -2,10 +2,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarDays, Check, CircleAlert, Film, GraduationCap, Info, Megaphone, Minus, Package, Pencil, Plus, Share2, Star, Trash2, Trophy, Video } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CampaignCard } from '@/components/creatory/cards'
 import { CATEGORIES, CONTENT_TYPES } from '@/lib/creatory/fixtures'
-import { formatCompact, formatDate, formatMoney, platformLabel } from '@/lib/creatory/format'
-import { Button, Chip, Counter, inputClass, OptionCard, PlatformIcon, SegmentedControl, Switch } from '@/components/creatory/ui'
+import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatDate, formatMoney, platformLabel, rateLabel } from '@/lib/creatory/format'
+import { BrandLogo, Button, Chip, Counter, CoverImage, inputClass, OptionCard, PlatformIcon, SegmentedControl, Switch } from '@/components/creatory/ui'
 import { AGE_OPTIONS, ALL_PLATFORMS, FOLLOWER_PRESETS, LOCATIONS, previewCampaign, STEPS, stepSummary, totalVideos, typeLabel } from './wizard-model'
 
 const TYPE_ICONS = { ugc_video: Video, organic_post: Share2, influencer_post: Megaphone, review: Star, unboxing: Package, tutorial: GraduationCap }
@@ -536,10 +535,55 @@ export function StepReview({ draft, brand, goTo }) {
       <div className="lg:sticky lg:top-0 lg:self-start">
         <p className="mb-2 text-sm font-medium text-neutral-700">Marketplace preview</p>
         <div inert className="pointer-events-none select-none">
-          <CampaignCard campaign={previewCampaign(draft, brand)} to="/brand/campaigns/new" look="overlay" />
+          <ListingPreview campaign={previewCampaign(draft, brand)} />
         </div>
         <p className="mt-2 text-xs text-neutral-500">This is how creators see your listing.</p>
       </div>
+    </div>
+  )
+}
+
+// Marketplace listing preview (overlay look). Local rather than the shared CampaignCard so it shows
+// no brand verification tag and no applicant count for a listing that doesn't exist yet.
+const PREVIEW_PILL = 'rounded-full border border-white/60 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm'
+
+function ListingPreview({ campaign }) {
+  const type = CONTENT_TYPE_LABELS[campaign.content_type] ?? campaign.content_type
+  return (
+    <div className="relative overflow-hidden rounded-card shadow-[0_14px_34px_-14px_rgba(40,30,80,0.35)]">
+      <CoverImage seed={campaign.cover_seed} image={campaign.cover_url} className="aspect-[4/5]">
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/65" />
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-5">
+          <span className="text-[15px] font-medium text-white/90">{type}</span>
+          <span className="rounded-full bg-white/85 px-3 py-1.5 text-sm font-semibold text-neutral-950 backdrop-blur">
+            {rateLabel(campaign.rate)}
+            {bonusLabel(campaign.rate) && <span className="ml-1.5 text-[11px] font-medium opacity-70">{bonusLabel(campaign.rate)}</span>}
+          </span>
+        </div>
+        <div className="absolute inset-x-0 top-14 px-5">
+          <h2 className="line-clamp-3 text-[26px] font-medium leading-[1.1] tracking-tight text-white drop-shadow-sm">{campaign.title}</h2>
+          {campaign.brand && (
+            <div className="mt-2.5 flex min-w-0 items-center gap-1.5 text-sm text-white/90">
+              <BrandLogo brand={campaign.brand} size={20} />
+              <span className="truncate">{campaign.brand.name}</span>
+            </div>
+          )}
+        </div>
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+          <div className="flex flex-wrap gap-1.5">
+            {(campaign.categories ?? []).slice(0, 2).map((c) => (
+              <span key={c} className={PREVIEW_PILL}>
+                {c}
+              </span>
+            ))}
+          </div>
+          <span className="flex items-center -space-x-1.5">
+            {(campaign.platforms ?? []).map((p) => (
+              <PlatformIcon key={p} platform={p} size={28} />
+            ))}
+          </span>
+        </div>
+      </CoverImage>
     </div>
   )
 }

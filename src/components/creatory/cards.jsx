@@ -1,9 +1,9 @@
 // Shared cards used across marketplace, brand and creator screens.
 import { Link } from '@tanstack/react-router'
-import { MessageCircle, MoreHorizontal, Star, Users } from 'lucide-react'
+import { MessageCircle, MoreHorizontal, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatPercent, hashSeed, rateLabel, timeAgo } from '@/lib/creatory/format'
-import { Avatar, BrandLogo, Button, CoverImage, PlatformIcon, Pill, VerifiedBadge, VideoThumb } from './ui'
+import { Avatar, BrandLogo, Button, CoverImage, PlatformIcon, VideoThumb } from './ui'
 
 // Marketplace listing card. Three looks from the reference dashboard, picked per campaign
 // (stable, pseudo-random by id) so a grid reads like the reference bento:
@@ -29,13 +29,10 @@ function Platforms({ campaign, size = 28 }) {
 }
 
 function BrandLine({ campaign, light = false }) {
-  const unverified = campaign.brand && !campaign.brand.is_verified
   return (
     <div className={cn('flex min-w-0 items-center gap-1.5 text-sm', light ? 'text-white/90' : 'text-neutral-500')}>
       <BrandLogo brand={campaign.brand} size={20} />
       <span className="truncate">{campaign.brand?.name}</span>
-      {campaign.brand?.is_verified && <VerifiedBadge size={15} label="Verified brand" />}
-      {unverified && <span className={cn('ml-1 shrink-0 text-[11px] font-medium', light ? 'text-amber-200' : 'text-amber-600')}>Unverified</span>}
     </div>
   )
 }
@@ -146,9 +143,17 @@ export function CampaignCard({ campaign, to, params, className, look }) {
 const THUMB_VARIANTS = [undefined, 'zoom', 'mirror']
 
 // Discover-style creator card: 3-up video strip, stats panel, name, location, activity, action.
+// Views / engagement / posts are not recorded by any v1 flow: each shows only when the record has a value.
 export function CreatorCard({ creator, onInvite, invited, onMessage, to, params, selected, onSelect, className }) {
   const platforms = creator.platforms.map((p) => p.platform)
-  const thumbs = creator.videos.length ? creator.videos : [{ id: `${creator.id}_x`, title: '' }]
+  const thumbs = creator.videos?.length ? creator.videos : [{ id: `${creator.id}_x`, title: '' }]
+  const st = creator.stats ?? {}
+  const stats = [
+    st.views > 0 && { label: 'Views', value: formatCompact(st.views) },
+    st.engagement_rate > 0 && { label: 'Eng.', value: formatPercent(st.engagement_rate) },
+    st.posts > 0 && { label: 'Posts', value: formatCompact(st.posts) },
+  ].filter(Boolean)
+  const activity = [creator.last_active_at && `Active ${timeAgo(creator.last_active_at)}`, st.approved > 0 && `${st.approved} approved`].filter(Boolean)
   return (
     <div className={cn('group relative rounded-card border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white', selected && 'ring-2 ring-neutral-950', className)}>
       <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-inner">
@@ -161,20 +166,16 @@ export function CreatorCard({ creator, onInvite, invited, onMessage, to, params,
       )}
       <div className="relative -mt-8 flex items-end gap-2 px-2">
         <Avatar name={creator.name} color={creator.avatar_color} src={creator.avatar_url} size={48} platforms={platforms} className="rounded-full ring-4 ring-white" />
-        <dl className="mb-0.5 grid flex-1 grid-cols-3 rounded-inner border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur">
-          <div>
-            <dt className="text-[10px] text-neutral-500">Views</dt>
-            <dd className="text-sm font-semibold">{formatCompact(creator.stats.views)}</dd>
-          </div>
-          <div>
-            <dt className="text-[10px] text-neutral-500">Eng.</dt>
-            <dd className="text-sm font-semibold">{formatPercent(creator.stats.engagement_rate)}</dd>
-          </div>
-          <div>
-            <dt className="text-[10px] text-neutral-500">Posts</dt>
-            <dd className="text-sm font-semibold">{formatCompact(creator.stats.posts)}</dd>
-          </div>
-        </dl>
+        {stats.length > 0 && (
+          <dl className="mb-0.5 grid flex-1 rounded-inner border border-white/80 bg-white/90 px-2 py-1.5 text-center shadow-sm backdrop-blur" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+            {stats.map((x) => (
+              <div key={x.label}>
+                <dt className="text-[10px] text-neutral-500">{x.label}</dt>
+                <dd className="text-sm font-semibold">{x.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
       <div className="px-2 pb-1 pt-3">
         <div className="flex items-center gap-1.5">
@@ -185,20 +186,15 @@ export function CreatorCard({ creator, onInvite, invited, onMessage, to, params,
           ) : (
             <span className="truncate text-base font-medium text-neutral-950">{creator.name}</span>
           )}
-          {creator.is_verified && <VerifiedBadge size={15} />}
-          {creator.rating?.count > 0 && (
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-sm font-medium">
-              <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-              {creator.rating.score.toFixed(1)} <span className="font-normal text-neutral-400">({creator.rating.count})</span>
-            </span>
-          )}
         </div>
         <p className="mt-0.5 text-sm text-neutral-500">
           {creator.location} · {creator.age}
         </p>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
-          <span className="size-1.5 rounded-full bg-green-500" aria-hidden /> Active {timeAgo(creator.last_active_at)} · {creator.stats.approved} approved
-        </p>
+        {activity.length > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+            <span className="size-1.5 rounded-full bg-green-500" aria-hidden /> {activity.join(' · ')}
+          </p>
+        )}
         {(onInvite || onMessage) && (
           <div className="mt-3 flex gap-2">
             {onInvite && (
