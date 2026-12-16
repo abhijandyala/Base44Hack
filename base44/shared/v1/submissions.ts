@@ -199,6 +199,15 @@ export async function withdrawSubmission({ db, profile, input, railway }) {
   if (sub.status === "approved") throw state("already_approved", "An approved video can't be withdrawn.");
   if (!HOLDS_SPOT.has(sub.status) || (await isReplaced(db, sub))) throw state("not_your_turn", "This video isn't in play anymore.");
   await db.Submission.update(sub.id, { status: "withdrawn" });
+  // Giving up a retry gives up the job: the videos it replaced go too, or the failed
+  // one would come back into play without a spot.
+  let prevId = sub.replaces_id;
+  for (let i = 0; prevId && i < 20; i++) {
+    const prev = await getById(db.Submission, prevId);
+    if (!prev || prev.creator_id !== profile.id) break;
+    if (HOLDS_SPOT.has(prev.status)) await db.Submission.update(prev.id, { status: "withdrawn" });
+    prevId = prev.replaces_id;
+  }
   if (sub.status === "uploading") await dropUploadTimer(railway, sub.id);
   const posting = await getById(db.Posting, sub.posting_id);
   if (posting) await releaseSpot(db, railway, posting, profile.id);
