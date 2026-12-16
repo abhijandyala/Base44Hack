@@ -11,6 +11,7 @@ import { problemsFor } from "./check-results.ts";
 import { fitOut, visibleItems } from "./creator-view.ts";
 import { liveItems } from "./marketplace.ts";
 import { BRAND_CAN_WATCH, submissionPlayback } from "./previews.ts";
+import { feeCents } from "./postings.ts";
 
 export const STAGES = {
   checking: ["processing", "checking", "changes_requested"],
@@ -60,6 +61,8 @@ export async function postingSubmissions({ db, posting, product, brand, stage = 
       created_date: s.created_date ?? null,
       duration_s: s.duration_s ?? s.check?.duration_s ?? null,
       human_needed: !!s.check?.human_needed,
+      // What approving this one costs the brand: its price plus Creatory's fee.
+      total_cents: (s.price_cents ?? posting.price_cents ?? 0) + (s.fee_cents ?? posting.fee_cents ?? feeCents(s.price_cents ?? posting.price_cents ?? 0)),
       ...(s.status === "failed_check" ? { problems: problemsFor(s.check) } : {}),
       ...(s.status === "changes_requested" ? { waiting_on: "creator" } : {}),
       playback: BRAND_CAN_WATCH.has(s.status) ? await submissionPlayback(provider, s, { forBrand: true, now }).catch(() => null) : null,

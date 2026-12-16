@@ -1,39 +1,39 @@
 import { allowFields, getById, getUser, isRecordId, requireBrandMember, requireSignedIn } from "../../shared/access.ts";
+import { marketContext } from "../../shared/market/guard.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { videoProvider } from "../../shared/video.ts";
 import { BRAND_CAN_WATCH, submissionPlayback } from "../../shared/v1/previews.ts";
+import { reviewView } from "../../shared/v1/review.ts";
 
-// A brand teammate watches a submitted video before picking it: the watermarked copy
-// with a 1-hour signed token when Mux is on; in dev mode the file under a "Preview"
-// label (not real protection). Another brand's video answers not_found.
+// One video in the brand's review mode (Phase 5 card 5, grown in Phase 6 card 2): the
+// watermarked preview (a 1-hour signed token with Mux; in dev mode the file under a
+// "Preview" label), the check list with evidence, the brief, the creator's fit and what
+// was decided. Another brand's video answers not_found. Seeded demo videos open
+// read-only off live, so localhost and staging can show the screen.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
-  requireSignedIn(caller);
   const data = allowFields(input, ["submission_id"]);
   const notFound = () => new ApiError("not_found", "That video doesn't exist.");
   if (!isRecordId(data.submission_id)) throw notFound();
   const db = caller.base44.asServiceRole.entities;
   const sub = await getById(db.Submission, data.submission_id);
-  if (!sub || sub.is_demo) throw notFound();
-  try {
-    await requireBrandMember(caller, sub.brand_id);
-  } catch (error) {
-    if (error?.code === "forbidden" && !error.extras?.reason) throw notFound();
-    throw error;
+  if (!sub) throw notFound();
+  let role = "member";
+  const readOnly = !!sub.is_demo;
+  if (readOnly) {
+    if (marketContext(caller, req).isLive) throw notFound();
+  } else {
+    requireSignedIn(caller);
+    try {
+      role = (await requireBrandMember(caller, sub.brand_id)).member?.role ?? "member";
+    } catch (error) {
+      if (error?.code === "forbidden" && !error.extras?.reason) throw notFound();
+      throw error;
+    }
   }
   if (!BRAND_CAN_WATCH.has(sub.status)) throw new ApiError("invalid_state", "This video isn't ready to watch yet.", { reason: "not_ready" });
-  const playback = await submissionPlayback(videoProvider(), sub, { forBrand: true });
-  if (!playback) throw new ApiError("invalid_state", "This video has no file to play.", { reason: "no_file" });
-  const [posting, creator] = await Promise.all([getById(db.Posting, sub.posting_id), getById(db.CreatorProfile, sub.creator_id)]);
-  return {
-    submission_id: sub.id,
-    status: sub.status,
-    attempt: sub.attempt ?? 1,
-    sent_at: sub.sent_at ?? null,
-    // Whether the automatic checks covered everything (never a score).
-    human_needed: !!sub.check?.human_needed,
-    posting: posting ? { id: posting.id, question_text: posting.question_text ?? posting.title ?? "" } : null,
-    creator: creator ? { id: creator.id, first_name: creator.first_name ?? creator.display_name ?? "A creator", photo_url: creator.photo_url ?? null } : null,
-    playback,
-  };
+  const posting = await getById(db.Posting, sub.posting_id);
+  if (!posting) throw notFound();
+  const playback = await submissionPlayback(videoProvider(), sub, { forBrand: true }).catch(() => null);
+  return reviewView(db, { sub, posting, playback, role, readOnly });
 });

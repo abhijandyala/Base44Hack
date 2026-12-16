@@ -418,6 +418,23 @@ if (openPosting && MB && openPosting.brand_id === MB) await t("list_posting_subm
 await t("list_posting_submissions", "me", "a made-up posting id", "404", { posting_id: "0123456789abcdef01234567" });
 await t("list_posting_submissions", "me", "a made-up stage", "400", { posting_id: strangerPosting.id, stage: "everything" });
 await t("list_posting_submissions", "me", "a negative cursor", "400", { posting_id: strangerPosting.id, cursor: -24 });
+// Phase 6 card 2: deciding on videos, bulk approve, messaging from review mode.
+await t("review_submission_v1", "anon", "decide signed out", "401", { submission_id: strangerSub.id, action: "decline", reason_code: "duplicate" });
+await t("review_submission_v1", "me", "decide on another brand's video", "404", { submission_id: strangerSub.id, action: "decline", reason_code: "duplicate" });
+await t("review_submission_v1", "me", "a made-up video", "404", { submission_id: "0123456789abcdef01234567", action: "approve", license_version: "v1-draft-2026-12" });
+if (strangerOnOpen) await t("review_submission_v1", "wrong", "a video whose brand doesn't match its posting", "404", { submission_id: strangerOnOpen.id, action: "decline", reason_code: "duplicate" });
+const demoReady = (await E.Submission.filter({ is_demo: true, status: "ready" }, "-created_date", 1))[0];
+if (demoReady) {
+  await t("review_submission_v1", "me", "decide on a demo video", "404", { submission_id: demoReady.id, action: "decline", reason_code: "duplicate" });
+  await t("get_submission_preview", "me", "a demo video opens read-only off live", "ok", { submission_id: demoReady.id }, (r) => (r.data.read_only === true && r.data.can_decide === false && r.data.can_approve === false ? null : "demo video was decidable"));
+  await t("get_submission_preview", "me", "review data has no score fields", "ok", { submission_id: demoReady.id }, (r) => (/confidence|sentiment|rating|"score"/.test(JSON.stringify(r.data)) ? "leaked a score" : null));
+}
+await t("approve_submissions", "anon", "bulk approve signed out", "401", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
+await t("approve_submissions", "me", "bulk approve another brand's posting", "404", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
+await t("approve_submissions", "me", "bulk approve without a total", "400", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12" });
+await t("message_creator", "anon", "message signed out", "401", { submission_id: strangerSub.id, body: "hi" });
+await t("message_creator", "me", "message another brand's creator", "404", { submission_id: strangerSub.id, body: "hi" });
+if (demoReady) await t("message_creator", "me", "message a demo creator", "404", { submission_id: demoReady.id, body: "hi" });
 
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];

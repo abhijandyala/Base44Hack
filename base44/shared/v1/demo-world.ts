@@ -9,6 +9,22 @@
 import { ApiError } from "../response.ts";
 import * as fx from "../market/fixtures.ts";
 
+// What a video that passed looks like while the AI keys are blank: the fixed gates pass
+// and a person checks the AI items.
+const DEMO_PASSED_CHECK = {
+  status: "needs_review",
+  human_needed: true,
+  model: "none",
+  items: [
+    { criterion: "length", status: "pass", confidence: 1, evidence: { quote: "24.0 s" }, reason_code: "too_short" },
+    { criterion: "orientation", status: "pass", confidence: 1, evidence: { quote: "1080x1920" }, reason_code: "not_vertical" },
+    { criterion: "audio", status: "pass", confidence: 1, evidence: {}, reason_code: "no_audio" },
+    { criterion: "duplicate", status: "pass", confidence: 1, evidence: {}, reason_code: "duplicate" },
+    { criterion: "product_visible", status: "needs_review", confidence: 0, evidence: {}, reason_code: "product_not_visible" },
+    { criterion: "question_answered", status: "needs_review", confidence: 0, evidence: {}, reason_code: "question_not_answered" },
+  ],
+};
+
 export const LIVE_APP_ID = "6b1c17f2a584f8128e13c656";
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 11);
@@ -289,7 +305,7 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
       ...(s.status === "uploading" ? { upload_expires_at: ahead(1) } : {}),
       ...(s.status === "upload_expired" ? { upload_expires_at: ago(s.days - 1) } : {}),
       check: ["ready", "approved", "changes_requested", "declined", "not_picked"].includes(s.status)
-        ? { status: "passed", real_video: true, product_shown: true, question_answered: true }
+        ? DEMO_PASSED_CHECK
         : s.status === "failed_check"
           ? { status: "fail", items: [{ key: s.check, status: "fail", reason_code: s.check }] }
           : { status: s.status === "checking" ? "running" : "waiting" },

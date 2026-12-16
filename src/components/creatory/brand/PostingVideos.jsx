@@ -113,7 +113,7 @@ export default function PostingVideos({ posting, actions }) {
 
 function VideoCard({ s }) {
   const line = fitLine(s.creator.fit)
-  const watch = !!s.playback && !s.playback.pending
+  const watch = ['ready', 'approved', 'declined', 'not_picked', 'changes_requested'].includes(s.status)
   return (
     <article className={cn(CARD, 'flex flex-col gap-4 p-4')}>
       {s.playback ? (
@@ -136,7 +136,7 @@ function VideoCard({ s }) {
       {STATUS_LINE[s.status] && s.playback && <p className="text-[17px] font-medium text-neutral-800">{STATUS_LINE[s.status]}</p>}
       {watch && (
         <Link to="/brand/videos/$submissionId" params={{ submissionId: s.id }} className="mt-auto">
-          <Button variant="primary" className="w-full">Watch</Button>
+          <Button variant={s.status === 'ready' ? 'primary' : 'outline'} className="w-full">{s.status === 'ready' ? 'Review' : 'Watch'}</Button>
         </Link>
       )}
     </article>
