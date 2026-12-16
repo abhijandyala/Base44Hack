@@ -242,6 +242,7 @@ export async function reviewView(db, { sub, posting, playback, role, readOnly, n
     revision_used: used,
     posting: {
       id: posting.id,
+      brand_id: posting.brand_id,
       question_text: posting.question_text ?? "",
       brief: posting.brief ?? { requirements: [], shot_list: [], avoid: [] },
       answers_wanted: posting.answers_wanted ?? 1,

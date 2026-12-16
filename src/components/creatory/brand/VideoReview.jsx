@@ -494,7 +494,7 @@ function MessageModal({ open, onClose, v }) {
     if (open) setBody('')
   }, [open])
   const send = useMutation({
-    mutationFn: () => api.messageCreator({ submission_id: v.submission_id, body }),
+    mutationFn: () => api.sendMessage({ as: 'brand', brand_id: v.posting.brand_id, creator_id: v.creator.id, body, posting_id: v.posting.id, submission_id: v.submission_id }),
     onSuccess: () => {
       toast.success(`Sent to ${v.creator.first_name}`)
       onClose()

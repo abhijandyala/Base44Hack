@@ -137,16 +137,6 @@ await t("submit_content", "anon", "submit as a real creator", "401", { campaign_
 await t("submit_content", "wrong", "submit as another creator", "404", { campaign_id: "sec_campaign_stranger", creator_id: SC, video_ref: "sec_video_stranger" });
 await t("submit_content", "wrong", "submit someone else's video", "400", { campaign_id: DEMO_LISTED_CAMPAIGN, creator_id: STAGING_CREATOR, video_ref: "sec_video_stranger" });
 
-await t("list_conversations", "anon", "a brand's inbox", "401", { role: "brand", brand_id: STAGING_BRAND });
-await t("list_conversations", "wrong", "another brand's inbox", "403", { role: "brand", brand_id: SB });
-await t("list_conversations", "wrong", "another creator's inbox", "404", { role: "creator", creator_id: SC });
-await t("list_messages", "anon", "read a private thread", "401", { conversation_id: "sec_conv_stranger", role: "brand" });
-await t("list_messages", "wrong", "read another brand's thread", "403", { conversation_id: "sec_conv_stranger", role: "brand" });
-await t("list_messages", "wrong", "read another creator's thread", "404", { conversation_id: "sec_conv_stranger", role: "creator" });
-await t("send_message", "anon", "post into a private thread", "401", { conversation_id: "sec_conv_stranger", sender_role: "brand", body: "hi" });
-await t("send_message", "wrong", "post as another brand", "403", { conversation_id: "sec_conv_stranger", sender_role: "brand", body: "hi" });
-await t("send_message", "wrong", "post as another creator", "404", { conversation_id: "sec_conv_stranger", sender_role: "creator", body: "hi" });
-await t("send_message", "wrong", "cold-message a brand you never applied to", "403", { brand_id: SB, creator_id: STAGING_CREATOR, sender_role: "creator", body: "hi" });
 await t("upload_video", "anon", "upload with no file (staging allows demo uploads)", "400", {});
 
 
@@ -432,10 +422,30 @@ if (demoReady) {
 await t("approve_submissions", "anon", "bulk approve signed out", "401", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
 await t("approve_submissions", "me", "bulk approve another brand's posting", "404", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
 await t("approve_submissions", "me", "bulk approve without a total", "400", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12" });
-await t("message_creator", "anon", "message signed out", "401", { submission_id: strangerSub.id, body: "hi" });
-await t("message_creator", "me", "message another brand's creator", "404", { submission_id: strangerSub.id, body: "hi" });
-if (demoReady) await t("message_creator", "me", "message a demo creator", "404", { submission_id: demoReady.id, body: "hi" });
-
+// Phase 6 card 3: v1 messages (one thread per brand-creator pair).
+const strangerConvo = await one(E.Conversation, { brand_id: SB, creator_id: SC }, { brand_id: SB, creator_id: SC, status: "open", unread_brand: 0, unread_creator: 1, last_preview: "private" });
+await one(E.Message, { conversation_id: strangerConvo.id }, { conversation_id: strangerConvo.id, sender: "brand", sender_user_id: "sec:stranger", body: "private" });
+const blockedConvo = await one(E.Conversation, { brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR }, { brand_id: STAGING_BRAND, creator_id: STAGING_CREATOR, status: "blocked", unread_brand: 0, unread_creator: 0 });
+if (blockedConvo.status !== "blocked") await E.Conversation.update(blockedConvo.id, { status: "blocked" });
+await t("list_conversations", "anon", "a brand's inbox", "401", { as: "brand", brand_id: STAGING_BRAND });
+await t("list_conversations", "wrong", "another brand's inbox", "403", { as: "brand", brand_id: SB });
+await t("list_conversations", "me", "a made-up side", "400", { as: "admin", brand_id: STAGING_BRAND });
+await t("list_conversations", "me", "asking for another creator's inbox shows only mine", "ok", { as: "creator", creator_id: SC }, (r) => (JSON.stringify(r.data).includes(strangerConvo.id) ? "showed the stranger's thread" : null));
+await t("get_conversation", "anon", "read a private thread", "401", { conversation_id: strangerConvo.id });
+await t("get_conversation", "wrong", "read another brand's thread", "404", { conversation_id: strangerConvo.id });
+await t("get_conversation", "wrong", "read a thread by another pair", "404", { brand_id: SB, creator_id: SC });
+await t("send_message", "anon", "post into a private thread", "401", { conversation_id: strangerConvo.id, body: "hi" });
+await t("send_message", "wrong", "post into another brand's thread", "404", { conversation_id: strangerConvo.id, body: "hi" });
+await t("send_message", "me", "a brand cold-messaging a creator who never sent a video", "403", { as: "brand", brand_id: STAGING_BRAND, creator_id: SC, body: "hi" });
+await t("send_message", "me", "a creator starting a thread", "403", { as: "creator", brand_id: SB, creator_id: STAGING_CREATOR, body: "hi" });
+await t("send_message", "me", "post into a blocked thread", "409", { conversation_id: blockedConvo.id, as: "brand", body: "hi" });
+await t("send_message", "me", "an empty message", "400", { conversation_id: blockedConvo.id, as: "brand", body: "   " });
+const demoConvo = (await E.Conversation.filter({ is_demo: true }, "-created_date", 1))[0];
+if (demoConvo) {
+  await t("get_conversation", "anon", "a demo thread opens read-only off live", "ok", { conversation_id: demoConvo.id, as: "brand" }, (r) => (r.data.conversation?.read_only === true && r.data.conversation?.can_send === false ? null : "demo thread was writable"));
+  await t("send_message", "me", "post into a demo thread", "403", { conversation_id: demoConvo.id, as: "brand", body: "hi" });
+}
+if (demoReady) 
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];
   if (items.some((i: any) => "fee_cents" in i || "funded_cents" in i || "wallet_reserved_cents" in i)) return "leaked money fields";

@@ -72,7 +72,6 @@ export const api = {
   listPostingSubmissions: (p) => call('list_posting_submissions', p),
   reviewSubmissionV1: (p) => invokeLive('review_submission_v1', p),
   approveSubmissions: (p) => invokeLive('approve_submissions', p),
-  messageCreator: (p) => invokeLive('message_creator', p),
   listMarketplace: (p) => call('list_marketplace', p),
   getCreatorHome: (p) => call('get_creator_home', p),
   createPosting: (p) => invokeLive('create_posting', p),
@@ -113,6 +112,6 @@ export const api = {
   uploadVideo: (p) => call('upload_video', p),
   submitContent: (p) => call('submit_content', p),
   listConversations: (p) => call('list_conversations', p),
-  listMessages: (p) => call('list_messages', p),
-  sendMessage: (p) => call('send_message', p),
+  getConversation: (p) => call('get_conversation', p),
+  sendMessage: (p) => invokeLive('send_message', p),
 }
