@@ -1,0 +1,42 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "AuditLog",
+  "type": "object",
+  "description": "Every admin action, decision and money mirror change (replaces OperationLog/StateEvent). Server-only.",
+  "properties": {
+    "actor_user_id": {
+      "type": "string",
+      "description": "User.id, or railway"
+    },
+    "action": {
+      "type": "string"
+    },
+    "target_kind": {
+      "type": "string"
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "before": {
+      "type": "object",
+      "properties": {}
+    },
+    "after": {
+      "type": "object",
+      "properties": {}
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "actor_user_id",
+    "action"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

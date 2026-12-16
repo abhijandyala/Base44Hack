@@ -1,0 +1,109 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Ownership",
+  "type": "object",
+  "description": "A creator's 'I own this'. Server-only.",
+  "properties": {
+    "creator_id": {
+      "type": "string",
+      "description": "CreatorProfile.id"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "BrandProduct.id; empty when the item isn't on Creatory yet"
+    },
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id; empty when the item isn't on Creatory yet"
+    },
+    "item_label": {
+      "type": "string",
+      "description": "e.g. Torrentshell 3L"
+    },
+    "variant_label": {
+      "type": "string",
+      "description": "e.g. Men's M"
+    },
+    "owned_since": {
+      "type": "string",
+      "description": "YYYY-MM"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "brands_applied"
+      ],
+      "default": "brands_applied"
+    },
+    "proof": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "pending",
+            "verified",
+            "rejected",
+            "needs_admin"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "code_photo",
+            "receipt",
+            "brand_invite"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "code_expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "photo_url": {
+          "type": "string"
+        },
+        "ai": {
+          "type": "object",
+          "properties": {
+            "reads_code": {
+              "type": "boolean"
+            },
+            "shows_item": {
+              "type": "boolean"
+            },
+            "confidence": {
+              "type": "number"
+            }
+          }
+        },
+        "reviewed_by": {
+          "type": "string"
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "creator_id",
+    "item_label"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,5 +1,6 @@
 // The built-in User table, copied from the live app on 2026-12-15 so `entities push`
 // keeps it instead of deleting it. Change it only on purpose.
+// v1 (Phase 2 card 4) adds active_mode and email_prefs.
 {
   "name": "User",
   "type": "object",
@@ -8,6 +9,19 @@
       "type": "string",
       "description": "The role of the user in the app",
       "enum": ["admin", "user"]
+    },
+    "active_mode": {
+      "type": "string",
+      "description": "Last side used (UI only); set by functions",
+      "enum": ["brand", "creator"]
+    },
+    "email_prefs": {
+      "type": "object",
+      "description": "Optional emails; transactional emails always send",
+      "properties": {
+        "marketing": { "type": "boolean" },
+        "digests": { "type": "boolean" }
+      }
     }
   },
   "required": ["role"]

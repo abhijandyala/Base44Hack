@@ -1,0 +1,95 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "BrandProduct",
+  "type": "object",
+  "description": "A brand's product (the contract's 'Product'; named BrandProduct because the hackathon Product table is still in use). Server-only.",
+  "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "title": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "image_url": {
+      "type": "string"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. M / Black"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "external_ids": {
+      "type": "object",
+      "properties": {
+        "shopify_product_id": {
+          "type": "string"
+        },
+        "skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Used by the widget lookup"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "link",
+        "shopify",
+        "manual"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "brand_id",
+    "title",
+    "source",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

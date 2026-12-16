@@ -1,0 +1,26 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Block",
+  "type": "object",
+  "description": "One user blocking another; unique pair. Server-only.",
+  "properties": {
+    "blocker_user_id": {
+      "type": "string",
+      "description": "User.id"
+    },
+    "blocked_user_id": {
+      "type": "string",
+      "description": "User.id"
+    }
+  },
+  "required": [
+    "blocker_user_id",
+    "blocked_user_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

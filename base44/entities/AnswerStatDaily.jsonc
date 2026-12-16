@@ -1,0 +1,47 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "AnswerStatDaily",
+  "type": "object",
+  "description": "Daily totals per answer; unique (answer_id, date); written only by rw_stats_rollup. Server-only.",
+  "properties": {
+    "answer_id": {
+      "type": "string",
+      "description": "Answer.id"
+    },
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "impressions": {
+      "type": "integer",
+      "default": 0
+    },
+    "plays": {
+      "type": "integer",
+      "default": 0
+    },
+    "watch_ms": {
+      "type": "integer",
+      "default": 0
+    },
+    "add_to_cart": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "answer_id",
+    "brand_id",
+    "date"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

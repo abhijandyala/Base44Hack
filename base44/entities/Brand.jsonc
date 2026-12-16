@@ -1,0 +1,92 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Brand",
+  "type": "object",
+  "description": "A company on Creatory. Server-only.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name, at most 80 characters",
+      "maxLength": 80
+    },
+    "slug": {
+      "type": "string",
+      "description": "Unique; public URL /b/<slug>"
+    },
+    "website_url": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "apparel",
+        "bags_travel",
+        "footwear",
+        "home_decor",
+        "beauty",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "onboarding",
+        "active",
+        "suspended"
+      ],
+      "default": "onboarding"
+    },
+    "widget_key": {
+      "type": "string",
+      "description": "24 random characters; public, identifies the brand to the widget"
+    },
+    "shopify_shop_domain": {
+      "type": "string",
+      "description": "Set when Shopify is connected; the token lives in Railway"
+    },
+    "wallet_available_cents": {
+      "type": "integer",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": 0
+    },
+    "wallet_reserved_cents": {
+      "type": "integer",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": 0
+    },
+    "money_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "name",
+    "slug",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

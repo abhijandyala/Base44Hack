@@ -1,0 +1,64 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Report",
+  "type": "object",
+  "description": "A report about content or a person. Server-only.",
+  "properties": {
+    "reporter_user_id": {
+      "type": "string",
+      "description": "User.id"
+    },
+    "target_kind": {
+      "type": "string",
+      "enum": [
+        "message",
+        "submission",
+        "answer",
+        "profile",
+        "posting"
+      ]
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "spam",
+        "harassment",
+        "fake_or_ai",
+        "not_owner",
+        "inappropriate",
+        "other"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "resolved",
+        "dismissed"
+      ],
+      "default": "open"
+    },
+    "resolution": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reporter_user_id",
+    "target_kind",
+    "target_id",
+    "reason_code",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,0 +1,53 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Message",
+  "type": "object",
+  "description": "A message in a conversation. Server-only.",
+  "properties": {
+    "conversation_id": {
+      "type": "string",
+      "description": "Conversation.id"
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "brand",
+        "creator",
+        "system"
+      ]
+    },
+    "sender_user_id": {
+      "type": "string",
+      "description": "User.id"
+    },
+    "body": {
+      "type": "string",
+      "description": "At most 2000 characters",
+      "maxLength": 2000
+    },
+    "posting_id": {
+      "type": "string",
+      "description": "Posting.id, optional"
+    },
+    "submission_id": {
+      "type": "string",
+      "description": "Submission.id, optional"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "conversation_id",
+    "sender",
+    "body"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

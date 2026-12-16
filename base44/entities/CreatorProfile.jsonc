@@ -1,0 +1,141 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "CreatorProfile",
+  "type": "object",
+  "description": "One per user who creates. Server-only.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User.id; unique"
+    },
+    "first_name": {
+      "type": "string",
+      "description": "Never a last name; at most 40 characters",
+      "maxLength": 40
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string",
+      "description": "Coarse, e.g. Austin area"
+    },
+    "age_range": {
+      "type": "string",
+      "enum": [
+        "18-24",
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ]
+    },
+    "attributes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "From the fixed list: height_cm, top_size, bottom_size, shoe_size_us, body_shape, skin_tone, hair_type, use_case"
+          },
+          "value": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "brands_applied",
+              "hidden"
+            ]
+          }
+        }
+      }
+    },
+    "intro": {
+      "type": "object",
+      "properties": {
+        "mux_playback_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "processing",
+            "ready"
+          ]
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "onboarding",
+        "active",
+        "suspended"
+      ],
+      "default": "onboarding"
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "approved": {
+          "type": "integer"
+        },
+        "on_time_rate": {
+          "type": "number"
+        },
+        "first_try_pass_rate": {
+          "type": "number"
+        },
+        "response_hours": {
+          "type": "number"
+        },
+        "repeat_brands": {
+          "type": "integer"
+        }
+      },
+      "description": "Rates empty until 3 jobs, so the UI shows New"
+    },
+    "payouts_ready": {
+      "type": "boolean",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": false
+    },
+    "earnings": {
+      "type": "object",
+      "properties": {
+        "expected": {
+          "type": "integer"
+        },
+        "clearing": {
+          "type": "integer"
+        },
+        "available": {
+          "type": "integer"
+        },
+        "paid": {
+          "type": "integer"
+        }
+      },
+      "description": "Cents. Mirror; expected is computed in Base44"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "user_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
