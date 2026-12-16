@@ -229,6 +229,19 @@ await t("update_product", "wrong", "edit another brand's product", "404", { prod
 await t("connect_shopify", "anon", "connect Shopify, signed out", "401", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
 await t("connect_shopify", "wrong", "connect Shopify to another brand", "403", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
 await t("connect_shopify", "extra", "a non-Shopify host is refused before any call", "400", { brand_id: MB, shop_domain: "169.254.169.254", admin_token: "shpat_" + "a".repeat(32) });
+const strangerQuestion = await one(E.BrandQuestion, { brand_id: SB, text: "SECURITY TEST stranger question?" }, { brand_id: SB, product_id: strangerProduct.id, text: "SECURITY TEST stranger question?", status: "suggested", origin: "typed", times_asked: 0, examples: [], askers: [{ email: "stranger-shopper@example.invalid" }] });
+await t("list_brand_questions", "anon", "list questions, signed out", "401", { brand_id: SB });
+await t("list_brand_questions", "wrong", "list another brand's questions", "403", { brand_id: SB });
+await t("list_brand_questions", "extra", "own questions never include shopper emails", "ok", { brand_id: MB, status: "verified" }, (r) => (/askers|@example/.test(JSON.stringify(r.data)) ? "shopper emails returned" : null));
+await t("add_question", "anon", "add a question, signed out", "401", { brand_id: SB, text: "Is it waterproof?" });
+await t("add_question", "wrong", "add a question to another brand", "403", { brand_id: SB, text: "Is it waterproof?" });
+await t("add_question", "extra", "own brand + another brand's product", "404", { brand_id: MB, product_id: strangerProduct.id, text: "Is it waterproof?" });
+await t("update_question", "anon", "edit a question, signed out", "401", { question_id: strangerQuestion.id, action: "verify" });
+await t("update_question", "wrong", "verify another brand's question", "404", { question_id: strangerQuestion.id, action: "verify" }, async () => {
+  const [q] = await E.BrandQuestion.filter({ id: strangerQuestion.id });
+  return q.status !== "suggested" ? "another brand's question changed" : null;
+});
+await t("update_question", "extra", "edit + status, brand_id, times_asked", "404", { question_id: strangerQuestion.id, action: "edit", text: "Hijacked question?", status: "posted", brand_id: MB, times_asked: 999 });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
 await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });

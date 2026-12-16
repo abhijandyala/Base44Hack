@@ -1,5 +1,5 @@
-import { allowFields, getUser, requireBrandMember } from "../../shared/access.ts";
-import { DEMO_BRAND_IDS, marketContext } from "../../shared/market/guard.ts";
+import { allowFields, getUser } from "../../shared/access.ts";
+import { brandForRead } from "../../shared/v1/brand-read.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { productOut } from "../../shared/v1/products.ts";
 
@@ -11,14 +11,7 @@ export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["brand_id", "status", "cursor"]);
   // Demo sessions (localhost and staging only) read the seeded demo brand's products.
-  let brand;
-  if (DEMO_BRAND_IDS.has(data.brand_id)) {
-    if (marketContext(caller, req).isLive) throw new ApiError("not_found", "That brand doesn't exist.");
-    [brand] = await caller.base44.asServiceRole.entities.Brand.filter({ slug: `demo-${data.brand_id.replace(/^brand_/, "")}`, is_demo: true });
-    if (!brand) throw new ApiError("not_found", "That brand doesn't exist.");
-  } else {
-    ({ brand } = await requireBrandMember(caller, data.brand_id));
-  }
+  const { brand } = await brandForRead(caller, req, data.brand_id);
   const status = data.status ?? "active";
   if (!["active", "archived"].includes(status)) {
     throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "status", message: "status must be active or archived" }] });

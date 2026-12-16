@@ -17,7 +17,7 @@ export default handle(async ({ req, input }) => {
     await requireBrandMember(caller, product.brand_id);
   } catch (error) {
     // Someone else's product: answer as if it didn't exist.
-    if (error?.code === "forbidden" && !error.reason) throw new ApiError("not_found", "That product doesn't exist.");
+    if (error?.code === "forbidden" && !error.extras?.reason) throw new ApiError("not_found", "That product doesn't exist.");
     throw error;
   }
   await rateLimit(caller, { name: "update_product", limit: 120, windowSeconds: 3600 });

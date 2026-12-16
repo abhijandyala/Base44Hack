@@ -16,6 +16,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MessageCircleQuestion,
   MessageSquare,
   PanelLeft,
   Search,
@@ -132,6 +133,7 @@ export const BRAND_NAV = [
   ] },
   { group: 'Manage', items: [
     { to: '/brand/products', label: 'Products', icon: Package },
+    { to: '/brand/questions', label: 'Questions', icon: MessageCircleQuestion },
     { to: '/brand/campaigns', label: 'Campaigns', icon: Megaphone },
     { to: '/brand/applicants', label: 'Applicants', icon: Users, badgeKey: 'applicants' },
     { to: '/brand/submissions', label: 'Submissions', icon: Film, badgeKey: 'submissions' },
