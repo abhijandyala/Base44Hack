@@ -76,7 +76,10 @@ function judge(expect: string, r: any) {
   if (expect === "deny") return [401, 403, 404].includes(r.status);
   return String(r.status) === expect;
 }
+// A short pause between cases: back-to-back calls get throttled by Base44 (503s).
+const PAUSE_MS = 400;
 async function t(fn: string, as: string, what: string, expect: string, body: unknown, check?: (r: any) => Promise<string | null> | string | null) {
+  await new Promise((done) => setTimeout(done, PAUSE_MS));
   const r = as === "anon" ? await anon(fn, body) : await asMe(fn, body);
   let pass = judge(expect, r);
   let note = "";
