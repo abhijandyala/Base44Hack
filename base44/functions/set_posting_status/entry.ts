@@ -1,10 +1,13 @@
 import { allowFields, getUser } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
-import { handle } from "../../shared/response.ts";
+import { ApiError, handle } from "../../shared/response.ts";
 import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
 import { LIVE, postingOut, statusMove } from "../../shared/v1/postings.ts";
+import { syncPostingTimers } from "../../shared/v1/posting-timers.ts";
+import { callRailway } from "../../shared/railway.ts";
 
-const READY = new Set(["ready"]);
+// Closing goes to picking while any video is ready or still on its way.
+const READY = new Set(["ready", "processing", "checking", "changes_requested"]);
 const COUNTED = new Set(["uploading", "processing", "checking", "ready", "changes_requested", "approved", "declined", "failed_check", "not_picked"]);
 
 // pause / resume / close / cancel (admin). close moves to picking when videos are
@@ -20,6 +23,14 @@ export default handle(async ({ req, input }) => {
     submissions: subs.filter((s) => COUNTED.has(s.status)).length,
     ready: subs.filter((s) => READY.has(s.status)).length,
   });
+  const next = { ...posting, ...patch };
+  // Picking needs its close timer before the posting moves; cancellations are best effort.
+  try {
+    await syncPostingTimers(callRailway, next);
+  } catch (err) {
+    console.error("posting timers", posting.id, err?.message);
+    throw new ApiError("temporary_failure", "Couldn't schedule this posting. Try again.");
+  }
   await db.Posting.update(posting.id, patch);
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: `posting.${data.action}`, target_kind: "posting", target_id: posting.id, before: { status: posting.status }, after: patch });
 

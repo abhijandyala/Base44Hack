@@ -2,6 +2,8 @@ import { allowFields, getUser } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
+import { syncPostingTimers } from "../../shared/v1/posting-timers.ts";
+import { callRailway } from "../../shared/railway.ts";
 import { checkDeadline, MAX_DEADLINE_DAYS, postingFields, postingOut } from "../../shared/v1/postings.ts";
 
 const DAY = 86_400_000;
@@ -35,6 +37,14 @@ export default handle(async ({ req, input }) => {
     throw new ApiError("invalid_state", "This posting can't be changed now.", { reason: "posting_not_open" });
   }
   if (Object.keys(patch).length) {
+    if (posting.status !== "draft") {
+      try {
+        await syncPostingTimers(callRailway, { ...posting, ...patch });
+      } catch (err) {
+        console.error("posting_deadline timer", posting.id, err?.message);
+    throw new ApiError("temporary_failure", "Couldn't schedule this posting's deadline. Try again.");
+      }
+    }
     await db.Posting.update(posting.id, patch);
     if (posting.status !== "draft") {
       await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.extend", target_kind: "posting", target_id: posting.id, before: { deadline_at: posting.deadline_at }, after: patch });

@@ -1,13 +1,15 @@
 // Timers kept by Railway (Phase 5 card 2). Base44 sets one with PUT /v1/timers/{key}
 // and cancels it with DELETE; when it's due Railway calls rw_timer_fired, which
 // re-checks the record before acting, so a timer that fires twice changes nothing.
-// The key is "<kind>:<ref_id>". Kinds: check_overdue (card 4: re-sends a video whose
+// The key is "<kind>:<ref_id>". Kinds: posting_deadline, picking_reminder and picking_close
+// (card 4 of Phase 6, in picking.ts), check_overdue (card 4: re-sends a video whose
 // check never came back) and upload_expiry (a video that never
 // arrived within 24 hours gives its spot back). proof_code_expiry isn't needed:
 // proof codes are checked when used.
 import { getById } from "../access.ts";
 import { releaseSpot } from "./submissions.ts";
 import { checkOverdue } from "./check-results.ts";
+import { pickingClose, pickingReminder, postingDeadline } from "./picking.ts";
 
 export const timerKey = (kind, ref_id) => `${kind}:${ref_id}`;
 const path = (key) => `/v1/timers/${encodeURIComponent(key)}`;
@@ -33,6 +35,9 @@ export async function onTimerFired({ db, railway, body, notify = async () => {},
   if (typeof key !== "string" || key !== timerKey(kind, ref_id)) return { ok: true, ignored: "bad_key" };
   if (kind === "upload_expiry") return uploadExpired({ db, railway, ref_id, now });
   if (kind === "check_overdue") return checkOverdue({ db, railway, notify, ref_id, now });
+  if (kind === "posting_deadline") return postingDeadline({ db, railway, notify, ref_id, now });
+  if (kind === "picking_reminder") return pickingReminder({ db, notify, ref_id, now });
+  if (kind === "picking_close") return pickingClose({ db, railway, notify, ref_id, now });
   return { ok: true, ignored: "unknown_kind" };
 }
 

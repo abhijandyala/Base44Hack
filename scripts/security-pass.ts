@@ -379,6 +379,14 @@ await t("rw_check_result", "extra", "fake a check result as a signed-in user", "
 // Phase 5 card 2: only Railway can fire a timer (it would expire a creator's upload).
 await t("rw_timer_fired", "anon", "fake a timer, unsigned", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
 await t("rw_timer_fired", "extra", "fake a timer as a signed-in user", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
+// Phase 6 card 4: the picking-window timers can't be faked from outside Railway.
+for (const kind of ["posting_deadline", "picking_reminder", "picking_close"]) {
+  await t("rw_timer_fired", "anon", `fake ${kind}, unsigned`, "401", { key: `${kind}:${strangerPosting.id}`, kind, ref_id: strangerPosting.id, fired_at: new Date().toISOString() }, async () => {
+    const [p] = await E.Posting.filter({ id: strangerPosting.id });
+    return p?.status === strangerPosting.status ? null : `posting moved to ${p?.status}`;
+  });
+}
+await t("rw_timer_fired", "me", "fake picking_close as a signed-in admin", "401", { key: `picking_close:${strangerPosting.id}`, kind: "picking_close", ref_id: strangerPosting.id, fired_at: new Date().toISOString() });
 // Phase 5 card 5: the job workspace shows only the caller's own videos; brand previews
 // only to that brand's team.
 const strangerOnOpen = openPosting ? await one(E.Submission, { creator_id: SC, posting_id: openPosting.id, status: "checking" }, { posting_id: openPosting.id, brand_id: SB, creator_id: SC, attempt: 1, status: "checking", price_cents: 2500, fee_cents: 0, money_state: "none", mux: { provider: "dev", file_url: "https://base44.app/sec-stranger.mp4" } }) : null;

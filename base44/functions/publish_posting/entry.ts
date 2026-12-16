@@ -2,6 +2,8 @@ import { allowFields, getUser } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
+import { syncPostingTimers } from "../../shared/v1/posting-timers.ts";
+import { callRailway } from "../../shared/railway.ts";
 import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
 import { checkDeadline, checkPrice, feeCents, MAX_NOTIFY, postingOut } from "../../shared/v1/postings.ts";
 
@@ -41,6 +43,13 @@ export default handle(async ({ req, input }) => {
     approved_count: 0,
     published_at: now,
   };
+  // The deadline timer first: a posting nobody would ever close mustn't go live.
+  try {
+    await syncPostingTimers(callRailway, { ...posting, ...patch });
+  } catch (err) {
+    console.error("posting_deadline timer", posting.id, err?.message);
+    throw new ApiError("temporary_failure", "Couldn't schedule this posting's deadline. Try again.");
+  }
   await db.Posting.update(posting.id, patch);
   await db.BrandQuestion.update(question.id, { status: "posted" });
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.publish", target_kind: "posting", target_id: posting.id, after: { price_cents: posting.price_cents, fee_cents: patch.fee_cents, funding: "manual" } });

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { AppPage } from '../shell'
 import { Button, ErrorState, Skeleton } from '../ui'
 import { VideoPreview } from '../VideoPreview'
+import PostingCountdown from './PostingCountdown'
 
 const CARD = 'rounded-card border border-white/80 bg-white/90 shadow-sm'
 export const STAGE_TABS = [
@@ -62,6 +63,7 @@ export default function PostingVideos({ posting, actions }) {
   return (
     <AppPage title={posting.question_text ? `“${posting.question_text}”` : 'Posting'} actions={actions}>
       <div className="space-y-4 pb-10">
+        <PostingCountdown posting={first?.posting ? { ...posting, ...first.posting } : posting} />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="tablist" aria-label="Video stage" className="flex flex-wrap gap-2">
             {STAGE_TABS.map((t) => {

@@ -14,6 +14,7 @@
 // so tests pass their own.
 import { getById } from "../access.ts";
 import { ApiError } from "../response.ts";
+import { syncPostingTimers } from "./posting-timers.ts";
 import { LICENSE_VERSION } from "./license.ts";
 import { feeCents } from "./postings.ts";
 import { releaseSpot } from "./submissions.ts";
@@ -78,19 +79,27 @@ function assertPickable(sub, posting) {
 }
 
 // Ready videos left once a posting has all its answers become not_picked.
-async function completePosting(db, posting, { actor, now, deps }) {
-  await db.Posting.update(posting.id, { status: "completed", closed_at: now.toISOString() });
-  // Released spots must not flip a completed posting back to open (syncSpots only moves open <-> full).
-  posting = { ...posting, status: "completed" };
-  const leftovers = await db.Submission.filter({ posting_id: posting.id, status: "ready" }, "-created_date", 500);
+// Videos still waiting when a posting finishes become not_picked: each is logged, its
+// creator told, and its spot released. `because` is posting_complete or picking_closed.
+export async function retireLeftovers(db, posting, { statuses = ["ready"], because, now, deps }) {
+  const leftovers = (await db.Submission.filter({ posting_id: posting.id }, "-created_date", 1000)).filter((s) => statuses.includes(s.status));
+  const why = because === "picking_closed" ? "The brand's picking window closed." : `"${posting.question_text ?? "This job"}" has all its answers now.`;
   for (const s of leftovers) {
     await db.Submission.update(s.id, { status: "not_picked", decided_at: now.toISOString() });
-    await audit(db, { actor: "system", action: "submission.not_picked", sub: s, before: { status: "ready" }, after: { status: "not_picked", because: "posting_complete" } });
+    await audit(db, { actor: "system", action: "submission.not_picked", sub: s, before: { status: s.status }, after: { status: "not_picked", because } });
     const creator = await getById(db.CreatorProfile, s.creator_id);
-    await tell(deps, creator, { event: "submission_not_picked", title: "Your video wasn't picked this time", body: `"${posting.question_text ?? "This job"}" has all its answers now.`, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: s.id } });
+    await tell(deps, creator, { event: "submission_not_picked", title: "Your video wasn't picked this time", body: why, link: `/creator/jobs/${posting.id}`, data: { posting_id: posting.id, submission_id: s.id } });
     if (deps.railway) await releaseSpot(db, deps.railway, posting, s.creator_id);
   }
   return leftovers.length;
+}
+
+async function completePosting(db, posting, { now, deps }) {
+  await db.Posting.update(posting.id, { status: "completed", closed_at: now.toISOString() });
+  // Released spots must not flip a completed posting back to open (syncSpots only moves open <-> full).
+  posting = { ...posting, status: "completed" };
+  if (deps.railway) await syncPostingTimers(deps.railway, posting, now.getTime()).catch((e) => console.warn("posting timers", posting.id, e?.message));
+  return retireLeftovers(db, posting, { statuses: ["ready"], because: "posting_complete", now, deps });
 }
 
 async function approve(db, { sub, posting, actor, license_version, deps, now }) {
