@@ -13,6 +13,7 @@ import { getById, isRecordId } from "../access.ts";
 import { ApiError } from "../response.ts";
 import { DURATION, durationOk, passthroughFor, readPassthrough } from "../video.ts";
 import { creatorJob, liveItems, OPEN_SUBMISSION } from "./marketplace.ts";
+import { sendForCheck } from "./check-results.ts";
 
 export const UPLOAD_HOURS = 24;
 // Statuses that hold the creator's spot. failed_check and changes_requested keep it,
@@ -215,13 +216,16 @@ export async function completeSubmissionUpload({ db, profile, input, railway = n
   await checkFile(input.file_url);
   const mux = { ...sub.mux, file_url: input.file_url };
   await db.Submission.update(sub.id, { status: "checking", mux, sent_at: now.toISOString() });
-  if (railway) await dropUploadTimer(railway, sub.id);
+  if (railway) {
+    await dropUploadTimer(railway, sub.id);
+    await sendForCheck({ db, railway, sub: { ...sub, status: "checking", mux, sent_at: now.toISOString() }, now });
+  }
   return { submission: { id: sub.id, status: "checking" } };
 }
 
 // Mux events for a submission (passthrough "submission:<id>"). Late or repeated events
 // for an older upload change nothing.
-export async function applySubmissionMuxEvent(db, event) {
+export async function applySubmissionMuxEvent(db, event, { onChecking = null } = {}) {
   const type = event?.type;
   const data = event?.data ?? {};
   const isUpload = typeof type === "string" && type.startsWith("video.upload.");
@@ -250,5 +254,7 @@ export async function applySubmissionMuxEvent(db, event) {
     return { ignored: "event_type" };
   }
   await db.Submission.update(sub.id, patch);
+  // The video is ready: send it for its check (mux_webhook passes onChecking).
+  if (patch.status === "checking" && onChecking) await onChecking({ ...sub, ...patch });
   return { updated: patch.status, error: patch.mux.error ?? null };
 }

@@ -35,14 +35,14 @@ export function promote(pending, extra) {
 
 // A verified Mux webhook event. `db` is asServiceRole.entities. Returns what
 // happened, for the webhook's reply and for tests.
-export async function applyMuxEvent(db, event) {
+export async function applyMuxEvent(db, event, opts = {}) {
   const type = event?.type;
   const data = event?.data ?? {};
   const isUpload = typeof type === "string" && type.startsWith("video.upload.");
   const passthrough = isUpload ? data.new_asset_settings?.passthrough : data.passthrough;
   const target = readPassthrough(passthrough);
   if (!target) return { ignored: "no_passthrough" };
-  if (target.purpose === "submission") return applySubmissionMuxEvent(db, event);
+  if (target.purpose === "submission") return applySubmissionMuxEvent(db, event, opts);
   if (target.purpose !== "intro") return { ignored: "not_intro" };
 
   const profile = (await db.CreatorProfile.filter({ id: target.id }))[0];

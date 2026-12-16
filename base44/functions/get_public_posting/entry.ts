@@ -1,3 +1,4 @@
+import { problemsFor } from "../../shared/v1/check-results.ts";
 import { allowFields, getById, getUser, isRecordId } from "../../shared/access.ts";
 import { DEMO_CREATOR_ID } from "../../shared/v1/creator-read.ts";
 import { marketContext } from "../../shared/market/guard.ts";
@@ -39,7 +40,7 @@ export default handle(async ({ req, input }) => {
       viewer.match = job.match;
       viewer.match_rules = job.match_rules;
       const mine = subs.find((s) => MINE.includes(s.status));
-      viewer.my_submission = mine ? { id: mine.id, status: mine.status } : null;
+      viewer.my_submission = mine ? { id: mine.id, status: mine.status, attempt: mine.attempt ?? 1, ...(mine.status === "failed_check" ? { problems: problemsFor(mine.check) } : {}) } : null;
     }
   }
   const out = publicPostingOut(posting, { brand, product });

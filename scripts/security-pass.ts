@@ -382,6 +382,10 @@ await t("create_video_upload", "anon", "apply signed out", "401", { purpose: "su
 await t("create_video_upload", "me", "apply to another brand's draft job", "404", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 20 });
 await t("create_video_upload", "me", "apply with a 5 s video", "400", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 5 });
 
+// Phase 5 card 4: only Railway can report a check (it would pass or fail someone's video).
+await t("rw_check_result", "anon", "fake a check result, unsigned", "401", { submission_id: strangerSub.id, attempt: 1, check: { status: "pass", items: [] } });
+await t("rw_check_result", "extra", "fake a check result as a signed-in user", "401", { submission_id: strangerSub.id, attempt: 1, check: { status: "pass", items: [] } });
+
 // Phase 5 card 2: only Railway can fire a timer (it would expire a creator's upload).
 await t("rw_timer_fired", "anon", "fake a timer, unsigned", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
 await t("rw_timer_fired", "extra", "fake a timer as a signed-in user", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });

@@ -1,5 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { applyMuxEvent } from "../../shared/v1/intro-video.ts";
+import { callRailway } from "../../shared/railway.ts";
+import { sendForCheck } from "../../shared/v1/check-results.ts";
 import { videoProvider } from "../../shared/video.ts";
 
 const reply = (status, body) => Response.json(body, { status });
@@ -22,7 +24,7 @@ export default async (req) => {
   }
   try {
     const db = createClientFromRequest(req).asServiceRole.entities;
-    const result = await applyMuxEvent(db, event);
+    const result = await applyMuxEvent(db, event, { onChecking: (sub) => sendForCheck({ db, railway: callRailway, sub }) });
     return reply(200, { data: { ok: true, ...result } });
   } catch (err) {
     console.error("mux_webhook", event?.type, err?.message);

@@ -45,6 +45,14 @@ export function ApplyWithVideo({ viewer, posting }) {
     return () => window.removeEventListener('beforeunload', stop)
   }, [busy])
 
+  // While the check runs (usually seconds), look again every 5 seconds.
+  const waiting = mine?.status === 'processing' || mine?.status === 'checking'
+  useEffect(() => {
+    if (!waiting || demo) return
+    const t = setInterval(() => qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), 5000)
+    return () => clearInterval(t)
+  }, [waiting, demo, qc, posting.id])
+
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['public-posting', posting.id] }), qc.invalidateQueries({ queryKey: ['marketplace'] }), qc.invalidateQueries({ queryKey: ['creator-home'] })])
 
   async function send(file) {
@@ -155,13 +163,20 @@ export function ApplyWithVideo({ viewer, posting }) {
   }
 
   if (mine.status === 'failed_check' || mine.status === 'changes_requested') {
+    const failed = mine.status === 'failed_check'
+    const problems = failed ? (mine.problems ?? []) : []
     return (
       <div className="space-y-3">
         {picker}
-        <p className={cn(NOTE, 'bg-amber-50 text-amber-800')}>{mine.status === 'failed_check' ? "Your video didn't pass the check" : 'The brand asked for a change'}</p>
+        <div className={cn(NOTE, 'space-y-2 bg-amber-50 text-amber-800')}>
+          <p className="font-semibold">{failed ? "Your video didn't pass the check" : 'The brand asked for a change'}</p>
+          {problems.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
         {errorNote}
         <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={pick}>
-          Send a new video
+          {failed ? 'Try again' : 'Send a new video'}
         </Button>
         {withdrawButton}
       </div>
