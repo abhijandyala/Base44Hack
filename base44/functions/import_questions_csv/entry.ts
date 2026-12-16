@@ -30,6 +30,10 @@ export default handle(async ({ req, input }) => {
       title: p.title.trim().slice(0, 200),
       ...(typeof p.url === "string" && p.url ? { url: p.url.slice(0, 1000) } : {}),
       ...(p.external_ids?.shopify_product_id ? { external_id: String(p.external_ids.shopify_product_id).slice(0, 100) } : {}),
+      // Sizes and colors, so a group asking about "the medium" can point at that variant.
+      ...(Array.isArray(p.variants) && p.variants.length
+        ? { variants: p.variants.slice(0, 100).map((v) => ({ ...(v?.id ? { id: String(v.id) } : {}), ...(v?.label ? { label: String(v.label).slice(0, 100) } : {}), options: { ...(v?.options?.size ? { size: String(v.options.size).slice(0, 50) } : {}), ...(v?.options?.color ? { color: String(v.options.color).slice(0, 50) } : {}) } })) }
+        : {}),
     }));
 
   let answer;
