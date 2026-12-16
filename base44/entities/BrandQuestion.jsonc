@@ -95,10 +95,15 @@
           "asked_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "emailed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set when the answer email went out; the email is then removed"
           }
         }
       },
-      "description": "From Ask owners; emailed once answered; at most 50"
+      "description": "From Ask owners, with consent; emailed once answered, then the address is dropped; at most 50"
     },
     "is_demo": {
       "type": "boolean",

@@ -117,6 +117,16 @@ export const TEMPLATES = {
     paragraph: `${data.brand_name ?? "The brand"} picked your answer to "${data.question}". Shoppers will see it on their product page.`,
     cta: { label: "See your job", path: job(data) },
   }),
+  // To a shopper who asked in the widget. data: { answer_id, question, brand_name, product_title? }
+  question_answered: (data) => ({
+    title: "An owner answered your question",
+    body: `"${data.question}"`,
+    link: `/answers/${data.answer_id}`,
+    subject: `An owner answered: ${String(data.question ?? "").slice(0, 80)}`,
+    heading: "An owner answered your question.",
+    paragraph: `You asked ${data.brand_name ?? "the brand"}${data.product_title ? ` about the ${data.product_title}` : ""}: "${data.question}" Someone who owns it filmed the answer. You asked for this one email; we don't keep your address after sending it.`,
+    cta: { label: "Watch the answer", path: `/answers/${data.answer_id}` },
+  }),
   // data: { posting_id, question, brand_name, reason, note? }
   submission_declined: (data) => ({
     title: `${data.brand_name ?? "The brand"} didn't approve your video`,

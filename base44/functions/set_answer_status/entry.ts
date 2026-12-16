@@ -2,6 +2,8 @@ import { allowFields, getById, getUser, isRecordId, requireSignedIn } from "../.
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { setAnswerStatus } from "../../shared/v1/answers.ts";
+import { emailAskers } from "../../shared/v1/ask.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 import { postingForMember } from "../../shared/v1/posting-access.ts";
 
 const MESSAGES = {
@@ -28,7 +30,17 @@ export default handle(async ({ req, input }) => {
   if (!answer || answer.is_demo) throw notFound();
   const { posting } = await postingForMember(caller, answer.posting_id, "admin");
   if (posting.brand_id !== answer.brand_id) throw notFound();
-  const out = await setAnswerStatus(db, { answer, action: data.action, actor: caller.user_id });
+  const app_url = appUrlFrom(req);
+  const out = await setAnswerStatus(db, { answer, action: data.action, actor: caller.user_id }, {
+    // Publishing sends one email to each shopper who asked for it (then forgets the address).
+    onPublished: async (published, question) => {
+      const [brand, product] = await Promise.all([getById(db.Brand, published.brand_id), published.product_id ? getById(db.BrandProduct, published.product_id) : null]);
+      await emailAskers(db, {
+        question_id: question.id,
+        send: (email) => notify(caller, { email, event: "question_answered", app_url, data: { answer_id: published.id, question: question.text, brand_name: brand?.name ?? null, product_title: product?.title ?? null } }),
+      });
+    },
+  });
   if (out.error) throw new ApiError("invalid_state", MESSAGES[out.error] ?? "That can't change now.", { reason: out.error });
   return out;
 });

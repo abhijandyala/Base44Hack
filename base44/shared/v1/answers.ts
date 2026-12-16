@@ -96,7 +96,8 @@ async function audit(db, { actor, action, answer, before, after }) {
 
 // set_answer_status. Publishing puts the answer on the widget and its answer page and
 // marks the question answered; withdrawing takes it off both.
-export async function setAnswerStatus(db, { answer, action, actor, now = new Date() }) {
+// deps.onPublished(answer, question) runs after a publish (card 3: email the askers).
+export async function setAnswerStatus(db, { answer, action, actor, now = new Date() }, deps = {}) {
   if (!NEXT[action]?.has(answer.status)) {
     const reason = answer.status === "processing" ? "not_ready" : `already_${answer.status}`;
     return { error: reason };
@@ -110,6 +111,13 @@ export async function setAnswerStatus(db, { answer, action, actor, now = new Dat
   if (action === "publish" && answer.question_id) {
     const q = await getById(db.BrandQuestion, answer.question_id);
     if (q && q.status !== "answered") await db.BrandQuestion.update(q.id, { status: "answered" });
+    if (q && deps.onPublished) {
+      try {
+        await deps.onPublished({ ...answer, ...patch }, q);
+      } catch (err) {
+        console.warn("after-publish step failed", answer.id, err?.message);
+      }
+    }
   }
   return { answer: brandAnswerView({ ...answer, ...patch, ...(updated ?? {}) }) };
 }

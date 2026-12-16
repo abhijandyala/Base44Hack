@@ -60,6 +60,12 @@ export function appUrlFrom(req) {
   return SITE_BY_APP_ID[req?.headers?.get?.("Base44-App-Id") ?? fromPath ?? ""] ?? LIVE_APP_URL;
 }
 
+// Shoppers (email only, no account) appear in logs as "s•••@example.com".
+export function maskEmail(email) {
+  const [name, domain] = String(email).split("@");
+  return domain ? `${name.slice(0, 1)}•••@${domain}` : "•••";
+}
+
 export function redactLinks(text) {
   return String(text).replace(/([?&](?:token|code|key)=)[^&\s"'<>]+/gi, "$1[hidden]");
 }
@@ -144,7 +150,7 @@ export async function notify(caller, input, deps = {}) {
       );
       if (email.status === "failed") log.warn(`notify: email for ${event} failed after 3 tries (${email.error})`);
     } else {
-      log.log(`notify: email not sent (RESEND_API_KEY is blank). To ${to} · ${rendered.subject}\n${redactLinks(rendered.text)}`);
+      log.log(`notify: email not sent (RESEND_API_KEY is blank). To ${user_id ? to : maskEmail(to)} · ${rendered.subject}\n${redactLinks(rendered.text)}`);
       email = { status: "suppressed" };
     }
     if (row) {

@@ -8,6 +8,7 @@ import { brandForWidget, matchProduct, readProductInput, WIDGET_KEY, widgetAnswe
 // names the brand (it's public, in the page's script tag); the product is found by
 // Shopify id, SKU or page address. Only published answers placed on the widget.
 // 120 a minute per IP. Demo brands answer only off live (localhost and staging).
+// ask_enabled: the widget shows its Ask owners box when the page is a known product.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   await rateLimit(caller, { name: "get_widget_answers", limit: 120, windowSeconds: 60, by: "ip" });
@@ -25,6 +26,6 @@ export default handle(async ({ req, input }) => {
     brand: brandForWidget(brand),
     product: found ? { id: found.id, title: found.title ?? null } : null,
     answers: found ? await widgetAnswers(db, { brand, product: found }) : [],
-    ask_enabled: false,
+    ask_enabled: !!found,
   };
 });

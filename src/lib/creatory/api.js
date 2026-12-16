@@ -67,6 +67,7 @@ export const api = {
   getBrandHome: (p) => call('get_brand_home', p),
   listPublicPostings: (p) => call('list_public_postings', p),
   getPublicPosting: (p) => call('get_public_posting', p),
+  getAnswerPage: (p) => call('get_answer_page', p),
   getJobWorkspace: (p) => call('get_job_workspace', p),
   getSubmissionPreview: (p) => invokeLive('get_submission_preview', p),
   listPostingSubmissions: (p) => call('list_posting_submissions', p),

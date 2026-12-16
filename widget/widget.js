@@ -4,7 +4,8 @@
 // Optional: data-product-url, data-shopify-product-id, data-sku, data-variant-id,
 // data-target (a CSS selector to render into; default: right after the tag).
 // It asks get_widget_answers when it scrolls near the viewport, renders in a
-// shadow root, and loads each video only when its poster is tapped.
+// shadow root, and loads each video only when its poster is tapped. When the page
+// is a known product it also shows an Ask owners box (ask_owners).
 (function () {
   var script = document.currentScript || document.querySelector('script[data-creatory-key]:not([data-creatory-done])')
   if (!script || script.getAttribute('data-creatory-done')) return
@@ -54,7 +55,15 @@
     '.o{display:flex;align-items:center;gap:10px}' +
     '.o img,.o i{width:36px;height:36px;border-radius:999px;object-fit:cover;flex:none;background:#e5e5e5}' +
     '.n{font-size:16px;font-weight:600;margin:0}' +
-    '.f{font-size:15px;color:#404040;margin:0}'
+    '.f{font-size:15px;color:#404040;margin:0}' +
+    '.a{margin-top:16px;display:flex;flex-direction:column;gap:12px;max-width:520px}' +
+    '.b{font:inherit;font-size:16px;font-weight:600;border-radius:999px;padding:12px 20px;cursor:pointer;border:1px solid var(--a);background:#fff;color:var(--a);align-self:flex-start}' +
+    '.b.s{background:var(--a);color:#fff}' +
+    '.b:disabled{opacity:.6;cursor:default}' +
+    '.a textarea,.a input[type=email]{font:inherit;font-size:16px;border:1px solid #d4d4d4;border-radius:8px;padding:12px;color:#0a0a0a;background:#fff}' +
+    '.a textarea{min-height:88px;resize:vertical}' +
+    '.k{display:flex;gap:8px;align-items:flex-start;font-size:15px;color:#262626}' +
+    '.m{font-size:16px;margin:0}.e{color:#b91c1c}'
 
   var playing = null
 
@@ -126,33 +135,93 @@
     return c
   }
 
+  function call(name, body) {
+    return fetch(origin + '/functions/' + name, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'omit',
+    }).then(function (r) {
+      return r.json().catch(function () { return {} }).then(function (j) {
+        if (!r.ok) throw j
+        return j.data || j
+      })
+    })
+  }
+
+  // Ask owners: a question (and, with consent, an email for one note when it's answered).
+  function askBox() {
+    var a = el('div', 'a')
+    var open = el('button', 'b', 'Ask owners a question')
+    open.type = 'button'
+    a.appendChild(open)
+    open.addEventListener('click', function () {
+      var form = el('form', 'a')
+      var q = el('textarea')
+      q.maxLength = 200
+      q.required = true
+      q.placeholder = 'What do you want to know?'
+      q.setAttribute('aria-label', 'Your question')
+      var em = el('input')
+      em.type = 'email'
+      em.placeholder = 'Email (optional)'
+      em.setAttribute('aria-label', 'Email (optional)')
+      var k = el('label', 'k')
+      var cb = el('input')
+      cb.type = 'checkbox'
+      k.appendChild(cb)
+      k.appendChild(el('span', null, 'Email me once when an owner answers'))
+      var msg = el('p', 'm')
+      msg.setAttribute('role', 'status')
+      var send = el('button', 'b s', 'Ask')
+      send.type = 'submit'
+      form.append(q, em, k, send, msg)
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault()
+        send.disabled = true
+        msg.className = 'm'
+        msg.textContent = ''
+        var body = { widget_key: key, product: product(), question_text: q.value }
+        if (em.value.trim()) { body.email = em.value.trim(); body.consent = cb.checked }
+        call('ask_owners', body)
+          .then(function (r) {
+            form.replaceChildren(el('p', 'm', 'Thanks. Owners will see your question.' + (r.will_email ? " We'll email you once when it's answered." : '')))
+          })
+          .catch(function (e) {
+            send.disabled = false
+            msg.className = 'm e'
+            msg.textContent = (e && e.field_errors && e.field_errors[0] && e.field_errors[0].message) || (e && e.message) || 'Something went wrong. Try again.'
+          })
+      })
+      a.replaceChildren(form)
+      q.focus()
+    })
+    return a
+  }
+
   function render(data) {
     var answers = (data && data.answers) || []
-    if (!answers.length) return
+    if (!answers.length && !data.ask_enabled) return
     var color = (data.brand && /^#[0-9a-f]{6}$/i.test(data.brand.color) && data.brand.color) || '#1269C1'
     var style = el('style', null, CSS)
     var w = el('section', 'w')
     w.style.setProperty('--a', color)
-    w.setAttribute('aria-label', 'Answers from owners')
-    w.appendChild(el('h2', 'h', 'Answers from owners'))
-    var row = el('div', 'row')
-    for (var i = 0; i < answers.length; i++) row.appendChild(card(answers[i], color))
-    w.appendChild(row)
+    var title = answers.length ? 'Answers from owners' : 'Ask people who own it'
+    w.setAttribute('aria-label', title)
+    w.appendChild(el('h2', 'h', title))
+    if (answers.length) {
+      var row = el('div', 'row')
+      for (var i = 0; i < answers.length; i++) row.appendChild(card(answers[i], color))
+      w.appendChild(row)
+    }
+    if (data.ask_enabled) w.appendChild(askBox())
     root.replaceChildren(style, w)
   }
 
   function load() {
     var body = { widget_key: key, product: product() }
     if (d.variantId) body.variant_id = d.variantId
-    fetch(origin + '/functions/get_widget_answers', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      credentials: 'omit',
-    })
-      .then(function (r) { return r.ok ? r.json() : null })
-      .then(function (j) { if (j) render(j.data || j) })
-      .catch(function () {})
+    call('get_widget_answers', body).then(render).catch(function () {})
   }
 
   if ('IntersectionObserver' in window) {

@@ -96,26 +96,32 @@ export async function widgetAnswers(db, { brand, product }) {
     .sort((x, y) => String(y.published_at ?? y.created_date ?? "").localeCompare(String(x.published_at ?? x.created_date ?? "")));
   const out = [];
   for (const a of rows) {
-    const media = answerMedia(a);
-    if (!media) continue;
-    const [question, sub, posting] = await Promise.all([
-      a.question_id ? db.BrandQuestion.filter({ id: a.question_id }, undefined, 1).then((r) => r[0]) : null,
-      a.submission_id ? db.Submission.filter({ id: a.submission_id }, undefined, 1).then((r) => r[0]) : null,
-      a.posting_id && db.Posting ? db.Posting.filter({ id: a.posting_id }, undefined, 1).then((r) => r[0]) : null,
-    ]);
-    const item = sub?.ownership_id ? (await db.Ownership.filter({ id: sub.ownership_id }, undefined, 1))[0] : null;
-    const card = a.creator_card ?? {};
-    out.push({
-      id: a.id,
-      question_text: question?.text ?? posting?.question_text ?? "",
-      ...media,
-      duration_s: sub?.duration_s ?? sub?.mux?.duration_s ?? null,
-      label: ownerLabel(item?.proof?.status === "verified", brand.name),
-      creator_card: { first_name: card.first_name ?? "An owner", photo_url: card.photo_url ?? null, fit_line: card.fit_line ?? null },
-    });
+    const one = await publicAnswer(db, a, brand);
+    if (one) out.push(one);
     if (out.length >= MAX_ANSWERS) break;
   }
   return out;
+}
+
+// One answer as shoppers see it (widget and answer page). Null when it has no media.
+export async function publicAnswer(db, a, brand) {
+  const media = answerMedia(a);
+  if (!media) return null;
+  const [question, sub, posting] = await Promise.all([
+    a.question_id ? db.BrandQuestion.filter({ id: a.question_id }, undefined, 1).then((r) => r[0]) : null,
+    a.submission_id ? db.Submission.filter({ id: a.submission_id }, undefined, 1).then((r) => r[0]) : null,
+    a.posting_id && db.Posting ? db.Posting.filter({ id: a.posting_id }, undefined, 1).then((r) => r[0]) : null,
+  ]);
+  const item = sub?.ownership_id ? (await db.Ownership.filter({ id: sub.ownership_id }, undefined, 1))[0] : null;
+  const card = a.creator_card ?? {};
+  return {
+    id: a.id,
+    question_text: question?.text ?? posting?.question_text ?? "",
+    ...media,
+    duration_s: sub?.duration_s ?? sub?.mux?.duration_s ?? null,
+    label: ownerLabel(item?.proof?.status === "verified", brand.name),
+    creator_card: { first_name: card.first_name ?? "An owner", photo_url: card.photo_url ?? null, fit_line: card.fit_line ?? null },
+  };
 }
 
 export function brandForWidget(brand) {

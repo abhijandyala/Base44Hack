@@ -454,6 +454,20 @@ await t("get_widget_answers", "anon", "a malformed widget key", "404", { widget_
 await t("get_widget_answers", "anon", "no product", "400", { widget_key: STRANGER_KEY });
 await t("get_widget_answers", "anon", "a ready (unpublished) answer stays hidden", "ok", { widget_key: STRANGER_KEY, product: { url: "https://sec-test-stranger.example/products/private" } }, (r) => (r.data?.answers?.length === 0 && !JSON.stringify(r.data).includes("private.mp4") ? null : "showed an unpublished answer"));
 await t("get_widget_answers", "anon", "extra fields are ignored", "ok", { widget_key: STRANGER_KEY, product: { url: "https://sec-test-stranger.example/products/private" }, status: "ready", brand_id: SB }, (r) => (r.data?.answers?.length === 0 ? null : "extra fields changed the result"));
+// Phase 7 card 3: Ask owners and the answer page.
+const askProduct = { url: "https://sec-test-stranger.example/products/private" };
+await t("ask_owners", "anon", "an unknown widget key", "404", { widget_key: "Zzzzzzzzzzzzzzzzzzzzzzzz", product: askProduct, question_text: "Does it fit at 6'5?" });
+await t("ask_owners", "anon", "a question with a link", "400", { widget_key: STRANGER_KEY, product: askProduct, question_text: "Cheap deals at https://spam.example" });
+await t("ask_owners", "anon", "an email without consent", "400", { widget_key: STRANGER_KEY, product: askProduct, question_text: "Does it fit at 6'5?", email: "shopper@example.invalid" });
+await t("ask_owners", "anon", "fields of my choosing are ignored", "ok", { widget_key: STRANGER_KEY, product: askProduct, question_text: "SECURITY TEST does it fit at 6'5?", status: "verified", origin: "typed", times_asked: 999, brand_id: STAGING_BRAND }, async () => {
+  const [row] = await E.BrandQuestion.filter({ brand_id: SB, text: "SECURITY TEST does it fit at 6'5?" });
+  if (!row) return "no question recorded";
+  return row.status === "suggested" || row.times_asked < 999 ? null : "took my fields";
+});
+await t("get_answer_page", "anon", "a ready (unpublished) answer", "404", { answer_id: strangerAnswer.id }, (r) => (JSON.stringify(r).includes("private.mp4") ? "leaked the file" : null));
+await t("get_answer_page", "anon", "a malformed id", "404", { answer_id: "../etc" });
+await t("get_answer_page", "anon", "a made-up answer", "404", { answer_id: "0123456789abcdef01234567" });
+await t("get_widget_answers", "anon", "questions and shopper emails never leak", "ok", { widget_key: STRANGER_KEY, product: askProduct }, (r) => (/askers|example\.invalid|times_asked/.test(JSON.stringify(r.data)) ? "leaked question data" : null));
 // Phase 6 card 3: v1 messages (one thread per brand-creator pair).
 const strangerConvo = await one(E.Conversation, { brand_id: SB, creator_id: SC }, { brand_id: SB, creator_id: SC, status: "open", unread_brand: 0, unread_creator: 1, last_preview: "private" });
 await one(E.Message, { conversation_id: strangerConvo.id }, { conversation_id: strangerConvo.id, sender: "brand", sender_user_id: "sec:stranger", body: "private" });
