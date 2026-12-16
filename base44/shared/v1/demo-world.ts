@@ -98,6 +98,16 @@ async function createAll(entity, rows, keyOf) {
   return ids;
 }
 
+// A posting brief in the v1 shape (requirements, shot list, avoid) built from the
+// fixture's description and question, so demo job pages read like real ones.
+export function demoBrief(description, question) {
+  return {
+    requirements: [String(description ?? "").trim(), "Show the item clearly and say how long you've owned it.", `Answer the question directly: "${question}"`].filter(Boolean),
+    shot_list: ["0-5s: show the item and say the question out loud", "5-15s: show the answer on camera", "15-20s: your honest verdict in one line"],
+    avoid: ["Reading from a script", "Other brands' logos in the shot"],
+  };
+}
+
 export async function countDemoRows(db) {
   let total = 0;
   for (const table of DEMO_TABLES) total += (await db[table].filter({ is_demo: true }, "created_date", 1)).length;
@@ -189,7 +199,7 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
         product_id: productOf(j.id),
         question_id: questionIds.get(JOBS[j.id].question),
         question_text: JOBS[j.id].question,
-        brief: { notes: j.description, length_seconds: 30 },
+        brief: demoBrief(j.description, JOBS[j.id].question),
         match: [],
         requires_proof: true,
         price_cents: price,

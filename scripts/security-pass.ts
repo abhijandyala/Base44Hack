@@ -247,6 +247,14 @@ await t("list_brand_postings", "anon", "demo brand postings on staging (read-onl
 await t("get_brand_home", "anon", "a brand's home, signed out", "401", { brand_id: SB });
 await t("get_brand_home", "wrong", "another brand's home", "403", { brand_id: SB });
 await t("get_brand_home", "extra", "own brand home: wallet stays null before Phase 8", "ok", { brand_id: MB, wallet: { available_cents: 1 } }, (r) => (r.data.wallet !== null ? "wallet is not null" : null));
+await t("list_public_postings", "anon", "public listings, signed out (by design)", "ok", {}, (r) => {
+  const leak = JSON.stringify(r.data).match(/fee_cents|funding|reserved_cents|wallet|widget_key|submission_cap/);
+  return leak ? `public listing leaks ${leak[0]}` : null;
+});
+await t("list_public_postings", "anon", "page size over the limit", "400", { limit: 500 });
+await t("get_public_posting", "anon", "a draft posting, signed out", "404", { posting_id: strangerPosting.id });
+await t("get_public_posting", "wrong", "another brand's draft, signed in", "404", { posting_id: strangerPosting.id });
+await t("get_public_posting", "anon", "a made-up posting id", "404", { posting_id: "0123456789abcdef01234567" });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
 await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });

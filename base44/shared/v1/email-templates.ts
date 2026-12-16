@@ -56,11 +56,11 @@ export const TEMPLATES = {
   posting_match: (data) => ({
     title: `${data.brand_name} wants a video of your ${data.product_title}`,
     body: `"${data.question_text}" · $${Math.round((data.price_cents ?? 0) / 100)}`,
-    link: `/marketplace?posting=${data.posting_id}`,
+    link: `/jobs/${data.posting_id}`,
     subject: `Get paid $${Math.round((data.price_cents ?? 0) / 100)} to film your ${data.product_title}`,
     heading: `${data.brand_name} wants an owner's answer.`,
     paragraph: `You listed the ${data.product_title}. Shoppers keep asking: "${data.question_text}" Film a 20-second answer with yours and get paid $${Math.round((data.price_cents ?? 0) / 100)} if ${data.brand_name} picks it.`,
-    cta: { label: "See the job", path: `/marketplace?posting=${data.posting_id}` },
+    cta: { label: "See the job", path: `/jobs/${data.posting_id}` },
   }),
 };
 

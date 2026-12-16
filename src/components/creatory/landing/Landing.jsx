@@ -10,6 +10,7 @@ import { BlueButton, Card, Chip, Glass, GhostButton, PixelBubbles, Reveal, Secti
 import { STILLS } from './stills'
 import CreatorSlides from './CreatorSlides'
 import BrandSlides from './BrandSlides'
+import JobStrip from './JobStrip'
 import { CreatoryLockup, CreatoryMark } from '@/components/creatory/brand-mark'
 
 const byKey = Object.fromEntries(STILLS.map((s) => [s.key, s]))
@@ -22,6 +23,7 @@ export default function Landing() {
         <Hero />
         <CreatorSlides />
         <BrandSlides />
+        <JobStrip />
         <WhyOneVideo />
         <HowItWorks />
         <WhatYouGet />
