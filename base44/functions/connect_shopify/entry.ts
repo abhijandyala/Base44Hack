@@ -4,6 +4,7 @@ import { callRailway, RailwayCallError } from "../../shared/railway.ts";
 import { integrations } from "../../shared/integrations.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { checkVariants, normalizeShopDomain, toCents } from "../../shared/v1/products.ts";
+import { armNightly } from "../../shared/v1/discovery.ts";
 
 // A brand admin connects their Shopify store with an Admin API access token.
 // The token goes straight to Railway (POST /v1/integrations), which checks it with
@@ -77,6 +78,7 @@ export default handle(async ({ req, input }) => {
     }
   }
   await db.Brand.update(brand.id, { shopify_shop_domain: shop_domain });
+  await armNightly(callRailway, { ...brand, shopify_shop_domain: shop_domain });
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: "shopify.connect", target_kind: "brand", target_id: brand.id, after: { shop_domain, imported, updated } });
   return { imported, updated, shop_domain };
 });

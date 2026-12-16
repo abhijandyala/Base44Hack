@@ -260,6 +260,16 @@ export const TEMPLATES = {
     paragraph: `Your wallet has ${money(data.available_cents)} left, less than 2 more videos at ${money(data.video_cents)}. Money already set aside for live postings is safe.`,
     cta: { label: "Add money", path: "/brand/wallet" },
   }),
+  // To a brand's owners and admins when a search found new shopper questions, at most once a day. data: { count, brand_name }
+  discovery_ready: (data) => ({
+    title: `${data.count} new shopper ${data.count === 1 ? "question" : "questions"} found`,
+    body: "Check them and post the ones worth a video.",
+    link: "/brand/questions",
+    subject: `${data.count} new shopper ${data.count === 1 ? "question" : "questions"} for ${data.brand_name || "your brand"}`,
+    heading: `Shoppers are asking ${data.count} new ${data.count === 1 ? "question" : "questions"}.`,
+    paragraph: "We found them on your site, in your reviews and in what people search for. Verify the ones you want answered, then post a job and let owners film the answer.",
+    cta: { label: "See the questions", path: "/brand/questions" },
+  }),
   // To every Creatory admin when the nightly money check finds something (Phase 8 card 6).
   // data: { title, lines: string[], check_id, mode }
   money_alert: (data) => ({

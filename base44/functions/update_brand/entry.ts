@@ -2,6 +2,8 @@ import { allowFields, getUser, requireBrandMember } from "../../shared/access.ts
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { brandOut, brandPatch, mirrorBrandToMarket } from "../../shared/v1/brand.ts";
+import { callRailway } from "../../shared/railway.ts";
+import { armNightly } from "../../shared/v1/discovery.ts";
 
 // Brand admins edit the basics. The first successful save also finishes
 // onboarding (status onboarding → active): it's the "confirm name, logo, colors" step.
@@ -29,5 +31,7 @@ export default handle(async ({ req, input }) => {
   } catch (error) {
     console.warn("update_brand: marketplace copy not updated", error?.message);
   }
+  // Finishing setup starts the nightly question search (Phase 9).
+  if (patch.status === "active") await armNightly(callRailway, next);
   return { brand: brandOut(next, member.role) };
 });

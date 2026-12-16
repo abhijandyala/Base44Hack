@@ -84,6 +84,11 @@
       "type": "number",
       "description": "Ranking from discovery"
     },
+    "run_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Discovery runs that already counted this question (last 20), so a repeated delivery never counts twice"
+    },
     "askers": {
       "type": "array",
       "items": {

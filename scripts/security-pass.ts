@@ -195,6 +195,8 @@ await t("connect_review_source", "extra", "only judgeme, only a myshopify addres
 await t("import_questions_csv", "anon", "import a CSV, signed out", "401", { brand_id: SB, file_url: "https://example.com/q.csv" });
 await t("import_questions_csv", "wrong", "import a CSV into another brand", "403", { brand_id: SB, file_url: "https://example.com/q.csv" });
 await t("import_questions_csv", "extra", "a private file address is refused", "400", { brand_id: MB, file_url: "https://169.254.169.254/latest/meta-data" });
+await t("run_discovery", "anon", "search for questions, signed out", "401", { brand_id: SB });
+await t("run_discovery", "wrong", "search another brand's questions", "403", { brand_id: SB });
 const strangerQuestion = await one(E.BrandQuestion, { brand_id: SB, text: "SECURITY TEST stranger question?" }, { brand_id: SB, product_id: strangerProduct.id, text: "SECURITY TEST stranger question?", status: "suggested", origin: "typed", times_asked: 0, examples: [], askers: [{ email: "stranger-shopper@example.invalid" }] });
 await t("list_brand_questions", "anon", "list questions, signed out", "401", { brand_id: SB });
 await t("list_brand_questions", "wrong", "list another brand's questions", "403", { brand_id: SB });
@@ -597,6 +599,8 @@ await t("get_earnings", "extra", "own earnings: real ledger, test money labelled
 }
 await t("rw_money_update", "anon", "Railway-only money copies, unsigned", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in user", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
+await t("rw_discovery_results", "anon", "Railway-only question results, unsigned", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
+await t("rw_discovery_results", "extra", "Railway-only question results, as a signed-in user", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
 
 const failed = results.filter((r) => !r.pass);

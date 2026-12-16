@@ -4,6 +4,7 @@ import { callRailway, RailwayCallError } from "../../shared/railway.ts";
 import { integrations } from "../../shared/integrations.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { normalizeShopDomain } from "../../shared/v1/products.ts";
+import { armNightly } from "../../shared/v1/discovery.ts";
 
 // A brand admin connects their review app (Judge.me) so its reviews feed the question
 // finder (Phase 9). The key goes straight to Railway (POST /v1/integrations, kind judgeme),
@@ -41,6 +42,7 @@ export default handle(async ({ req, input }) => {
   const db = caller.base44.asServiceRole.entities;
   const review_source = { kind: "judgeme", shop_domain, connected_at: new Date().toISOString() };
   await db.Brand.update(brand.id, { review_source });
+  await armNightly(callRailway, { ...brand, review_source });
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: "review_source.connect", target_kind: "brand", target_id: brand.id, after: { kind: "judgeme", shop_domain } });
   return { ok: true, kind: "judgeme", shop_domain };
 });

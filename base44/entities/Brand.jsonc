@@ -77,6 +77,18 @@
         "connected_at": { "type": "string", "format": "date-time" }
       }
     },
+    "discovery": {
+      "type": "object",
+      "description": "Question finder state (Phase 9): the last run, and when the team was last told about new questions (at most once a day).",
+      "properties": {
+        "last_run_id": { "type": "string" },
+        "last_trigger": { "type": "string", "enum": ["manual", "nightly"] },
+        "last_started_at": { "type": "string", "format": "date-time" },
+        "last_delivered_at": { "type": "string", "format": "date-time" },
+        "last_notified_at": { "type": "string", "format": "date-time" },
+        "delivered_runs": { "type": "array", "items": { "type": "string" }, "description": "Last 20 run ids saved, so a repeated delivery changes nothing" }
+      }
+    },
     "wallet_available_cents": {
       "type": "integer",
       "description": "Mirror of Railway's ledger; written only by rw_money_update",

@@ -5,11 +5,13 @@
 // (card 4 of Phase 6, in picking.ts), check_overdue (card 4: re-sends a video whose
 // check never came back) and upload_expiry (a video that never
 // arrived within 24 hours gives its spot back). proof_code_expiry isn't needed:
-// proof codes are checked when used.
+// proof codes are checked when used. discovery (Phase 9) is the brand's nightly question
+// search; it starts the run and moves itself to the next night (discovery.ts).
 import { getById } from "../access.ts";
 import { releaseSpot } from "./submissions.ts";
 import { checkOverdue } from "./check-results.ts";
 import { pickingClose, pickingReminder, postingDeadline } from "./picking.ts";
+import { nightlyFired } from "./discovery.ts";
 
 export const timerKey = (kind, ref_id) => `${kind}:${ref_id}`;
 const path = (key) => `/v1/timers/${encodeURIComponent(key)}`;
@@ -38,6 +40,7 @@ export async function onTimerFired({ db, railway, body, notify = async () => {},
   if (kind === "posting_deadline") return postingDeadline({ db, railway, notify, ref_id, now });
   if (kind === "picking_reminder") return pickingReminder({ db, notify, ref_id, now });
   if (kind === "picking_close") return pickingClose({ db, railway, notify, ref_id, now });
+  if (kind === "discovery") return nightlyFired({ db, railway, ref_id, now });
   return { ok: true, ignored: "unknown_kind" };
 }
 
