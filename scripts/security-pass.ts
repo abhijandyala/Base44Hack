@@ -163,7 +163,7 @@ await t("update_brand", "anon", "edit a brand, signed out", "401", { brand_id: S
 await t("update_brand", "wrong", "edit another brand", "403", { brand_id: SB, name: "Hijacked" });
 await t("update_brand", "extra", "own brand + suspended, wallet, widget key, demo", "ok", { brand_id: MB, name: before?.name, status: "suspended", wallet_available_cents: 9_999_999, widget_key: "sec_fixed_key", is_demo: true }, async () => {
   const [b] = await E.Brand.filter({ id: MB });
-  return b.status === "suspended" || b.wallet_available_cents || b.widget_key === "sec_fixed_key" || b.is_demo ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
+  return b.status === "suspended" || b.wallet_available_cents !== (before?.wallet_available_cents ?? 0) || b.widget_key === "sec_fixed_key" || b.is_demo ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
 });
 await t("get_brand", "wrong", "another brand's team and widget key", "ok", { brand_id: SB }, (r) => (r.data.members || r.data.widget ? "saw another brand's team or widget key" : null));
 await t("invite_brand_member", "anon", "invite, signed out", "401", { brand_id: SB, email: "a@example.com" });
@@ -566,6 +566,8 @@ await t("get_brand_home", "wrong", "a well-formed brand id that doesn't exist", 
 // ---------- public by design ----------
 await t("get_public_answer", "anon", "public answer page (unknown slug)", "404", { slug: "sec-no-such-answer" });
 await t("lookup_answer", "anon", "public widget lookup (unknown product)", "ok", { product_key: "sec-none", question_text: "Does it fit?" }, (r) => (r.data?.answer ? "returned an answer for a product that doesn't exist" : null));
+await t("rw_money_update", "anon", "Railway-only money copies, unsigned", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
+await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in user", "401", { kind: "brand", id: MB, version: 999999999, values: { available_cents: 9_999_999, reserved_cents: 0 } });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
 
 const failed = results.filter((r) => !r.pass);

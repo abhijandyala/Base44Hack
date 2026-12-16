@@ -5,6 +5,7 @@
 //   picking_reminder: tells the brand's team how many videos wait; re-arms for the 1-day one.
 //   picking_close: anything not picked becomes not_picked; the posting is completed when it
 //     got at least one answer, otherwise closed. (Phase 8 releases the unused money here.)
+import { releaseFor } from "./money.ts";
 import { getById } from "../access.ts";
 import { PICKING_DAYS } from "./postings.ts";
 import { nextReminderAt, syncPostingTimers } from "./posting-timers.ts";
@@ -46,6 +47,8 @@ export async function postingDeadline({ db, railway, notify, ref_id, now }) {
   const patch = waiting.length
     ? { status: "picking", picking_closes_at: new Date(now.getTime() + PICKING_DAYS * DAY).toISOString(), closed_at: at }
     : { status: "closed", closed_at: at };
+  // Closed with nothing to pick: the money goes back first (a failure retries the timer).
+  if (patch.status === "closed") await releaseFor(railway, p);
   await db.Posting.update(p.id, patch);
   await db.AuditLog.create({ actor_user_id: "system", action: "posting.deadline", target_kind: "posting", target_id: p.id, before: { status: p.status }, after: patch });
   const next = { ...p, ...patch };
@@ -81,6 +84,9 @@ export async function pickingClose({ db, railway, notify, ref_id, now }) {
 
   const approved = (await db.Submission.filter({ posting_id: p.id, status: "approved" }, "-created_date", 500)).length;
   const patch = { status: approved > 0 ? "completed" : "closed" };
+  // The unused money goes back first; if Railway can't be reached this throws, nothing
+  // changes, and the timer fires again.
+  await releaseFor(railway, p);
   // Status first, so released spots can't reopen it.
   await db.Posting.update(p.id, patch);
   const done = { ...p, ...patch };
@@ -88,6 +94,5 @@ export async function pickingClose({ db, railway, notify, ref_id, now }) {
   await db.AuditLog.create({ actor_user_id: "system", action: "posting.picking_closed", target_kind: "posting", target_id: p.id, before: { status: "picking" }, after: { ...patch, not_picked: notPicked } });
   if (patch.status === "closed") await questionBack(db, p);
   await syncPostingTimers(railway, done, now.getTime(), { firing: "picking_close" });
-  // Phase 8: release this posting's unused reservation here.
   return { ok: true, status: patch.status, not_picked: notPicked };
 }

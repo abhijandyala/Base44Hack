@@ -82,6 +82,11 @@
       "type": "string",
       "format": "date-time"
     },
+    "money_version": {
+      "type": "integer",
+      "description": "Version of the last rw_money_update applied; a lower one is ignored",
+      "default": 0
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

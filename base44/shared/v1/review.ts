@@ -8,7 +8,8 @@
 // What approve does now: writes the license (the DRAFT version), sets approved, creates
 // the Answer (processing), and completes the posting once approved_count reaches
 // answers_wanted (leftover Ready videos become not_picked). The public copy with
-// "Paid by" is Phase 7; funds checks are Phase 8.
+// "Paid by" is Phase 7. On a "wallet" posting, Railway moves price + fee out of the
+// reservation before anything here changes (Phase 8); "manual" postings skip it.
 //
 // Everything takes `db` (asServiceRole.entities) and `deps` ({ notify, railway, now })
 // so tests pass their own.
@@ -22,6 +23,7 @@ import { releaseSpot } from "./submissions.ts";
 import { problemsFor } from "./check-results.ts";
 import { fitOut, visibleItems } from "./creator-view.ts";
 import { liveItems } from "./marketplace.ts";
+import { approvalFor, isWallet, releaseFor } from "./money.ts";
 
 export const DECLINE_REASONS = {
   does_not_follow_brief: "It doesn't follow the brief",
@@ -103,6 +105,9 @@ async function completePosting(db, posting, { now, deps }) {
   // Released spots must not flip a completed posting back to open (syncSpots only moves open <-> full).
   posting = { ...posting, status: "completed" };
   if (deps.railway) await syncPostingTimers(deps.railway, posting, now.getTime()).catch((e) => console.warn("posting timers", posting.id, e?.message));
+  // All answers in: anything still set aside (normally $0) goes back. The approval
+  // already happened, so a failure here is only logged; picking close can't run again.
+  if (deps.railway && isWallet(posting)) await releaseFor(deps.railway, posting).catch((e) => console.warn("release on complete", posting.id, e?.message));
   return retireLeftovers(db, posting, { statuses: ["ready"], because: "posting_complete", now, deps });
 }
 
@@ -112,6 +117,8 @@ async function approve(db, { sub, posting, actor, license_version, deps, now }) 
   const wanted = posting.answers_wanted ?? 1;
   if (approved.length >= wanted) throw state("posting_complete", "This posting already has all the answers it asked for.");
 
+  // The money first: not enough reserved, or Railway unreachable, and nothing changes.
+  await approvalFor(deps.railway, sub, posting);
   const at = now.toISOString();
   await db.Submission.update(sub.id, { status: "approved", decided_by: actor, decided_at: at, license: { version: license_version, accepted_by: actor, accepted_at: at } });
   const creator = await getById(db.CreatorProfile, sub.creator_id);

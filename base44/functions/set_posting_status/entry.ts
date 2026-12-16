@@ -5,6 +5,7 @@ import { postingContext, postingForMember } from "../../shared/v1/posting-access
 import { LIVE, postingOut, statusMove } from "../../shared/v1/postings.ts";
 import { syncPostingTimers } from "../../shared/v1/posting-timers.ts";
 import { callRailway } from "../../shared/railway.ts";
+import { releaseFor } from "../../shared/v1/money.ts";
 
 // Closing goes to picking while any video is ready or still on its way.
 const READY = new Set(["ready", "processing", "checking", "changes_requested"]);
@@ -24,6 +25,8 @@ export default handle(async ({ req, input }) => {
     ready: subs.filter((s) => READY.has(s.status)).length,
   });
   const next = { ...posting, ...patch };
+  // A live posting that stops here gives its money back first; if that fails, nothing changes.
+  if (LIVE.has(posting.status) && (patch.status === "closed" || patch.status === "cancelled")) await releaseFor(callRailway, posting);
   // Picking needs its close timer before the posting moves; cancellations are best effort.
   try {
     await syncPostingTimers(callRailway, next);

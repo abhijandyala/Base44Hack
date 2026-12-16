@@ -207,6 +207,26 @@ export const TEMPLATES = {
     paragraph: `${data.reason ? data.reason + " " : ""}Take a new photo with the code written on paper next to your ${data.item_label}.`,
     cta: { label: "Try again", path: "/creator/stuff" },
   }),
+  // To a brand's owners and admins. data: { amount_cents, available_cents }
+  topup_received: (data) => ({
+    title: `${money(data.amount_cents)} added to your wallet`,
+    body: `Your wallet now has ${money(data.available_cents)} available.`,
+    link: "/brand/wallet",
+    subject: `${money(data.amount_cents)} added to your Creatory wallet`,
+    heading: `${money(data.amount_cents)} is in your wallet.`,
+    paragraph: `You have ${money(data.available_cents)} available for new postings.`,
+    cta: { label: "See your wallet", path: "/brand/wallet" },
+  }),
+  // To a brand's owners and admins when the wallet can't cover 2 more videos. data: { available_cents, video_cents }
+  wallet_low: (data) => ({
+    title: "Your wallet is running low",
+    body: `${money(data.available_cents)} left: not enough for 2 more ${money(data.video_cents)} videos.`,
+    link: "/brand/wallet",
+    subject: "Your Creatory wallet is running low",
+    heading: "Add money to keep posting.",
+    paragraph: `Your wallet has ${money(data.available_cents)} left, less than 2 more videos at ${money(data.video_cents)}. Money already set aside for live postings is safe.`,
+    cta: { label: "Add money", path: "/brand/wallet" },
+  }),
   posting_match: (data) => ({
     title: `${data.brand_name} wants a video of your ${data.product_title}`,
     body: `"${data.question_text}" · $${Math.round((data.price_cents ?? 0) / 100)}`,

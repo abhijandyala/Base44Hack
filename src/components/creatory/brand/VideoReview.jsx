@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { BadgeCheck, Check, CircleHelp, Keyboard, MessageSquare, RotateCcw, ThumbsDown, UserRound, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { errorToast } from '@/lib/creatory/error-toast'
 
 import { api } from '@/lib/creatory/api'
 import { formatMoney } from '@/lib/creatory/format'
@@ -110,7 +111,7 @@ export default function VideoReview() {
       try {
         await api.reviewSubmissionV1({ submission_id: p.id, action: p.action, ...p.body })
       } catch (err) {
-        toast.error(`${p.name}: ${err.message}`)
+        errorToast(err, `${p.name}: `)
       }
       refresh()
     },
@@ -503,7 +504,7 @@ function MessageModal({ open, onClose, v }) {
       toast.success(`Sent to ${v.creator.first_name}`)
       onClose()
     },
-    onError: (err) => toast.error(err.message),
+    onError: (err) => errorToast(err),
   })
   return (
     <Modal
@@ -532,6 +533,7 @@ function BulkModal({ open, onClose, v, items, onDone }) {
         /* ignore */
       }
       toast.success(`Approved ${out.approved.length}${out.failed.length ? ` · ${out.failed.length} not approved` : ''}`)
+      if (out.failed.some((f) => f.reason === 'insufficient_funds')) errorToast({ reason: 'insufficient_funds', message: 'Your wallet doesn’t have enough for the rest. Add money first.' })
       onDone()
     },
     onError: (err) => toast.error(err.message),

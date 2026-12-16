@@ -230,6 +230,16 @@
       "description": "Mirror of Railway's ledger; written only by rw_money_update",
       "default": "none"
     },
+    "money_version": {
+      "type": "integer",
+      "description": "Version of the last rw_money_update applied; a lower one is ignored",
+      "default": 0
+    },
+    "clears_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the creator's pay for this video stops clearing. Mirror"
+    },
     "is_demo": {
       "type": "boolean",
       "description": "Synthetic demo data",

@@ -6,9 +6,11 @@ import { syncPostingTimers } from "../../shared/v1/posting-timers.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { postingContext, postingForMember } from "../../shared/v1/posting-access.ts";
 import { checkDeadline, checkPrice, feeCents, MAX_NOTIFY, postingOut } from "../../shared/v1/postings.ts";
+import { reserveFor } from "../../shared/v1/money.ts";
 
-// A brand admin opens a draft for submissions. Funding is manual until Phase 8 (no
-// money moves; the wallet reservation comes then). Fixes fee_cents, copies the
+// A brand admin opens a draft for submissions. The brand's wallet sets aside
+// answers_wanted × (price + fee) first (Phase 8; funding "wallet"); not enough money
+// fails with insufficient_funds and nothing changes. Fixes fee_cents, copies the
 // question text, marks the question posted, and tells creators who listed the product.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
@@ -35,7 +37,7 @@ export default handle(async ({ req, input }) => {
   const now = new Date().toISOString();
   const patch = {
     status: "open",
-    funding: "manual",
+    funding: "wallet",
     fee_cents: feeCents(posting.price_cents),
     question_text: question.text,
     submission_cap: posting.submission_cap ?? (posting.answers_wanted ?? 1) * 5,
@@ -50,9 +52,12 @@ export default handle(async ({ req, input }) => {
     console.error("posting_deadline timer", posting.id, err?.message);
     throw new ApiError("temporary_failure", "Couldn't schedule this posting's deadline. Try again.");
   }
+  // Then the money (a retry reuses the same reservation). A deadline timer left on a
+  // posting that stays a draft is ignored when it fires.
+  const reserved = await reserveFor(callRailway, { ...posting, ...patch });
   await db.Posting.update(posting.id, patch);
   await db.BrandQuestion.update(question.id, { status: "posted" });
-  await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.publish", target_kind: "posting", target_id: posting.id, after: { price_cents: posting.price_cents, fee_cents: patch.fee_cents, funding: "manual" } });
+  await db.AuditLog.create({ actor_user_id: caller.user_id, action: "posting.publish", target_kind: "posting", target_id: posting.id, after: { price_cents: posting.price_cents, fee_cents: patch.fee_cents, funding: "wallet", reserved_cents: reserved?.reserved_cents ?? null } });
 
   // Creators who listed this product (Ownership rows arrive in Phase 4).
   let notified = 0;

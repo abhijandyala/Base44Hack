@@ -7,6 +7,7 @@ import { useParams } from '@tanstack/react-router'
 import { Pause, Play, Plus, Send, Sparkles, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { errorToast } from '@/lib/creatory/error-toast'
 import { ATTRIBUTE_LABELS, MATCH_ATTRIBUTES } from '@/lib/creatory/attributes'
 import { api } from '@/lib/creatory/api'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,7 @@ export default function PostingBuilder({ actions } = {}) {
   const onError = (err) => {
     const fe = err.field_errors ?? {}
     setErrors(fe)
-    if (!Object.keys(fe).length) toast.error(err.message)
+    if (!Object.keys(fe).length) errorToast(err)
     else toast.error('Check the highlighted fields')
   }
   const refresh = (data) => {
