@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import Marketplace from '@/components/creatory/public/Marketplace'
 
-export const Route = createFileRoute('/_public/')({
+export const Route = createFileRoute('/_public/marketplace')({
   validateSearch: (s) => ({ q: typeof s.q === 'string' ? s.q : undefined, category: typeof s.category === 'string' ? s.category : undefined }),
   component: RouteComponent,
 })

@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, rateLabel } from '@/lib/creatory/format'
+import { useDemoMode } from '@/lib/creatory/demo'
 import { DEMO_ACCOUNTS, homeFor, useSession } from '@/lib/creatory/session'
 import { Logo } from '../shell'
 import { Avatar, BrandLogo, Button, Card, CoverImage, Field, inputClass, PlatformIcon, Spinner, VerifiedBadge } from '../ui'
@@ -199,6 +200,7 @@ function RoleCard({ role, image, onClick }) {
 
 // ---------- Sign-in panel ----------
 function RolePanel({ role, onBack, onSwitch, handlers }) {
+  const demoMode = useDemoMode()
   const r = ROLES[role]
   const [base44Loading, setBase44Loading] = useState(false)
   return (
@@ -238,6 +240,7 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
           <SignUpForm role={role} onSubmit={handlers.signUp} />
         </div>
 
+        {demoMode.on && (
         <div className="py-6">
           <div className="flex items-start gap-3">
             <PlayCircle className="mt-0.5 size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
@@ -250,6 +253,7 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
             Use the demo {role} account
           </Button>
         </div>
+        )}
       </Card>
 
       <p className="mt-6 text-center text-[13px] text-neutral-500">
@@ -334,6 +338,7 @@ const PROOF_COPY = {
 }
 
 function ProofPanel({ role }) {
+  const demoMode = useDemoMode()
   const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}) })
   const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
   const copy = PROOF_COPY[role ?? 'none']
@@ -373,7 +378,7 @@ function ProofPanel({ role }) {
             </div>
           </motion.div>
         </AnimatePresence>
-        <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>
+        {demoMode.on && <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>}
       </div>
     </aside>
   )

@@ -47,7 +47,7 @@ export function IconButton({ icon: Icon, label, className, badge, dark = false, 
       type="button"
       aria-label={label}
       title={label}
-      className={cn('relative grid size-10 shrink-0 place-items-center rounded-2xl transition', dark ? 'bg-neutral-950 text-white hover:bg-neutral-800' : 'border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur hover:bg-white', className)}
+      className={cn('relative grid size-10 shrink-0 place-items-center rounded-full transition', dark ? 'bg-neutral-950 text-white hover:bg-neutral-800' : 'border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur hover:bg-white', className)}
       {...props}
     >
       <Icon className="size-5" aria-hidden />
@@ -65,7 +65,7 @@ export function Spinner({ className }) {
 // ---------- Surfaces ----------
 export function Card({ as: Tag = 'div', className, children, ...props }) {
   return (
-    <Tag className={cn('rounded-[28px] border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl', className)} {...props}>
+    <Tag className={cn('rounded-card border border-white/80 bg-white/70 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl', className)} {...props}>
       {children}
     </Tag>
   )
@@ -168,7 +168,7 @@ export function UnderlineTabs({ tabs, value, onChange, className }) {
 
 // ---------- Form controls ----------
 export const inputClass =
-  'block w-full rounded-2xl border border-neutral-300/70 bg-white/80 px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 aria-[invalid=true]:border-red-300 aria-[invalid=true]:bg-red-50 disabled:bg-zinc-50'
+  'block w-full rounded-full border border-neutral-300/70 [&:is(textarea)]:rounded-inner bg-white/80 px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 aria-[invalid=true]:border-red-300 aria-[invalid=true]:bg-red-50 disabled:bg-zinc-50'
 
 export function Field({ label, hint, error, required, className, children }) {
   const id = useId()
@@ -235,13 +235,13 @@ export function OptionCard({ icon: Icon, title, description, selected, onClick, 
       onClick={onClick}
       aria-pressed={!!selected}
       className={cn(
-        'group flex w-full items-start gap-3 rounded-3xl border p-4 text-left transition-all',
+        'group flex w-full items-start gap-3 rounded-inner border p-4 text-left transition-all',
         selected ? 'border-transparent bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-md shadow-blue-500/20' : 'border-white/80 bg-white/70 backdrop-blur hover:border-neutral-300 hover:bg-white hover:shadow-sm',
         className,
       )}
     >
       {Icon && (
-        <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', selected ? 'bg-white/20 text-white' : 'bg-zinc-100 text-neutral-700')}>
+        <span className={cn('grid size-10 shrink-0 place-items-center rounded-thumb', selected ? 'bg-white/20 text-white' : 'bg-zinc-100 text-neutral-700')}>
           <Icon className="size-5" aria-hidden />
         </span>
       )}
@@ -351,13 +351,17 @@ export function BrandLogo({ brand, size = 32, className }) {
   return <BrandMark brand={brand} size={size} className={className} />
 }
 
+// tailwind-merge doesn't know the custom radius tokens (card / inner / thumb), so it can't drop a default
+// radius when a caller passes one. Only add the default when the caller sets no radius of its own.
+const radius = (className, fallback) => (/(^|\s)rounded(-|\s|$)/.test(className ?? '') ? null : fallback)
+
 // Placeholder video tile (no real media in fixtures). Pass `src` to play a real clip.
 export function VideoThumb({ seed = '', title, views, src, image, variant, aspect = '9/16', className, controls = false }) {
   if (src) {
-    return <video src={src} controls={controls} playsInline muted={!controls} preload="metadata" className={cn('w-full rounded-xl bg-black object-cover', className)} style={{ aspectRatio: aspect }} />
+    return <video src={src} controls={controls} playsInline muted={!controls} preload="metadata" className={cn('w-full bg-black object-cover', radius(className, 'rounded-inner'), className)} style={{ aspectRatio: aspect }} />
   }
   return (
-    <div className={cn('relative w-full overflow-hidden rounded-xl', className)} style={{ aspectRatio: aspect, background: gradientFor(seed) }} role="img" aria-label={title ? `Video: ${title}` : 'Video'}>
+    <div className={cn('relative w-full overflow-hidden', radius(className, 'rounded-inner'), className)} style={{ aspectRatio: aspect, background: gradientFor(seed) }} role="img" aria-label={title ? `Video: ${title}` : 'Video'}>
       {image && (
         <img
           src={image}
@@ -395,7 +399,7 @@ export function CoverImage({ seed = '', image, className, children }) {
 
 // ---------- Feedback ----------
 export function Skeleton({ className }) {
-  return <div className={cn('animate-pulse rounded-xl bg-zinc-100', className)} aria-hidden />
+  return <div className={cn('animate-pulse bg-zinc-100', radius(className, 'rounded-md'), className)} aria-hidden />
 }
 
 export function EmptyState({ icon: Icon, title, description, action, className }) {
@@ -413,7 +417,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
 
 export function ErrorState({ error, onRetry }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-inner border border-red-200 bg-red-50 p-4 text-sm text-red-800">
       <span>{error?.message ?? 'Something went wrong.'}</span>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
@@ -434,10 +438,14 @@ export function ProgressBar({ value, max = 100, className }) {
 
 export function Stat({ icon: Icon, label, value, delta, className }) {
   return (
-    <div className={cn('flex flex-col justify-between gap-4 rounded-[28px] border border-white/80 bg-white/70 p-5 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl', className)}>
+    <div className={cn('flex flex-col justify-between gap-6 rounded-card border border-white/80 bg-white/70 p-5 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl sm:p-6', className)}>
       <p className="text-[15px] font-medium text-neutral-800">{label}</p>
       <div className="flex items-end justify-between gap-3">
-        {Icon && <Icon className="size-7 shrink-0 text-neutral-900" strokeWidth={1.6} aria-hidden />}
+        {Icon && (
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-neutral-950 text-white">
+            <Icon className="size-5" strokeWidth={1.8} aria-hidden />
+          </span>
+        )}
         <div className="text-right">
           <div className="text-[34px] font-medium leading-none tracking-tight text-neutral-950">{value}</div>
           {delta != null && <div className="mt-1 text-xs font-medium text-green-600">↑ {delta}</div>}
@@ -491,7 +499,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             role="dialog"
             aria-modal="true"
             aria-label={typeof title === 'string' ? title : undefined}
-            className={cn('relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[28px] bg-white/95 shadow-2xl backdrop-blur-xl', widths[size])}
+            className={cn('relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card bg-white/95 shadow-2xl backdrop-blur-xl', widths[size])}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -532,7 +540,7 @@ export function Drawer({ open, onClose, title, children, footer, width = 380 }) 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="fixed inset-y-0 right-0 z-50 flex max-w-full flex-col border-l border-zinc-200 bg-white shadow-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex max-w-full flex-col rounded-l-card border-l border-zinc-200 bg-white shadow-2xl"
             style={{ width }}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}

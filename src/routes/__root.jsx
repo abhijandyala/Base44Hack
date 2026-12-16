@@ -6,6 +6,7 @@ import { AuthProvider } from "@/lib/AuthContext";
 import { SessionProvider } from "@/lib/creatory/session";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
+import { CREATORY_FAVICON } from "@/components/creatory/brand-mark";
 
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
@@ -16,9 +17,10 @@ export const Route = createRootRoute({
       { title: "Creatory" },
       { name: "description", content: "Creatory is a marketplace where brands hire creators for short-form video." },
     ],
-    // No icon link: the platform adds the app's logo when serving.
+    // Favicon: the Creatory mark (C + play). Also upload brand/creatory-app-icon-1600.png as the app logo in Base44.
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: CREATORY_FAVICON },
     ],
   }),
   errorComponent: DefaultCatchBoundary,

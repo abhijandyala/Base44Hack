@@ -22,7 +22,7 @@ const CATEGORY_TABS = [{ value: 'all', label: 'All' }, ...CATEGORIES.map((c) => 
 export default function Marketplace({ embedded = false }) {
   const search = useSearch({ strict: false })
   const navigate = useNavigate()
-  const basePath = embedded ? '/creator/marketplace' : '/'
+  const basePath = embedded ? '/creator/marketplace' : '/marketplace'
   const q = search.q || undefined
   const category = CATEGORIES.includes(search.category) ? search.category : undefined
   // Platform and content type are local: the route's search schema only carries q + category.

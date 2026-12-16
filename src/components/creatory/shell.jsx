@@ -28,23 +28,20 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { API_MODE, resetDemoData } from '@/lib/creatory/api'
+import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
 import { homeFor, useSession } from '@/lib/creatory/session'
-import { Avatar, Button, IconButton, Pill, Spinner } from './ui'
+import { Avatar, Button, IconButton, Spinner } from './ui'
+import { CreatoryLockup, CreatoryMark } from './brand-mark'
 
-// Wordmark inside a black box (reference style), with room on both sides so it never truncates.
+// The Creatory mark (C + play, three blue layers); compact shows the mark alone.
 export function Logo({ className, to = '/', compact = false }) {
   return (
     <Link
       to={to}
       aria-label="Creatory home"
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-neutral-950 font-semibold tracking-tight text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)] transition hover:bg-neutral-800',
-        compact ? 'h-11 px-3.5 text-[13px]' : 'h-11 px-5 text-[17px]',
-        className,
-      )}
+      className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-inner transition hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vc-500', className)}
     >
-      Creatory
+      {compact ? <CreatoryMark className="size-11" /> : <CreatoryLockup markClassName="size-8" />}
     </Link>
   )
 }
@@ -58,11 +55,12 @@ export function PublicShell() {
         <div className="mx-auto flex h-20 w-full max-w-[1760px] items-center gap-8 px-6 lg:px-10">
           <Logo />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-            <Link to="/" className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-white/70 hover:text-neutral-950" activeOptions={{ exact: true }} activeProps={{ className: 'bg-white/80 text-neutral-950 shadow-sm' }}>
+            <Link to="/marketplace" className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-white/70 hover:text-neutral-950" activeOptions={{ exact: true }} activeProps={{ className: 'bg-white/80 text-neutral-950 shadow-sm' }}>
               Marketplace
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <DemoSwitch />
             {!ready ? (
               <Spinner />
             ) : user ? (
@@ -91,8 +89,32 @@ export function PublicShell() {
       <main id="main">
         <Outlet />
       </main>
-      <FixtureFooter />
     </div>
+  )
+}
+
+// Localhost-only switch that hides the seeded demo records (see lib/creatory/demo.js).
+// Dashed amber so it never reads as part of the product. Absent on the published site.
+export function DemoSwitch({ className }) {
+  const { local, on } = useDemoMode()
+  if (!local) return null
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setDemoEnabled(!on)}
+      title="Only visible on localhost"
+      className={cn(
+        'flex items-center gap-2 rounded-full border border-dashed border-amber-400 bg-amber-50/90 py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-amber-900 shadow-sm hover:bg-amber-100',
+        className,
+      )}
+    >
+      Demo data {on ? 'on' : 'off'}
+      <span className={cn('relative h-5 w-9 rounded-full transition-colors', on ? 'bg-amber-500' : 'bg-neutral-300')}>
+        <span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+      </span>
+    </button>
   )
 }
 
@@ -139,7 +161,7 @@ function NavItems({ nav, collapsed, badges = {}, onNavigate, rail = false }) {
             to={item.to}
             onClick={onNavigate}
             activeOptions={{ exact: !!item.exact }}
-            className="group relative flex w-[92px] flex-col items-center gap-1.5 rounded-2xl py-2.5 text-[11.5px] font-medium text-neutral-400 transition hover:text-neutral-800"
+            className="group relative flex w-[92px] flex-col items-center gap-1.5 rounded-inner py-2.5 text-[11.5px] font-medium text-neutral-400 transition hover:text-neutral-800"
             activeProps={{ className: 'is-active bg-white/70 text-neutral-950 shadow-sm' }}
           >
             <span className="relative">
@@ -205,8 +227,8 @@ function AccountMenu({ collapsed }) {
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} className="absolute bottom-full left-3 z-20 mb-1 w-56 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
-            <Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-zinc-100">
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} className="absolute bottom-full left-3 z-20 mb-1 w-56 rounded-card border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
+            <Link to="/" className="flex items-center gap-2 rounded-inner px-3 py-2 text-sm hover:bg-zinc-100">
               <Store className="size-4" aria-hidden /> Public marketplace
             </Link>
             <button
@@ -215,7 +237,7 @@ function AccountMenu({ collapsed }) {
                 signOut()
                 navigate({ to: '/' })
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              className="flex w-full items-center gap-2 rounded-inner px-3 py-2 text-sm text-red-600 hover:bg-red-50"
             >
               <LogOut className="size-4" aria-hidden /> Sign out
             </button>
@@ -266,7 +288,6 @@ export function AppShell({ nav, badges }) {
         <div className="flex min-h-0 flex-1 flex-col">
           <Outlet />
         </div>
-        <FixtureFooter compact />
       </div>
     </div>
   )
@@ -277,12 +298,13 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
   const { user } = useSession()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 pb-2 pt-8 sm:px-10 lg:pl-16 lg:pr-12">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-5 pb-2 pt-8 sm:px-8 lg:px-12">
         <div className="min-w-0 max-w-3xl flex-1 basis-72">
           <h1 className="text-[28px] font-medium leading-tight tracking-tight text-neutral-950 sm:text-[32px]">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[15px] leading-relaxed text-neutral-500">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <DemoSwitch />
           {actions}
           <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
           {user && (
@@ -293,7 +315,7 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
           )}
         </div>
       </header>
-      <div className={cn('flex-1 px-6 py-6 sm:px-10 lg:pl-16 lg:pr-12', contentClassName)}>{children}</div>
+      <div className={cn('flex-1 px-5 py-6 sm:px-8 lg:px-12', contentClassName)}>{children}</div>
     </div>
   )
 }
@@ -321,22 +343,3 @@ export function RequireRole({ role, requireOnboarded = true, children }) {
   return children
 }
 
-// Fixture-only tools. Hidden in live mode.
-function FixtureFooter({ compact }) {
-  if (API_MODE !== 'fixtures') return null
-  return (
-    <div className={cn('flex items-center justify-center gap-2 text-[11px] text-neutral-400', compact ? 'py-1.5' : 'py-6')}>
-      <Pill tone="purple">Demo data</Pill>
-      <button
-        type="button"
-        className="underline hover:text-neutral-600"
-        onClick={() => {
-          resetDemoData()
-          window.location.reload()
-        }}
-      >
-        Reset demo data
-      </button>
-    </div>
-  )
-}

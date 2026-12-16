@@ -32,7 +32,7 @@ export default function CreatorProfile() {
         title="Creator not found"
         description="This profile isn’t available. It may have been removed or the link is wrong."
         action={
-          <Link to="/">
+          <Link to="/marketplace">
             <Button variant="outline">Back to the marketplace</Button>
           </Link>
         }
@@ -44,7 +44,7 @@ export default function CreatorProfile() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <Link to="/" className="mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-neutral-500 transition hover:bg-white/70 hover:text-neutral-950">
+      <Link to="/marketplace" className="mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-neutral-500 transition hover:bg-white/70 hover:text-neutral-950">
         <ArrowLeft className="size-4" aria-hidden /> Marketplace
       </Link>
       {body}
@@ -157,7 +157,7 @@ function Profile({ creator, history }) {
                   {creator.categories.map((c) => (
                     <Link
                       key={c}
-                      to="/"
+                      to="/marketplace"
                       search={{ category: c }}
                       className="rounded-full border border-neutral-300/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white"
                     >

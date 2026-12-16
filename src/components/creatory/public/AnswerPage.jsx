@@ -25,7 +25,7 @@ export default function AnswerPage({ slug }) {
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Logo />
-          <Link to="/" className="text-sm text-neutral-500 hover:text-neutral-900">Marketplace</Link>
+          <Link to="/marketplace" className="text-sm text-neutral-500 hover:text-neutral-900">Marketplace</Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">

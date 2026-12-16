@@ -109,3 +109,13 @@
     background-attachment: fixed;
   }
 }
+
+/* ---------- Landing: video wall marquee ---------- */
+@keyframes cr-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.cr-marquee { animation: cr-marquee 60s linear infinite; will-change: transform; }
+.cr-marquee-reverse { animation-direction: reverse; }
+.cr-marquee-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+@media (prefers-reduced-motion: reduce) { .cr-marquee { animation: none; } }
