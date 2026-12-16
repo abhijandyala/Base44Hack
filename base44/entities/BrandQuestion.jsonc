@@ -42,6 +42,14 @@
         "csv"
       ]
     },
+    "sources": {
+      "type": "array",
+      "description": "Every place this question was found: typed, widget, faq, review, paa (Google), csv, support, predicted",
+      "items": {
+        "type": "string",
+        "enum": ["typed", "widget", "faq", "review", "paa", "csv", "support", "predicted"]
+      }
+    },
     "times_asked": {
       "type": "integer",
       "default": 0

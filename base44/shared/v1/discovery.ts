@@ -17,7 +17,7 @@
 import { getById } from "../access.ts";
 import { ApiError } from "../response.ts";
 import { RailwayCallError } from "../railway.ts";
-import { MAX_PER_BRAND, QUESTION_MAX, QUESTION_MIN, sameQuestionKey } from "./questions.ts";
+import { MAX_PER_BRAND, QUESTION_MAX, QUESTION_MIN, sameQuestionKey, SOURCES } from "./questions.ts";
 
 export const NIGHT_START_UTC = 7;
 export const NIGHT_MINUTES = 4 * 60;
@@ -206,6 +206,7 @@ export async function applyResults(db, body, { notify = async () => {}, now = ne
     const last = iso(q.last_asked_at);
     const score = Number.isFinite(q.score) ? Math.max(0, Math.min(100, q.score)) : null;
     const origin = ORIGINS.has(q.origin) ? q.origin : q.predicted ? "predicted" : "discovery";
+    const sources = (Array.isArray(q.sources) ? q.sources : []).filter((s) => SOURCES.includes(s));
     const key = `${product_id}|${sameQuestionKey(text)}`;
     const match = index.get(key);
 
@@ -221,6 +222,7 @@ export async function applyResults(db, body, { notify = async () => {}, now = ne
         last_asked_at: later(match.last_asked_at ?? null, last),
         examples: mergeExamples(match.examples, examples),
         run_ids: [...runs, body.run_id].slice(-KEEP_RUNS),
+        sources: SOURCES.filter((s) => (match.sources ?? []).includes(s) || sources.includes(s)),
       };
       if (match.status === "suggested") {
         if (score !== null) patch.score = score;
@@ -247,6 +249,7 @@ export async function applyResults(db, body, { notify = async () => {}, now = ne
       times_asked: times,
       ...(last ? { last_asked_at: last } : {}),
       examples,
+      sources: SOURCES.filter((s) => sources.includes(s)),
       ...(score !== null ? { score } : {}),
       run_ids: [body.run_id],
       ...(brand.is_demo ? { is_demo: true } : {}),
@@ -270,4 +273,28 @@ export async function applyResults(db, body, { notify = async () => {}, now = ne
     },
   });
   return { ok: true, upserted: counts.created + counts.updated, ...counts, notified };
+}
+
+const SEARCH_EVERY_MS = 3_600_000;
+const STUCK_MS = 30 * 60_000;
+
+/**
+ * What the Questions page shows about searching: when it last ran, whether it's still
+ * going, and when "Find questions now" works again (once an hour; nightly runs count).
+ */
+export function searchState(brand, now = new Date()) {
+  const d = brand?.discovery ?? {};
+  const started = Date.parse(d.last_started_at ?? "");
+  const delivered = Date.parse(d.last_delivered_at ?? "");
+  const has = Number.isFinite(started);
+  const running = has && (!Number.isFinite(delivered) || delivered < started) && now.getTime() - started < STUCK_MS;
+  const next = has ? started + SEARCH_EVERY_MS : NaN;
+  return {
+    last_started_at: has ? new Date(started).toISOString() : null,
+    last_finished_at: Number.isFinite(delivered) ? new Date(delivered).toISOString() : null,
+    last_trigger: d.last_trigger ?? null,
+    running,
+    next_search_at: Number.isFinite(next) && next > now.getTime() ? new Date(next).toISOString() : null,
+    connected: hasSource(brand ?? {}),
+  };
 }

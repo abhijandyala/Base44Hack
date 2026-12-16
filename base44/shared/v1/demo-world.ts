@@ -58,10 +58,21 @@ const JOBS = {
 };
 
 // Questions found for brands but not yet verified (the "verify on your page" step).
+// Each has where it was found, a score and real-looking quotes; one is a prediction.
 const SUGGESTED = [
-  { brand: "brand_trailhead", job: "campaign_trailhead_fit", text: "Is it waterproof in heavy rain?", asked: 19 },
-  { brand: "brand_trailhead", job: "campaign_trailhead_trip", text: "Does a 16-inch laptop fit in the sleeve?", asked: 26 },
-  { brand: "brand_lumen", job: "campaign_lumen_spf", text: "Does it leave a white cast on darker skin?", asked: 33 },
+  {
+    brand: "brand_trailhead", job: "campaign_trailhead_fit", text: "Is it waterproof in heavy rain?", asked: 19, score: 71, sources: ["review", "paa"],
+    quotes: [["review", "Got caught in a downpour and my laptop stayed dry. Not sure it would survive a full day though?"], ["paa", "Is the Trailhead camera bag waterproof?"], ["review", "Is the zipper sealed or just the fabric?"]],
+  },
+  {
+    brand: "brand_trailhead", job: "campaign_trailhead_trip", text: "Does a 16-inch laptop fit in the sleeve?", asked: 26, score: 83, sources: ["faq", "review", "csv", "widget"],
+    quotes: [["widget", "Will my 16 inch MacBook Pro fit in the laptop sleeve?"], ["csv", "Does the sleeve fit a 16in laptop with a case on?"], ["review", "Wish I'd known before buying whether a 16 inch fits."], ["faq", "What size laptop fits in the Weekender?"], ["review", "Fits my 15 inch fine, would a 16 fit?"]],
+  },
+  {
+    brand: "brand_lumen", job: "campaign_lumen_spf", text: "Does it leave a white cast on darker skin?", asked: 33, score: 88, sources: ["review", "paa", "widget"],
+    quotes: [["review", "Does this leave a white cast on deep skin tones? Most SPFs do on me."], ["paa", "Does Lumen SPF leave a white cast?"]],
+  },
+  { brand: "brand_trailhead", job: "campaign_trailhead_trip", text: "Can it be carried as a backpack?", asked: 0, score: 22, sources: ["predicted"], predicted: true, quotes: [] },
 ];
 
 // Submissions: the fixture videos (approved / in review / changes requested) plus one
@@ -189,12 +200,26 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
         text: JOBS[j.id].question,
         status: answeredJobs.has(j.id) ? "answered" : "posted",
         origin: i % 3 === 0 ? "typed" : "discovery",
+        sources: i % 3 === 0 ? ["typed"] : ["review", "faq"],
         times_asked: JOBS[j.id].asked,
+        score: Math.max(30, 90 - i * 6),
         last_asked_at: ago(1 + (i % 4)),
         examples: [],
         is_demo: true,
       })),
-      ...SUGGESTED.map((q) => ({ brand_id: brandId(q.brand), product_id: productOf(q.job), text: q.text, status: "suggested", origin: "discovery", times_asked: q.asked, last_asked_at: ago(2), examples: [], is_demo: true })),
+      ...SUGGESTED.map((q) => ({
+        brand_id: brandId(q.brand),
+        product_id: productOf(q.job),
+        text: q.text,
+        status: "suggested",
+        origin: q.predicted ? "predicted" : "discovery",
+        sources: q.sources,
+        times_asked: q.asked,
+        score: q.score,
+        ...(q.predicted ? {} : { last_asked_at: ago(2) }),
+        examples: q.quotes.map(([kind, quote], k) => ({ kind, quote, seen_at: ago(2 + k) })),
+        is_demo: true,
+      })),
     ],
     (r) => r.text,
   );

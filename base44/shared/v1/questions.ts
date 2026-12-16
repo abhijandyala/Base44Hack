@@ -31,6 +31,19 @@ export function questionOrder(a, b) {
   return (b.score ?? -1) - (a.score ?? -1) || (b.times_asked ?? 0) - (a.times_asked ?? 0) || String(b.created_date ?? "").localeCompare(String(a.created_date ?? ""));
 }
 
+// Every place a question can come from. typed = the brand, widget = the Ask box,
+// paa = Google's "People also ask", predicted = the AI guessed it before anyone asked.
+export const SOURCES = ["typed", "widget", "faq", "review", "paa", "csv", "support", "predicted"];
+const ORIGIN_SOURCE = { typed: "typed", widget: "widget", csv: "csv", predicted: "predicted" };
+
+// Stored sources, plus the kinds of its quotes and its origin (older rows have no sources).
+// A question shoppers now really ask drops "predicted".
+export function questionSources(q) {
+  const set = new Set([...(q.sources ?? []), ...(q.examples ?? []).map((e) => e?.kind), ORIGIN_SOURCE[q.origin]].filter((s) => SOURCES.includes(s)));
+  if (q.origin !== "predicted") set.delete("predicted");
+  return SOURCES.filter((s) => set.has(s));
+}
+
 // Never includes askers (shopper emails): those stay server-side.
 export function questionOut(q, product) {
   return {
@@ -41,6 +54,8 @@ export function questionOut(q, product) {
     text: q.text,
     status: q.status,
     origin: q.origin,
+    sources: questionSources(q),
+    predicted: q.origin === "predicted",
     times_asked: q.times_asked ?? 0,
     last_asked_at: q.last_asked_at ?? null,
     examples: (q.examples ?? []).slice(0, 5).map((e) => ({ kind: e.kind ?? null, quote: e.quote ?? "", url: e.url ?? null })),

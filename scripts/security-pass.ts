@@ -201,6 +201,7 @@ const strangerQuestion = await one(E.BrandQuestion, { brand_id: SB, text: "SECUR
 await t("list_brand_questions", "anon", "list questions, signed out", "401", { brand_id: SB });
 await t("list_brand_questions", "wrong", "list another brand's questions", "403", { brand_id: SB });
 await t("list_brand_questions", "extra", "own questions never include shopper emails", "ok", { brand_id: MB, status: "verified" }, (r) => (/askers|@example/.test(JSON.stringify(r.data)) ? "shopper emails returned" : null));
+await t("list_brand_questions", "extra", "an unknown source filter is refused", "400", { brand_id: MB, source: "everything" });
 await t("add_question", "anon", "add a question, signed out", "401", { brand_id: SB, text: "Is it waterproof?" });
 await t("add_question", "wrong", "add a question to another brand", "403", { brand_id: SB, text: "Is it waterproof?" });
 await t("add_question", "extra", "own brand + another brand's product", "404", { brand_id: MB, product_id: strangerProduct.id, text: "Is it waterproof?" });

@@ -62,6 +62,7 @@ export const api = {
   connectShopify: (p) => invokeLive('connect_shopify', p),
   connectReviewSource: (p) => invokeLive('connect_review_source', p),
   importQuestionsCsv: (p) => invokeLive('import_questions_csv', p),
+  runDiscovery: (p) => invokeLive('run_discovery', p),
   listBrandQuestions: (p) => invokeLive('list_brand_questions', p),
   addQuestion: (p) => invokeLive('add_question', p),
   updateQuestion: (p) => invokeLive('update_question', p),
