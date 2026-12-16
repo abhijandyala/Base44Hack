@@ -55,17 +55,31 @@
     },
     "intro": {
       "type": "object",
+      "description": "The 10-20 s vertical intro video. The current video stays while a new one uploads (pending).",
       "properties": {
-        "mux_playback_id": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "none",
-            "processing",
-            "ready"
-          ]
+        "status": { "type": "string", "enum": ["none", "processing", "ready"] },
+        "provider": { "type": "string", "enum": ["mux", "dev"] },
+        "mux_playback_id": { "type": "string" },
+        "playback_policy": { "type": "string", "enum": ["public", "signed"] },
+        "file_url": { "type": "string" },
+        "duration_s": { "type": "number" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "last_event_id": { "type": "string" },
+        "pending": {
+          "type": "object",
+          "properties": {
+            "upload_id": { "type": "string" },
+            "provider": { "type": "string", "enum": ["mux", "dev"] },
+            "asset_id": { "type": "string" },
+            "duration_s": { "type": "number" },
+            "width": { "type": "integer" },
+            "height": { "type": "integer" },
+            "started_at": { "type": "string", "format": "date-time" },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "error": { "type": "string" }
+          }
         }
       }
     },

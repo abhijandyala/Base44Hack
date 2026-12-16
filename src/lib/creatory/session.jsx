@@ -38,6 +38,7 @@ export function sessionFromMe(me, preferredRole) {
     creator_id: creator?.id ?? null,
     creator_status: creator?.status ?? null,
     creator_missing: creator?.missing ?? [],
+    creator_intro: creator?.intro ?? null,
     photo_url: creator?.photo_url ?? null,
     has_brand,
     has_creator,

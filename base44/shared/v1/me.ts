@@ -1,4 +1,4 @@
-import { activeItems, missingParts } from "./creator-profile.ts";
+import { activeItems, introOut, missingParts } from "./creator-profile.ts";
 // "Who am I" for the v1 app: the caller's brands and creator profile.
 // Pure helpers take a service-role entities object, so tests can pass fakes.
 
@@ -20,7 +20,7 @@ export async function loadMe(db, caller) {
   const [profile] = await db.CreatorProfile.filter({ user_id: caller.user_id });
   const owned = profile ? activeItems(await db.Ownership.filter({ creator_id: profile.id }, "-created_date", 60)) : [];
   const creator = profile
-    ? { id: profile.id, status: profile.status, first_name: profile.first_name ?? null, photo_url: profile.photo_url ?? null, missing: missingParts(profile, owned.length) }
+    ? { id: profile.id, status: profile.status, first_name: profile.first_name ?? null, photo_url: profile.photo_url ?? null, intro: introOut(profile.intro), missing: missingParts(profile, owned.length) }
     : null;
   // Missing and null read_at both mean unread, so count in code rather than filter on null.
   const notes = await db.Notification.filter({ user_id: caller.user_id }, "-created_date", 200);

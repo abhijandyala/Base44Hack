@@ -10,6 +10,7 @@ import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '../shell'
 import { Button, Card, ErrorState, Field, inputClass, Skeleton } from '../ui'
+import { IntroRecorder } from './IntroVideo'
 import { BIO_MAX, ColorPicker, ContentTypeChips, draftFromCreator, draftToPayload, MAX_NICHES, NichePicker, PlatformEditor, ProfilePreview, validateDraft } from './shared'
 
 // Content types were added after some profiles were created, so they're optional here.
@@ -20,7 +21,7 @@ function validate(d) {
 }
 
 export default function Profile() {
-  const { user, updateUser } = useSession()
+  const { user, updateUser, refresh } = useSession()
   const creator_id = user.creator_id
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['creator', creator_id], queryFn: () => api.getCreator({ creator_id }) })
@@ -175,7 +176,15 @@ export default function Profile() {
             </Card>
           </motion.div>
 
-          <aside className="lg:sticky lg:top-4 lg:self-start">
+          <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+            <Card className="space-y-4 p-6">
+              <h2 className="text-[22px] font-medium tracking-tight text-neutral-950">Your intro video</h2>
+              <IntroRecorder
+                intro={user.creator_intro}
+                reload={async () => (await refresh())?.creator_intro ?? null}
+                onChange={() => refresh()}
+              />
+            </Card>
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
               <p className="mb-2 px-1 text-sm font-medium text-neutral-500">Live preview</p>
               <ProfilePreview draft={draft} base={creator} />

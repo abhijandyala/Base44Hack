@@ -263,6 +263,7 @@ await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts
   return p.stats?.approved === 99 || p.earnings?.paid === 999999 || p.payouts_ready || p.user_id !== me.id || p.is_demo ? `protected field stuck: ${JSON.stringify(p).slice(0, 200)}` : null;
 });
 // Phase 4 card 1: full profile fields and owned items
+await E.CreatorProfile.update(STAGING_CREATOR, { intro: { status: "none" } }); // a real intro upload (card 4 tests) would mask this case
 await t("save_creator_profile", "extra", "own profile + active, intro ready", "ok", { first_name: "Staging", status: "active", intro: { status: "ready", mux_playback_id: "sec" } }, async (r) => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
   return p.intro?.status === "ready" || p.intro?.mux_playback_id === "sec" ? "intro set from outside" : r.data.missing?.includes("intro") ? null : "intro not reported missing";
@@ -320,6 +321,22 @@ await t("review_ownership_proof", "anon", "verify a proof, signed out", "401", {
 await t("review_ownership_proof", "extra", "reject with a made-up reason", "400", { ownership_id: strangerItem.id, decision: "reject", reason: "i said so" });
 await t("review_ownership_proof", "state", "verify a proof nobody sent", "409", { ownership_id: strangerItem.id, decision: "verify" });
 void started;
+// Phase 4 card 4: intro video
+await t("create_video_upload", "anon", "start an intro upload, signed out", "401", { purpose: "intro", duration_s: 15 });
+await t("create_video_upload", "me", "a 5-second intro", "400", { purpose: "intro", duration_s: 5 });
+await t("create_video_upload", "me", "a sideways intro", "400", { purpose: "intro", duration_s: 15, width: 1920, height: 1080 });
+await t("create_video_upload", "me", "a made-up purpose", "400", { purpose: "anything", duration_s: 15 });
+await t("create_video_upload", "me", "a submission before Phase 5", "400", { purpose: "submission", duration_s: 15, posting_id: "x" });
+const introUp = await t("create_video_upload", "me", "own intro upload + fields of my choosing", "ok", { purpose: "intro", duration_s: 15, intro: { status: "ready", file_url: "https://evil.example/x.mp4" }, status: "active" }, async (r) => {
+  const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });
+  return p.intro?.file_url === "https://evil.example/x.mp4" || r.data.upload_url ? "caller set the intro or got a Mux URL in dev mode" : null;
+});
+await t("complete_video_upload", "anon", "finish an upload, signed out", "401", { upload_id: "dev_x", file_url: "https://base44.app/x" });
+await t("complete_video_upload", "me", "finish an upload that isn't mine", "409", { upload_id: "dev_" + "0".repeat(32), file_url: "https://base44.app/x" });
+await t("complete_video_upload", "me", "a video from another site", "400", { upload_id: introUp?.data?.upload_id, file_url: "https://evil.example/intro.mp4" });
+await t("complete_video_upload", "me", "a video from another Base44 app", "400", { upload_id: introUp?.data?.upload_id, file_url: "https://base44.app/api/apps/6b1c17f2a584f8128e13c656/files/mp/x.mp4" });
+await t("remove_intro_video", "anon", "remove an intro, signed out", "401", {});
+await t("mux_webhook", "anon", "a fake Mux event while Mux is off", "404", { type: "video.asset.ready", data: { passthrough: "intro:" + STAGING_CREATOR, upload_id: "x", playback_ids: [{ id: "evil", policy: "public" }] } });
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });

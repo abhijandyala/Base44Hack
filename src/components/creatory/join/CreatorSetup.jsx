@@ -1,16 +1,18 @@
-// Creator onboarding (Phase 4 card 1), mobile first: 1. What do you own?
+// Creator onboarding (Phase 4 cards 1 and 4), mobile first: 1. What do you own?
 // 2. A few details, each with Public / Brands I apply to / Hidden. 3. Photo and
-// first name. Everything is saved at the end: save_creator_profile, then one
-// add_owned_item per thing. UI rules: main text and visuals only, card rule.
+// first name, then everything is saved: save_creator_profile, then one
+// add_owned_item per thing. 4. A 10-20 s intro video (optional; the profile
+// exists by then, so it can upload). UI rules: main text and visuals only, card rule.
 import { ArrowLeft, ArrowRight, Camera, Check, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/lib/creatory/api'
 import { AGE_RANGES, ftInToCm, SHOE_SIZES, TOP_SIZES, VISIBILITY, defaultVisibility } from '@/lib/creatory/attributes'
 import { cn } from '@/lib/utils'
 import { Button, Field, inputClass, Spinner } from '../ui'
+import { IntroRecorder } from '../creator/IntroVideo'
 
 const SUGGESTIONS = ['Rain jacket', 'Running shoes', 'Backpack', 'Headphones', 'Jeans', 'Moisturizer', 'Carry-on suitcase', 'Water bottle']
-const STEPS = ['What do you own?', 'A bit about you.', 'Add a photo of you.']
+const STEPS = ['What do you own?', 'A bit about you.', 'Add a photo of you.', 'Say hi on video.']
 const CARD = 'rounded-card border border-white/80 bg-white/90 p-6 shadow-sm'
 const fieldError = (error, field) => error?.field_errors?.[field] ?? null
 
@@ -23,6 +25,7 @@ export default function CreatorSetup({ user, onDone }) {
   const [photoUrl, setPhotoUrl] = useState(user.photo_url ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [intro, setIntro] = useState(null)
 
   const attributes = () => {
     const list = []
@@ -32,7 +35,7 @@ export default function CreatorSetup({ user, onDone }) {
     return list
   }
 
-  const finish = async () => {
+  const save = async () => {
     setSaving(true)
     setError(null)
     try {
@@ -56,11 +59,19 @@ export default function CreatorSetup({ user, onDone }) {
         if (err?.reason !== 'duplicate') console.warn('add_owned_item', err?.message)
       }
     }
+    setSaving(false)
+    setStep(3)
+  }
+  // Read straight from get_me: refreshing the session here would leave onboarding.
+  const reloadIntro = async () => (await api.getMe()).creator?.intro ?? null
+  const finish = async () => {
+    setSaving(true)
     await onDone()
   }
 
-  const canNext = step === 0 ? items.length > 0 : step === 1 ? true : !!firstName.trim() && !!photoUrl
-  const next = () => (step < 2 ? setStep(step + 1) : finish())
+  const canNext = step === 0 ? items.length > 0 : step === 1 || step === 3 ? true : !!firstName.trim() && !!photoUrl
+  const next = () => (step < 2 ? setStep(step + 1) : step === 2 ? save() : finish())
+  const introReady = intro?.status === 'ready'
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -75,17 +86,18 @@ export default function CreatorSetup({ user, onDone }) {
         {step === 0 && <OwnStep items={items} setItems={setItems} />}
         {step === 1 && <DetailsStep details={details} setDetails={setDetails} vis={vis} setVis={setVis} error={error} />}
         {step === 2 && <PhotoStep firstName={firstName} setFirstName={setFirstName} photoUrl={photoUrl} setPhotoUrl={setPhotoUrl} error={error} setError={setError} />}
+        {step === 3 && <IntroRecorder intro={intro} reload={reloadIntro} onChange={setIntro} className={CARD} />}
 
         {error && !fieldError(error, 'first_name') && !fieldError(error, 'photo_url') && <p className="text-[16px] text-red-600">{error.message}</p>}
 
         <div className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-white/80 bg-white/90 p-4 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0">
-          {step > 0 && (
+          {step > 0 && step < 3 && (
             <Button variant="outline" size="lg" leftIcon={ArrowLeft} onClick={() => setStep(step - 1)} disabled={saving}>
               Back
             </Button>
           )}
           <Button variant="black" size="lg" className="flex-1 sm:flex-none sm:px-10" rightIcon={ArrowRight} onClick={next} loading={saving} disabled={!canNext}>
-            {step === 2 ? 'Start earning' : step === 1 && attributes().length === 0 && !details.region && !details.age_range ? 'Skip for now' : 'Next'}
+            {step === 3 ? (introReady ? 'Start earning' : 'Skip for now') : step === 2 ? 'Next' : step === 1 && attributes().length === 0 && !details.region && !details.age_range ? 'Skip for now' : 'Next'}
           </Button>
         </div>
       </div>

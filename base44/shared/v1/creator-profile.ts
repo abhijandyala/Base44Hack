@@ -86,7 +86,26 @@ export function profileOut(p) {
     region: p.region ?? null,
     age_range: p.age_range ?? null,
     attributes: p.attributes ?? [],
-    intro: { status: p.intro?.status ?? "none" },
+    intro: introOut(p.intro),
+  };
+}
+
+// The intro video as the app shows it. Intros are public, so playback needs no
+// token: HLS from Mux, or the plain file in dev mode.
+export function introOut(intro) {
+  const ready = intro?.status === "ready";
+  const mux = ready && intro.provider === "mux" && intro.mux_playback_id;
+  const playback = !ready ? null
+    : mux ? { kind: "hls", url: `https://stream.mux.com/${intro.mux_playback_id}.m3u8`, poster: `https://image.mux.com/${intro.mux_playback_id}/thumbnail.jpg?time=1` }
+    : intro.file_url ? { kind: "file", url: intro.file_url, poster: null } : null;
+  const p = intro?.pending;
+  const live = p?.upload_id && !p.error && Date.parse(p.expires_at ?? "") > Date.now() - 6 * 3600_000;
+  return {
+    status: ready && playback ? "ready" : intro?.status === "processing" ? "processing" : "none",
+    playback,
+    duration_s: ready ? intro.duration_s ?? null : null,
+    processing: !!live,
+    error: p?.error ?? null,
   };
 }
 
