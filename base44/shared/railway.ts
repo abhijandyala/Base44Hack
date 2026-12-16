@@ -40,20 +40,22 @@ export class RailwayCallError extends Error {
   }
 }
 
-// POSTs a signed JSON call to the Railway service, e.g. callRailway("/v1/ping", { hello: 1 }).
-export async function callRailway(path, payload, { timeoutMs = 15_000 } = {}) {
+// Sends a signed JSON call to the Railway service, e.g. callRailway("/v1/ping", { hello: 1 }).
+// POST by default; PUT and DELETE for timers (DELETE sends no body).
+export async function callRailway(path, payload, { timeoutMs = 15_000, method = "POST" } = {}) {
   if (!path.startsWith("/v1/")) throw new Error(`Railway paths start with /v1/: ${path}`);
-  const body = JSON.stringify(payload ?? {});
+  if (!["POST", "PUT", "DELETE"].includes(method)) throw new Error(`Unsupported method: ${method}`);
+  const body = method === "DELETE" ? "" : JSON.stringify(payload ?? {});
   const headers = await signRequest({
     secret: env("SIGNING_SECRET_BASE44_TO_RAILWAY"),
-    method: "POST",
+    method,
     target: path,
     body,
   });
   const response = await fetch(`${env("RAILWAY_URL").replace(/\/+$/, "")}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body,
+    method,
+    headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers },
+    ...(body ? { body } : {}),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await response.text();

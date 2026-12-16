@@ -382,6 +382,10 @@ await t("create_video_upload", "anon", "apply signed out", "401", { purpose: "su
 await t("create_video_upload", "me", "apply to another brand's draft job", "404", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 20 });
 await t("create_video_upload", "me", "apply with a 5 s video", "400", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 5 });
 
+// Phase 5 card 2: only Railway can fire a timer (it would expire a creator's upload).
+await t("rw_timer_fired", "anon", "fake a timer, unsigned", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
+await t("rw_timer_fired", "extra", "fake a timer as a signed-in user", "401", { key: `upload_expiry:${strangerSub.id}`, kind: "upload_expiry", ref_id: strangerSub.id, fired_at: new Date().toISOString() });
+
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];
   if (items.some((i: any) => "fee_cents" in i || "funded_cents" in i || "wallet_reserved_cents" in i)) return "leaked money fields";

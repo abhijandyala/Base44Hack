@@ -56,8 +56,17 @@ export async function releaseSpot(db, railway, posting, holder) {
   }
 }
 
+// Cancels the 24-hour upload timer; best effort, because rw_timer_fired re-checks.
+async function dropUploadTimer(railway, id) {
+  try {
+    await railway(`/v1/timers/${encodeURIComponent(`upload_expiry:${id}`)}`, null, { method: "DELETE" });
+  } catch (err) {
+    console.warn("upload timer cancel failed", id, err?.message);
+  }
+}
+
 // Starts a new upload on `sub` and records it. Returns the function's answer.
-async function openUpload(db, provider, sub, { duration_s, corsOrigin, now }) {
+async function openUpload(db, provider, railway, sub, { duration_s, corsOrigin, now }) {
   let up;
   try {
     up = await provider.createUpload({ purpose: "submission", passthrough: passthroughFor("submission", sub.id), corsOrigin });
@@ -70,6 +79,12 @@ async function openUpload(db, provider, sub, { duration_s, corsOrigin, now }) {
     upload_expires_at: expires,
     mux: { upload_id: up.upload_id, provider: up.mode, duration_s },
   });
+  // Railway gives the spot back if the video hasn't arrived by then (rw_timer_fired).
+  try {
+    await railway(`/v1/timers/${encodeURIComponent(`upload_expiry:${sub.id}`)}`, { kind: "upload_expiry", ref_id: sub.id, fire_at: expires }, { method: "PUT" });
+  } catch {
+    throw new ApiError("temporary_failure", "We couldn't start the upload. Try again in a minute.");
+  }
   return { submission_id: sub.id, mode: up.mode, upload_id: up.upload_id, upload_url: up.upload_url, max_bytes: up.max_bytes, expires_at: expires };
 }
 
@@ -89,7 +104,7 @@ export async function startSubmission({ db, profile, input, provider, railway, c
 
   const subs = await db.Submission.filter({ posting_id: posting.id, creator_id: profile.id }, "-created_date", 20);
   const resume = subs.find((s) => s.status === "uploading");
-  if (resume) return openUpload(db, provider, resume, { duration_s: input.duration_s, corsOrigin, now });
+  if (resume) return openUpload(db, provider, railway, resume, { duration_s: input.duration_s, corsOrigin, now });
   if (subs.some((s) => BLOCKS_NEW.has(s.status))) throw state("already_submitted", "You already sent a video for this job.");
 
   const item = await getById(db.Ownership, input.ownership_id);
@@ -128,7 +143,7 @@ export async function startSubmission({ db, profile, input, provider, railway, c
       fee_cents: posting.fee_cents ?? 0,
       money_state: "none",
     });
-    const out = await openUpload(db, provider, sub, { duration_s: input.duration_s, corsOrigin, now });
+    const out = await openUpload(db, provider, railway, sub, { duration_s: input.duration_s, corsOrigin, now });
     await syncSpots(db, posting, claim.taken);
     return out;
   } catch (err) {
@@ -152,7 +167,7 @@ async function isReplaced(db, sub) {
 }
 
 // retry_submission: attempt n+1 in the same spot, for failed_check or changes_requested.
-export async function retrySubmission({ db, profile, input, provider, corsOrigin = null, now = new Date() }) {
+export async function retrySubmission({ db, profile, input, provider, railway, corsOrigin = null, now = new Date() }) {
   checkDuration(input.duration_s);
   const prev = await ownSubmission(db, profile, input.submission_id);
   if (!RETRYABLE.has(prev.status) || (await isReplaced(db, prev))) throw state("not_your_turn", "This video can't be sent again right now.");
@@ -174,7 +189,7 @@ export async function retrySubmission({ db, profile, input, provider, corsOrigin
     money_state: "none",
     ...(prev.changes ? { changes: prev.changes } : {}),
   });
-  return openUpload(db, provider, sub, { duration_s: input.duration_s, corsOrigin, now });
+  return openUpload(db, provider, railway, sub, { duration_s: input.duration_s, corsOrigin, now });
 }
 
 // withdraw_submission: the creator gives up the job. Frees the spot. Not once approved.
@@ -183,6 +198,7 @@ export async function withdrawSubmission({ db, profile, input, railway }) {
   if (sub.status === "approved") throw state("already_approved", "An approved video can't be withdrawn.");
   if (!HOLDS_SPOT.has(sub.status) || (await isReplaced(db, sub))) throw state("not_your_turn", "This video isn't in play anymore.");
   await db.Submission.update(sub.id, { status: "withdrawn" });
+  if (sub.status === "uploading") await dropUploadTimer(railway, sub.id);
   const posting = await getById(db.Posting, sub.posting_id);
   if (posting) await releaseSpot(db, railway, posting, profile.id);
   return { ok: true };
@@ -191,7 +207,7 @@ export async function withdrawSubmission({ db, profile, input, railway }) {
 // Dev video mode: the browser uploaded the file to Base44 storage and confirms it.
 // `checkFile(url)` throws when the file isn't this app's video; it runs only after the
 // submission is known to be the caller's, so nothing is said about other people's.
-export async function completeSubmissionUpload({ db, profile, input, checkFile = async () => {}, now = new Date() }) {
+export async function completeSubmissionUpload({ db, profile, input, railway = null, checkFile = async () => {}, now = new Date() }) {
   const sub = await ownSubmission(db, profile, input.submission_id);
   if (sub.status !== "uploading" || sub.mux?.upload_id !== input.upload_id) throw state("upload_not_open", "That upload isn't open anymore. Start again.");
   if (sub.mux?.provider !== "dev") throw state("not_dev_mode", "This upload finishes on its own.");
@@ -199,6 +215,7 @@ export async function completeSubmissionUpload({ db, profile, input, checkFile =
   await checkFile(input.file_url);
   const mux = { ...sub.mux, file_url: input.file_url };
   await db.Submission.update(sub.id, { status: "checking", mux, sent_at: now.toISOString() });
+  if (railway) await dropUploadTimer(railway, sub.id);
   return { submission: { id: sub.id, status: "checking" } };
 }
 

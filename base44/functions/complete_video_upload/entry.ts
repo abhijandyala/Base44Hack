@@ -1,5 +1,6 @@
 import { allowFields, getUser, requireCreator, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
+import { callRailway } from "../../shared/railway.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { introOut } from "../../shared/v1/creator-profile.ts";
 import { promote } from "../../shared/v1/intro-video.ts";
@@ -27,7 +28,7 @@ export default handle(async ({ req, input }) => {
         throw bad("file_url", msg, check.reason);
       }
     };
-    return await completeSubmissionUpload({ db: caller.base44.asServiceRole.entities, profile, input: data, checkFile });
+    return await completeSubmissionUpload({ db: caller.base44.asServiceRole.entities, profile, input: data, railway: callRailway, checkFile });
   }
   const profile = await requireCreator(caller, { allowOnboarding: true });
   const intro = profile.intro ?? { status: "none" };
