@@ -1,8 +1,9 @@
-// Brand Products (Phase 3 card 2): add products from page links, connect a Shopify store,
+// Brand Products (Phase 3 card 2): add products from page links, connect a Shopify store
+// and a review app (Judge.me, Phase 9, for the question finder),
 // and keep the list tidy (rename, archive, restore). Demo sessions see the seeded demo
 // products read-only. UI rules: full width, only main text and visuals, card rule.
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Check, Link2, Package, Pencil, Store, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Check, Link2, Package, Pencil, Star, Store, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
@@ -39,6 +40,7 @@ export default function BrandProducts() {
   })
   const items = q.data?.pages.flatMap((p) => p.items) ?? []
   const shopify = q.data?.pages[0]?.shopify ?? null
+  const reviewSource = q.data?.pages[0]?.review_source ?? null
 
   return (
     <AppPage title="Products">
@@ -46,7 +48,14 @@ export default function BrandProducts() {
         {!isDemo && (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
             <AddLinks brand_id={brand_id} />
-            {canAdmin ? <ShopifyCard brand_id={brand_id} shopify={shopify} /> : <div className="hidden lg:block" />}
+            {canAdmin ? (
+              <div className="space-y-4 self-start">
+                <ShopifyCard brand_id={brand_id} shopify={shopify} />
+                <ReviewsCard brand_id={brand_id} shopify={shopify} source={reviewSource} />
+              </div>
+            ) : (
+              <div className="hidden lg:block" />
+            )}
           </div>
         )}
 
@@ -175,7 +184,7 @@ function ShopifyCard({ brand_id, shopify }) {
     },
   })
   return (
-    <section className={cn(CARD, 'space-y-4 self-start')}>
+    <section className={cn(CARD, 'space-y-4')}>
       <h2 className="flex items-center gap-2 text-[20px] font-medium tracking-tight text-neutral-950">
         <Store className="size-5 text-[#1269C1]" aria-hidden />
         Shopify
@@ -209,6 +218,69 @@ function ShopifyCard({ brand_id, shopify }) {
           {error && !Object.keys(error.field_errors ?? {}).length && <p className="text-[15px] text-red-600">{error.message}</p>}
           <Button type="submit" variant="primary" className="w-full" loading={connect.isPending} disabled={!shop.trim() || !token.trim()}>
             {shopify ? 'Sync products' : 'Connect store'}
+          </Button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+// Judge.me reviews feed the question finder. The key goes to Railway and is never shown again.
+function ReviewsCard({ brand_id, shopify, source }) {
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(!source)
+  const [shop, setShop] = useState(source?.shop_domain ?? shopify?.shop_domain ?? '')
+  const [key, setKey] = useState('')
+  const [error, setError] = useState(null)
+  const connect = useMutation({
+    mutationFn: () => api.connectReviewSource({ brand_id, kind: 'judgeme', shop_domain: shop.trim(), api_key: key.trim() }),
+    onSuccess: ({ shop_domain }) => {
+      setKey('')
+      setError(null)
+      setOpen(false)
+      toast.success(`Judge.me connected for ${shop_domain}`)
+      qc.invalidateQueries({ queryKey: ['brand-products'] })
+    },
+    onError: (err) => {
+      setKey('')
+      setError(err)
+    },
+  })
+  return (
+    <section className={cn(CARD, 'space-y-4')}>
+      <h2 className="flex items-center gap-2 text-[20px] font-medium tracking-tight text-neutral-950">
+        <Star className="size-5 text-[#1269C1]" aria-hidden />
+        Judge.me reviews
+      </h2>
+      {source && !open ? (
+        <>
+          <p className="flex items-center gap-2 text-[17px] font-medium text-neutral-950">
+            <Check className="size-5 text-emerald-600" aria-hidden />
+            {source.shop_domain}
+          </p>
+          <Button variant="outline" className="w-full" onClick={() => setOpen(true)}>
+            Change key
+          </Button>
+        </>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            connect.mutate()
+          }}
+          noValidate
+          className="space-y-4"
+          autoComplete="off"
+        >
+          <Field label="Store address" error={error?.field_errors?.shop_domain}>
+            {(p) => <input {...p} value={shop} onChange={(e) => setShop(e.target.value)} placeholder="yourstore.myshopify.com" className={cn(inputClass, 'rounded-full')} />}
+          </Field>
+          <Field label="Judge.me private API token" error={error?.field_errors?.api_key}>
+            {(p) => <input {...p} type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="new-password" spellCheck={false} className={cn(inputClass, 'rounded-full')} />}
+          </Field>
+          {error && !Object.keys(error.field_errors ?? {}).length && <p className="text-[15px] text-red-600">{error.message}</p>}
+          <Button type="submit" variant="primary" className="w-full" loading={connect.isPending} disabled={!shop.trim() || !key.trim()}>
+            Connect reviews
           </Button>
         </form>
       )}

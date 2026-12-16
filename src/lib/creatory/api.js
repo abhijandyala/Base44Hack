@@ -5,13 +5,14 @@
 import { demoEnabled, stripDemo } from './demo'
 
 export class ApiError extends Error {
-  constructor({ code = 'temporary_failure', message, reason, field_errors } = {}) {
+  constructor({ code = 'temporary_failure', message, reason, field_errors, row_errors } = {}) {
     super(message || 'Something went wrong. Try again.')
     this.code = code
     this.reason = reason ?? null
     this.field_errors = Array.isArray(field_errors)
       ? Object.fromEntries(field_errors.map((e) => [e.field, e.message]))
       : field_errors || {}
+    this.row_errors = Array.isArray(row_errors) ? row_errors : []
   }
 }
 
@@ -59,6 +60,8 @@ export const api = {
   addProducts: (p) => invokeLive('add_products', p),
   updateProduct: (p) => invokeLive('update_product', p),
   connectShopify: (p) => invokeLive('connect_shopify', p),
+  connectReviewSource: (p) => invokeLive('connect_review_source', p),
+  importQuestionsCsv: (p) => invokeLive('import_questions_csv', p),
   listBrandQuestions: (p) => invokeLive('list_brand_questions', p),
   addQuestion: (p) => invokeLive('add_question', p),
   updateQuestion: (p) => invokeLive('update_question', p),

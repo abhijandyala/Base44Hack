@@ -4,8 +4,8 @@
 // read-only. UI rules: full width, only main text and visuals, card rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, MessageCircleQuestion, Package, Pencil, RotateCcw, Send, Store, X } from 'lucide-react'
-import { useState } from 'react'
+import { Check, FileUp, MessageCircleQuestion, Package, Pencil, RotateCcw, Send, Store, X } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
@@ -75,6 +75,7 @@ export default function BrandQuestions() {
   return (
     <AppPage title="Questions">
       <div className="space-y-4 pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
         <div role="tablist" aria-label="Question status" className="flex gap-2">
           {[
             { value: 'active', label: 'Active' },
@@ -84,6 +85,8 @@ export default function BrandQuestions() {
               {t.label}
             </Chip>
           ))}
+        </div>
+          {!readOnly && <CsvImport brand_id={brand_id} />}
         </div>
 
         {loading ? (
@@ -305,5 +308,59 @@ function AddQuestion({ brand_id, product_id }) {
       </div>
       {error && <p className="text-[15px] text-red-600">{error}</p>}
     </form>
+  )
+}
+
+// A CSV of shopper questions (question, product, date, source) goes to the question finder.
+// The imported questions appear here once the finder has grouped them.
+function CsvImport({ brand_id }) {
+  const input = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [problems, setProblems] = useState(null)
+  const pick = async (file) => {
+    if (!file) return
+    if (file.size > 2_000_000) {
+      toast.error('The file is over 2 MB.')
+      return
+    }
+    setBusy(true)
+    setProblems(null)
+    try {
+      const { base44 } = await import('@/api/base44Client')
+      const { file_url } = await base44.integrations.Core.UploadFile({ file })
+      const out = await api.importQuestionsCsv({ brand_id, file_url })
+      toast.success(`${out.imported} question${out.imported === 1 ? '' : 's'} imported`)
+      if (out.row_errors?.length) setProblems(out.row_errors)
+    } catch (err) {
+      toast.error(err?.message ?? "We couldn't import that file.")
+      if (err?.row_errors?.length) setProblems(err.row_errors)
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ''
+    }
+  }
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      <Button variant="outline" className="h-10 gap-2 px-5" loading={busy} onClick={() => input.current?.click()}>
+        <FileUp className="size-4" aria-hidden />
+        Import CSV
+      </Button>
+      {problems && (
+        <div role="alert" className={cn(CARD, 'w-full max-w-xl space-y-2 p-6')}>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-[17px] font-medium text-neutral-950">{problems.length} row{problems.length === 1 ? '' : 's'} skipped</p>
+            <button type="button" aria-label="Close" onClick={() => setProblems(null)} className="rounded-full p-1 text-neutral-500 hover:bg-neutral-900/5">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+          {problems.slice(0, 8).map((p, i) => (
+            <p key={i} className="text-[15px] text-neutral-700">
+              Row {p.row}: {p.message}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

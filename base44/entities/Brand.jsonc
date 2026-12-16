@@ -68,6 +68,15 @@
       "type": "string",
       "description": "Set when Shopify is connected; the token lives in Railway"
     },
+    "review_source": {
+      "type": "object",
+      "description": "Review app feeding the question finder (Phase 9). The key itself lives sealed on Railway, never here.",
+      "properties": {
+        "kind": { "type": "string", "enum": ["judgeme"] },
+        "shop_domain": { "type": "string" },
+        "connected_at": { "type": "string", "format": "date-time" }
+      }
+    },
     "wallet_available_cents": {
       "type": "integer",
       "description": "Mirror of Railway's ledger; written only by rw_money_update",

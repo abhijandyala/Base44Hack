@@ -188,6 +188,13 @@ await t("update_product", "wrong", "edit another brand's product", "404", { prod
 await t("connect_shopify", "anon", "connect Shopify, signed out", "401", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
 await t("connect_shopify", "wrong", "connect Shopify to another brand", "403", { brand_id: SB, shop_domain: "acme", admin_token: "shpat_" + "a".repeat(32) });
 await t("connect_shopify", "extra", "a non-Shopify host is refused before any call", "400", { brand_id: MB, shop_domain: "169.254.169.254", admin_token: "shpat_" + "a".repeat(32) });
+// Phase 9 card 1: question sources.
+await t("connect_review_source", "anon", "connect Judge.me, signed out", "401", { brand_id: SB, kind: "judgeme", shop_domain: "acme.myshopify.com", api_key: "k".repeat(24) });
+await t("connect_review_source", "wrong", "connect Judge.me to another brand", "403", { brand_id: SB, kind: "judgeme", shop_domain: "acme.myshopify.com", api_key: "k".repeat(24) });
+await t("connect_review_source", "extra", "only judgeme, only a myshopify address, before any call", "400", { brand_id: MB, kind: "yotpo", shop_domain: "169.254.169.254", api_key: "k".repeat(24) });
+await t("import_questions_csv", "anon", "import a CSV, signed out", "401", { brand_id: SB, file_url: "https://example.com/q.csv" });
+await t("import_questions_csv", "wrong", "import a CSV into another brand", "403", { brand_id: SB, file_url: "https://example.com/q.csv" });
+await t("import_questions_csv", "extra", "a private file address is refused", "400", { brand_id: MB, file_url: "https://169.254.169.254/latest/meta-data" });
 const strangerQuestion = await one(E.BrandQuestion, { brand_id: SB, text: "SECURITY TEST stranger question?" }, { brand_id: SB, product_id: strangerProduct.id, text: "SECURITY TEST stranger question?", status: "suggested", origin: "typed", times_asked: 0, examples: [], askers: [{ email: "stranger-shopper@example.invalid" }] });
 await t("list_brand_questions", "anon", "list questions, signed out", "401", { brand_id: SB });
 await t("list_brand_questions", "wrong", "list another brand's questions", "403", { brand_id: SB });
