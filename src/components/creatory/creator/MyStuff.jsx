@@ -3,7 +3,7 @@
 // or kept as a typed item when the brand isn't on Creatory yet.
 // UI rules: main text and visuals only; card rule (12/8/6, 16px gaps, p-6).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Camera, Clock, Link2, Package, Pencil, Plus, Search, ShieldQuestion, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
@@ -53,6 +53,7 @@ export default function MyStuff() {
 }
 
 function ItemCard({ item, onEdit }) {
+  const [proving, setProving] = useState(false)
   const qc = useQueryClient()
   const { refresh } = useSession()
   const remove = useMutation({
@@ -74,6 +75,8 @@ function ItemCard({ item, onEdit }) {
       <div className="min-w-0 flex-1 space-y-2">
         <p className="line-clamp-2 break-words text-[18px] font-medium tracking-tight text-neutral-950">{item.item_label}</p>
         {facts && <p className="text-[16px] text-neutral-700">{facts}</p>}
+        <div className="flex flex-wrap gap-2">
+        <ProofBadge proof={item.proof} onVerify={() => setProving(true)} />
         {p ? (
           <span className="inline-flex items-center gap-2 rounded-full bg-[#1269C1]/10 px-3 py-1 text-[15px] font-medium text-[#1269C1]">
             {p.brand.logo_url ? <img src={p.brand.logo_url} alt="" className="size-4 rounded-full object-cover" /> : <Link2 className="size-4" aria-hidden />}
@@ -84,6 +87,8 @@ function ItemCard({ item, onEdit }) {
             <Link2 className="size-4" aria-hidden /> Link a product
           </button>
         )}
+        </div>
+        {item.proof?.status === 'rejected' && item.proof.reason && <p className="text-[15px] text-neutral-700">{item.proof.reason}</p>}
       </div>
       <div className="flex shrink-0 flex-col gap-2">
         <IconButton icon={Pencil} label={`Edit ${item.item_label}`} onClick={onEdit} className="size-9" />
@@ -95,7 +100,104 @@ function ItemCard({ item, onEdit }) {
           className="size-9 disabled:opacity-40"
         />
       </div>
+      <ProofDialog item={item} open={proving} onClose={() => setProving(false)} />
     </li>
+  )
+}
+
+const pill = 'inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-[15px] font-medium'
+function ProofBadge({ proof, onVerify }) {
+  const status = proof?.status ?? 'none'
+  if (status === 'verified') return <span className={cn(pill, 'bg-[#1269C1] text-white')}><BadgeCheck className="size-4" aria-hidden /> Verified</span>
+  if (status === 'pending') return <span className={cn(pill, 'bg-neutral-100 text-neutral-800')}><Clock className="size-4" aria-hidden /> Checking</span>
+  if (status === 'needs_admin') return <span className={cn(pill, 'bg-neutral-100 text-neutral-800')}><Clock className="size-4" aria-hidden /> We're checking it</span>
+  return (
+    <button type="button" onClick={onVerify} className={cn(pill, 'border border-[#1269C1]/40 text-[#1269C1] hover:bg-[#1269C1]/5')}>
+      <ShieldQuestion className="size-4" aria-hidden /> {status === 'rejected' ? 'Try again' : 'Verify it'}
+    </button>
+  )
+}
+
+// Verify an item: get a code, write it on paper, photograph it next to the item.
+function ProofDialog({ item, open, onClose }) {
+  const qc = useQueryClient()
+  const [code, setCode] = useState(null)
+  const [photo, setPhoto] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [result, setResult] = useState(null)
+
+  const start = useMutation({
+    mutationFn: () => api.startOwnershipProof({ ownership_id: item.id }),
+    onSuccess: (r) => setCode(r),
+    onError: setError,
+  })
+  useEffect(() => {
+    if (!open) return
+    setCode(null)
+    setPhoto(null)
+    setError(null)
+    setResult(null)
+    start.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  const send = async (file) => {
+    if (!file) return
+    setBusy(true)
+    setError(null)
+    try {
+      const { base44 } = await import('@/api/base44Client')
+      const { file_url } = await base44.integrations.Core.UploadFile({ file })
+      setPhoto(file_url)
+      const r = await api.submitOwnershipProof({ ownership_id: item.id, photo_url: file_url })
+      setResult(r.proof.status)
+      qc.invalidateQueries({ queryKey: KEY })
+    } catch (err) {
+      setError(err?.message ? err : { message: "That photo didn't upload. Try again." })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const expired = error?.reason === 'code_expired'
+
+  return (
+    <Modal open={open} onClose={onClose} title={`Verify your ${item.item_label}`} size="md">
+      {result ? (
+        <div className="flex flex-col items-center gap-4 py-6 text-center">
+          {photo && <img src={photo} alt="" className="size-28 rounded-inner object-cover" />}
+          <p className="text-[22px] font-medium tracking-tight text-neutral-950">{result === 'pending' ? 'Checking your photo.' : "We'll check it by hand."}</p>
+          <Button onClick={onClose}>Done</Button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="grid place-items-center rounded-inner bg-neutral-50 py-8">
+            {start.isPending || !code ? (
+              <Spinner className="size-6" />
+            ) : (
+              <p className="font-mono text-[44px] font-semibold tracking-[0.25em] text-neutral-950" aria-label={`Your code is ${code.code.split('').join(' ')}`}>
+                {code.code}
+              </p>
+            )}
+          </div>
+          <ol className="space-y-3 text-[17px] text-neutral-900">
+            <li className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1269C1] text-[14px] font-semibold text-white">1</span>Write this code on paper.</li>
+            <li className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1269C1] text-[14px] font-semibold text-white">2</span>Put it next to your {item.item_label}.</li>
+            <li className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1269C1] text-[14px] font-semibold text-white">3</span>Take one photo with both in it.</li>
+          </ol>
+          {error && <p className="text-[16px] text-red-600">{error.field_errors?.code ?? error.message}</p>}
+          {expired ? (
+            <Button className="w-full" onClick={() => { setError(null); start.mutate() }}>Get a new code</Button>
+          ) : (
+            <label className={cn('flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1269C1] text-[16px] font-semibold text-white transition hover:bg-[#0f5aa6]', (busy || !code) && 'pointer-events-none opacity-60')}>
+              {busy ? <Spinner className="size-5" /> : <Camera className="size-5" aria-hidden />}
+              {busy ? 'Sending' : 'Take the photo'}
+              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy || !code} onChange={(e) => send(e.target.files?.[0])} />
+            </label>
+          )}
+        </div>
+      )}
+    </Modal>
   )
 }
 

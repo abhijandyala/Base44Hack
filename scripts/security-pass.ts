@@ -302,6 +302,24 @@ await t("remove_owned_item", "state", "remove an item a live submission uses", "
   const [o] = await E.Ownership.filter({ id: usedItem.id });
   return o.removed_at ? "item was removed" : null;
 });
+// Phase 4 card 3: ownership proof
+await t("start_ownership_proof", "anon", "get a proof code, signed out", "401", { ownership_id: usedItem.id });
+await t("start_ownership_proof", "wrong", "get a code for someone else's item", "404", { ownership_id: strangerItem.id });
+await t("submit_ownership_proof", "anon", "send a proof photo, signed out", "401", { ownership_id: usedItem.id, photo_url: "https://base44.app/x" });
+await t("submit_ownership_proof", "wrong", "send a photo for someone else's item", "404", { ownership_id: strangerItem.id, photo_url: "https://base44.app/x" });
+const started = await t("start_ownership_proof", "extra", "own code + a code and status of my choosing", "ok", { ownership_id: usedItem.id, code: "AAAAAA", status: "verified" }, async (r) => {
+  const [o] = await E.Ownership.filter({ id: usedItem.id });
+  return r.data.code === "AAAAAA" || o.proof?.code === "AAAAAA" || o.proof?.status === "verified" ? "caller chose the code or status" : null;
+});
+await t("submit_ownership_proof", "extra", "a photo from another site", "400", { ownership_id: usedItem.id, photo_url: "https://evil.example/proof.jpg" });
+await t("submit_ownership_proof", "extra", "a photo from another Base44 app", "400", { ownership_id: usedItem.id, photo_url: "https://base44.app/api/apps/6b1c17f2a584f8128e13c656/files/mp/x.jpg" });
+await t("rw_ownership_result", "anon", "fake a Railway result, unsigned", "401", { ownership_id: usedItem.id, attempt: 1, status: "verified", ai: { reads_code: true, shows_item: true, confidence: 1 } });
+await t("rw_ownership_result", "extra", "fake a Railway result as a signed-in user", "401", { ownership_id: usedItem.id, attempt: 1, status: "verified", ai: { reads_code: true, shows_item: true, confidence: 1 } });
+await t("list_pending_proofs", "anon", "list proofs to check, signed out", "401", {});
+await t("review_ownership_proof", "anon", "verify a proof, signed out", "401", { ownership_id: strangerItem.id, decision: "verify" });
+await t("review_ownership_proof", "extra", "reject with a made-up reason", "400", { ownership_id: strangerItem.id, decision: "reject", reason: "i said so" });
+await t("review_ownership_proof", "state", "verify a proof nobody sent", "409", { ownership_id: strangerItem.id, decision: "verify" });
+void started;
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });

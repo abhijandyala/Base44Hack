@@ -81,6 +81,18 @@
             }
           }
         },
+        "attempt": {
+          "type": "integer",
+          "description": "Counts photo submissions; Railway results for an older attempt are ignored"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "description": "Why it went to a founder, or the founder's reason for rejecting"
+        },
         "reviewed_by": {
           "type": "string"
         },

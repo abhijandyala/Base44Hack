@@ -101,7 +101,10 @@ export const ownedOut = (o) => ({
   variant_label: o.variant_label ?? null,
   owned_since: o.owned_since ?? null,
   visibility: o.visibility ?? "brands_applied",
-  proof: { status: o.proof?.status ?? "none" },
+  proof: {
+    status: o.proof?.status ?? "none",
+    ...(o.proof?.status === "rejected" && o.proof?.note ? { reason: o.proof.note } : {}),
+  },
 });
 export const sameItem = (a, b) =>
   (a.product_id && a.product_id === b.product_id && (a.variant_label ?? "") === (b.variant_label ?? "")) ||

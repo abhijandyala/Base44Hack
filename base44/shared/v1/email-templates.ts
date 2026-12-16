@@ -53,6 +53,26 @@ export const TEMPLATES = {
   }),
 
   // data: { brand_name, product_title, question_text, price_cents, posting_id }
+  // data: { item_label }
+  ownership_verified: (data) => ({
+    title: `Your ${data.item_label} is verified`,
+    body: "Brands see the check mark when you apply.",
+    link: "/creator/stuff",
+    subject: `Your ${data.item_label} is verified`,
+    heading: "Ownership verified.",
+    paragraph: `We checked your photo of the ${data.item_label}. Brands now see it as verified when you apply to their jobs.`,
+    cta: { label: "See My stuff", path: "/creator/stuff" },
+  }),
+  // data: { item_label, reason }
+  ownership_rejected: (data) => ({
+    title: `We couldn't verify your ${data.item_label}`,
+    body: data.reason ? `${data.reason} You can try again with a new photo.` : "You can try again with a new photo.",
+    link: "/creator/stuff",
+    subject: `Try another photo of your ${data.item_label}`,
+    heading: "We couldn't verify that photo.",
+    paragraph: `${data.reason ? data.reason + " " : ""}Take a new photo with the code written on paper next to your ${data.item_label}.`,
+    cta: { label: "Try again", path: "/creator/stuff" },
+  }),
   posting_match: (data) => ({
     title: `${data.brand_name} wants a video of your ${data.product_title}`,
     body: `"${data.question_text}" · $${Math.round((data.price_cents ?? 0) / 100)}`,
