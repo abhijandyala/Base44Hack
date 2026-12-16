@@ -48,10 +48,11 @@ for (const account of Object.values(DEMO_ACCOUNTS)) {
 }
 const LINK_FIELDS = ['brand_id', 'creator_id', 'campaign_id', 'conversation_id', 'application_id']
 
-// A record is demo if it is a seeded record, or belongs to one (a campaign the demo brand posted later,
+// A record is demo if it says so (is_demo, the v1 tables), is a seeded record, or belongs to one (a campaign the demo brand posted later,
 // an application by a demo creator, a message in a demo conversation...).
 function isDemoRecord(item) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+  if (item.is_demo === true) return true // v1 tables mark demo rows themselves
   if (typeof item.id === 'string' && demoIds.has(item.id)) return true
   return LINK_FIELDS.some((f) => typeof item[f] === 'string' && demoIds.has(item[f]))
 }
