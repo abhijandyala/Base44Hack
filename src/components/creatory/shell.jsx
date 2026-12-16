@@ -11,7 +11,6 @@ import {
   Briefcase,
   ChevronDown,
   Compass,
-  Film,
   Home,
   LogOut,
   Megaphone,
@@ -24,7 +23,6 @@ import {
   Sparkles,
   Store,
   UserRound,
-  Users,
   X,
   Package,
 } from 'lucide-react'
@@ -135,8 +133,6 @@ export const BRAND_NAV = [
     { to: '/brand/products', label: 'Products', icon: Package },
     { to: '/brand/questions', label: 'Questions', icon: MessageCircleQuestion },
     { to: '/brand/postings', label: 'Postings', icon: Megaphone },
-    { to: '/brand/applicants', label: 'Applicants', icon: Users, badgeKey: 'applicants' },
-    { to: '/brand/submissions', label: 'Submissions', icon: Film, badgeKey: 'submissions' },
   ] },
   { group: 'Business', items: [
     { to: '/brand/analytics', label: 'Analytics', icon: BarChart3 },

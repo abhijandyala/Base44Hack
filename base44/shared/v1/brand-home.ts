@@ -2,16 +2,19 @@
 // the one next action and the 7-day plays. Pure helpers; tests pass plain rows.
 // Real numbers only: anything with no data is null, never a made-up figure.
 
-export const CHECKING = new Set(["uploading", "processing", "checking"]);
+import { visibleSubmissions } from "./posting-submissions.ts";
+
+export const CHECKING = new Set(["processing", "checking", "changes_requested"]);
 export const POSTINGS_PAGE = 50;
 export const MAX_POSTINGS = 1000;
 export const HOME_REVIEW = 5;
 const DAY = 86_400_000;
 
-// Video counts per posting id.
+// Video counts per posting id, by the same rules as the posting's stage tabs: only the
+// newest video of each retry chain, never uploads that didn't arrive.
 export function videoCounts(submissions) {
   const by = new Map();
-  for (const s of submissions) {
+  for (const s of visibleSubmissions(submissions)) {
     const c = by.get(s.posting_id) ?? { checking: 0, ready: 0, approved: 0, declined: 0, not_picked: 0 };
     if (CHECKING.has(s.status)) c.checking += 1;
     else if (s.status in c) c[s.status] += 1;
@@ -45,7 +48,7 @@ export function nextAction({ brand, counts, postings, questions, readyBy }) {
   if (brand.status === "onboarding") return { kind: "finish_setup", href: "/join?side=brand" };
   if (counts.products === 0) return { kind: "add_product", href: "/brand/products" };
   const review = postings.filter((p) => (readyBy.get(p.id)?.ready ?? 0) > 0).sort((a, b) => (readyBy.get(b.id).ready - readyBy.get(a.id).ready));
-  if (review.length) return { kind: "review_videos", count: counts.videos_ready, posting_id: review[0].id, href: "/brand/submissions" };
+  if (review.length) return { kind: "review_videos", count: counts.videos_ready, posting_id: review[0].id, href: `/brand/postings/${review[0].id}` };
   const draft = postings.filter((p) => p.status === "draft").sort(postingOrder)[0];
   if (draft) return { kind: "finish_draft", posting_id: draft.id, href: `/brand/postings/${draft.id}` };
   const unposted = questions.find((q) => q.status === "verified" && q.product_id);

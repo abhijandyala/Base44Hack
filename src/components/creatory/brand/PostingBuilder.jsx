@@ -55,7 +55,7 @@ const bodyFrom = (f) => ({
   deadline_at: fromDateInput(f.deadline),
 })
 
-export default function PostingBuilder() {
+export default function PostingBuilder({ actions } = {}) {
   const { postingId } = useParams({ strict: false })
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['posting', postingId], queryFn: () => api.getPosting({ posting_id: postingId }) })
@@ -151,7 +151,7 @@ export default function PostingBuilder() {
   const status = STATUS[posting.status] ?? STATUS.draft
 
   return (
-    <AppPage title={draft ? 'New posting' : 'Posting'}>
+    <AppPage title={draft ? 'New posting' : 'Posting'} actions={actions}>
       <div className="grid gap-4 pb-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <section className={cn(CARD, 'space-y-6')}>

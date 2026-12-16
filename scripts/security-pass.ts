@@ -406,6 +406,18 @@ await t("get_submission_preview", "anon", "a preview, signed out", "401", { subm
 await t("get_submission_preview", "me", "another brand's video", "404", { submission_id: strangerSub.id });
 if (strangerOnOpen) await t("get_submission_preview", "wrong", "another brand's video on an open job", "404", { submission_id: strangerOnOpen.id });
 await t("get_submission_preview", "me", "a made-up id", "404", { submission_id: "0123456789abcdef01234567" });
+// Phase 6 card 1: a posting's videos by stage, only for that brand's team.
+await t("list_posting_submissions", "anon", "a posting's videos, signed out", "401", { posting_id: strangerPosting.id });
+await t("list_posting_submissions", "wrong", "another brand's posting", "404", { posting_id: strangerPosting.id });
+if (openPosting && MB && openPosting.brand_id === MB) await t("list_posting_submissions", "me", "my open job: counts, no money or scores", "ok", { posting_id: openPosting.id }, (r) => {
+  const text = JSON.stringify(r.data);
+  if (/fee_cents|funded_cents|wallet_|sentiment|rating|"score"/.test(text)) return "leaked money or score fields";
+  if (r.data.stage !== "ready" || typeof r.data.counts?.ready !== "number") return "doesn't open on Ready to pick with counts";
+  return null;
+});
+await t("list_posting_submissions", "me", "a made-up posting id", "404", { posting_id: "0123456789abcdef01234567" });
+await t("list_posting_submissions", "me", "a made-up stage", "400", { posting_id: strangerPosting.id, stage: "everything" });
+await t("list_posting_submissions", "me", "a negative cursor", "400", { posting_id: strangerPosting.id, cursor: -24 });
 
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];

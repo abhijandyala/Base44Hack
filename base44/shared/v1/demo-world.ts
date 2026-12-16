@@ -59,7 +59,7 @@ const SUBS = [
   { key: "sub_3", job: "campaign_pixelpaws_feeder", creator: "creator_nina", status: "changes_requested", days: 4, changes: "Can you show Biscuit actually eating from it?" },
   { key: "app_1", job: "campaign_trailhead_fit", creator: "creator_leo", status: "ready", days: 1 },
   { key: "app_2", job: "campaign_trailhead_fit", creator: "creator_jordan", status: "checking", days: 0.1 },
-  { key: "app_3", job: "campaign_trailhead_fit", creator: "creator_omar", status: "failed_check", days: 2, check: "The bag isn't in the video." },
+  { key: "app_3", job: "campaign_trailhead_fit", creator: "creator_omar", status: "failed_check", days: 2, check: "no_audio" },
   { key: "app_5", job: "campaign_lumen_routine", creator: "creator_zoe", status: "processing", days: 0.05 },
   { key: "app_7", job: "campaign_northwind_morning", creator: "creator_marco", status: "declined", days: 2, decline: "off_topic" },
   { key: "app_11", job: "campaign_trailhead_trip", creator: "creator_ava", status: "uploading", days: 0.02 },
@@ -291,7 +291,7 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
       check: ["ready", "approved", "changes_requested", "declined", "not_picked"].includes(s.status)
         ? { status: "passed", real_video: true, product_shown: true, question_answered: true }
         : s.status === "failed_check"
-          ? { status: "failed", reason: s.check }
+          ? { status: "fail", items: [{ key: s.check, status: "fail", reason_code: s.check }] }
           : { status: s.status === "checking" ? "running" : "waiting" },
       ...(s.decline ? { decline: { reason: s.decline } } : {}),
       ...(s.changes ? { changes: { note: s.changes, requested_at: ago(s.days) } } : {}),
@@ -384,10 +384,10 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
 
   // Notifications for the two demo accounts
   const notes = [
-    { user_id: "demo:user_demo_brand", event: "submission_ready", title: 'Leo answered "Does a full-frame camera with a 24-70 fit?"', body: "His video passed the checks and is ready for you to pick.", link: "/brand/submissions", read_at: null },
-    { user_id: "demo:user_demo_brand", event: "submission_ready", title: "Omar sent a video for the Weekender", body: "It passed the checks and is ready for you to pick.", link: "/brand/submissions", read_at: null },
+    { user_id: "demo:user_demo_brand", event: "submission_ready", title: 'Leo answered "Does a full-frame camera with a 24-70 fit?"', body: "His video passed the checks and is ready for you to pick.", link: "/brand/postings", read_at: null },
+    { user_id: "demo:user_demo_brand", event: "submission_ready", title: "Omar sent a video for the Weekender", body: "It passed the checks and is ready for you to pick.", link: "/brand/postings", read_at: null },
     { user_id: "demo:user_demo_brand", event: "new_message", title: "New message from Leo", body: "I can show the 24-70 fitting with the dividers moved.", link: "/brand/messages", read_at: null },
-    { user_id: "demo:user_demo_brand", event: "submission_failed_check", title: "A video for the Camera Bag didn't pass", body: "The bag isn't in the video.", link: "/brand/submissions", read_at: ago(1) },
+    { user_id: "demo:user_demo_brand", event: "submission_failed_check", title: "A video for the Camera Bag didn't pass", body: "There's no sound.", link: "/brand/postings", read_at: ago(1) },
     { user_id: "demo:creator_maya", event: "submission_received", title: "Lumen Skin got your video", body: "It passed the checks. The brand picks within 7 days.", link: "/creator/jobs", read_at: null },
     { user_id: "demo:creator_maya", event: "new_message", title: "New message from Lumen Skin", body: "Excited to have you on the routine campaign.", link: "/creator/messages", read_at: ago(1.5) },
     { user_id: "demo:creator_priya", event: "submission_approved", title: "Northwind Coffee approved your video", body: "It's live on their product page.", link: "/creator/jobs", read_at: null },
