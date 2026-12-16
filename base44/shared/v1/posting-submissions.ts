@@ -6,6 +6,7 @@
 // withdrawn and expired videos don't. Each card: the watermarked preview, whether a person
 // must check what the AI couldn't, why it didn't pass, and the creator's fit for this
 // question (what a brand may see of their details). Nothing scores sentiment.
+import { brandAnswerView } from "./answers.ts";
 import { isRecordId } from "../access.ts";
 import { problemsFor } from "./check-results.ts";
 import { fitOut, visibleItems } from "./creator-view.ts";
@@ -48,6 +49,10 @@ export async function postingSubmissions({ db, posting, product, brand, stage = 
     creatorIds.length ? db.Ownership.filter({ creator_id: { $in: creatorIds } }, "-created_date", 1000) : [],
   ]);
   const creatorBy = new Map(creators.map((c) => [c.id, c]));
+  // Approved videos carry their public answer (Phase 7): status, publish and download.
+  const approvedIds = page.filter((s) => s.status === "approved").map((s) => s.id);
+  const answers = approvedIds.length ? await db.Answer.filter({ submission_id: { $in: approvedIds } }, "-created_date", 200) : [];
+  const answerBy = new Map(answers.map((a) => [a.submission_id, a]));
 
   const out = await Promise.all(page.map(async (s) => {
     const c = creatorBy.get(s.creator_id);
@@ -65,6 +70,7 @@ export async function postingSubmissions({ db, posting, product, brand, stage = 
       total_cents: (s.price_cents ?? posting.price_cents ?? 0) + (s.fee_cents ?? posting.fee_cents ?? feeCents(s.price_cents ?? posting.price_cents ?? 0)),
       ...(s.status === "failed_check" ? { problems: problemsFor(s.check) } : {}),
       ...(s.status === "changes_requested" ? { waiting_on: "creator" } : {}),
+      ...(s.status === "approved" ? { answer: posting.is_demo ? null : brandAnswerView(answerBy.get(s.id)) } : {}),
       playback: BRAND_CAN_WATCH.has(s.status) ? await submissionPlayback(provider, s, { forBrand: true, now }).catch(() => null) : null,
       creator: c
         ? { id: c.id, first_name: c.first_name ?? c.display_name ?? "A creator", photo_url: c.photo_url ?? null, fit: fit && { owns: fit.owns, item: fit.item, proof: fit.proof, rules: fit.rules } }

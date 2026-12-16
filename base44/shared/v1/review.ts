@@ -16,6 +16,7 @@ import { getById } from "../access.ts";
 import { ApiError } from "../response.ts";
 import { syncPostingTimers } from "./posting-timers.ts";
 import { LICENSE_VERSION } from "./license.ts";
+import { brandAnswerView } from "./answers.ts";
 import { feeCents } from "./postings.ts";
 import { releaseSpot } from "./submissions.ts";
 import { problemsFor } from "./check-results.ts";
@@ -116,8 +117,9 @@ async function approve(db, { sub, posting, actor, license_version, deps, now }) 
   const creator = await getById(db.CreatorProfile, sub.creator_id);
   const brand = await getById(db.Brand, posting.brand_id);
   const [existing] = await db.Answer.filter({ submission_id: sub.id }, "-created_date", 1);
+  let answer = existing;
   if (!existing) {
-    await db.Answer.create({
+    answer = await db.Answer.create({
       submission_id: sub.id,
       posting_id: posting.id,
       brand_id: posting.brand_id,
@@ -131,6 +133,8 @@ async function approve(db, { sub, posting, actor, license_version, deps, now }) 
       totals: { plays: 0, watch_ms: 0, add_to_cart: 0 },
     });
   }
+  // The public copy (Phase 7): ready at once in dev mode, after Mux's event otherwise.
+  if (answer && answer.status === "processing" && deps.publicAnswer) await deps.publicAnswer(answer, { ...sub, status: "approved" });
   const count = approved.length + 1;
   const patch = { approved_count: count };
   await db.Posting.update(posting.id, patch);
@@ -238,6 +242,7 @@ export async function reviewView(db, { sub, posting, playback, role, readOnly, n
   ]);
   const fit = creator ? fitOut({ posting, product, brand, items: visibleItems(liveItems(items), "brand"), attributes: creator.attributes ?? [], level: "brand", now }) : null;
   const used = await revisionUsed(db, sub);
+  const [answer] = sub.status === "approved" ? await db.Answer.filter({ submission_id: sub.id }, "-created_date", 1) : [];
   return {
     submission_id: sub.id,
     status: sub.status,
@@ -249,7 +254,7 @@ export async function reviewView(db, { sub, posting, playback, role, readOnly, n
     ...(sub.status === "failed_check" ? { problems: problemsFor(sub.check) } : {}),
     decision: sub.status === "declined" ? { kind: "declined", reason_code: sub.decline?.reason_code ?? null, note: sub.decline?.note ?? null }
       : sub.status === "changes_requested" ? { kind: "changes_requested", brief_item: sub.changes?.brief_item ?? null, note: sub.changes?.note ?? null }
-      : sub.status === "approved" ? { kind: "approved", license_version: sub.license?.version ?? null }
+      : sub.status === "approved" ? { kind: "approved", license_version: sub.license?.version ?? null, answer: answer && !readOnly ? brandAnswerView(answer) : null }
       : sub.status === "not_picked" ? { kind: "not_picked" } : null,
     revision_used: used,
     posting: {

@@ -3,6 +3,7 @@
 // replaces the old. Every change is keyed by the upload id, so a late or repeated
 // event for an older upload changes nothing.
 
+import { applyAnswerEvent } from "./answers.ts";
 import { durationOk, readPassthrough } from "../video.ts";
 import { applySubmissionMuxEvent } from "./submissions.ts";
 import { applyPreviewEvent } from "./previews.ts";
@@ -45,6 +46,7 @@ export async function applyMuxEvent(db, event, opts = {}) {
   if (!target) return { ignored: "no_passthrough" };
   if (target.purpose === "submission") return applySubmissionMuxEvent(db, event, opts);
   if (target.purpose === "preview") return applyPreviewEvent(db, event, target);
+  if (target.purpose === "answer") return applyAnswerEvent(db, event, target);
   if (target.purpose !== "intro") return { ignored: "not_intro" };
 
   const profile = (await db.CreatorProfile.filter({ id: target.id }))[0];

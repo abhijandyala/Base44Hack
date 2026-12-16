@@ -428,6 +428,23 @@ if (demoReady) {
 await t("approve_submissions", "anon", "bulk approve signed out", "401", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
 await t("approve_submissions", "me", "bulk approve another brand's posting", "404", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12", expected_total_cents: 2500 });
 await t("approve_submissions", "me", "bulk approve without a total", "400", { posting_id: strangerPosting.id, submission_ids: [strangerSub.id], license_version: "v1-draft-2026-12" });
+// Phase 7 card 1: public answers, publish/withdraw, download.
+const strangerAnswer = await one(E.Answer, { brand_id: SB, posting_id: strangerPosting.id }, { brand_id: SB, posting_id: strangerPosting.id, submission_id: strangerSub.id, creator_id: SC, status: "ready", disclosure: "Paid by SECURITY TEST stranger brand", placements: [], public: { provider: "dev", file_url: "https://example.invalid/private.mp4" }, totals: { plays: 0, watch_ms: 0, add_to_cart: 0 } });
+await t("set_answer_status", "anon", "publish signed out", "401", { answer_id: strangerAnswer.id, action: "publish" });
+await t("set_answer_status", "me", "publish another brand's answer", "404", { answer_id: strangerAnswer.id, action: "publish" }, async () => ((await E.Answer.filter({ id: strangerAnswer.id }))[0].status === "ready" ? null : "status changed"));
+await t("set_answer_status", "me", "a made-up action", "400", { answer_id: strangerAnswer.id, action: "delete" });
+await t("set_answer_status", "me", "a malformed id", "404", { answer_id: "nope", action: "publish" });
+await t("get_download_url", "anon", "download signed out", "401", { answer_id: strangerAnswer.id });
+await t("get_download_url", "me", "download another brand's answer", "404", { answer_id: strangerAnswer.id }, (r) => (JSON.stringify(r).includes("private.mp4") ? "leaked the file" : null));
+await t("get_download_url", "me", "a made-up answer", "404", { answer_id: "0123456789abcdef01234567" });
+const demoAnswer = (await E.Answer.filter({ is_demo: true }, "-created_date", 1))[0];
+if (demoAnswer) {
+  await t("set_answer_status", "me", "publish a demo answer", "404", { answer_id: demoAnswer.id, action: "publish" });
+  await t("get_download_url", "me", "download a demo answer", "404", { answer_id: demoAnswer.id });
+}
+await t("list_my_jobs", "anon", "My jobs signed out", "401", { tab: "active" });
+await t("list_my_jobs", "me", "a made-up tab", "400", { tab: "everything" });
+await t("list_my_jobs", "me", "asking for another creator's jobs shows only mine", "ok", { creator_id: SC, tab: "active" }, (r) => (JSON.stringify(r.data).includes(strangerSub.id) ? "showed the stranger's job" : null));
 // Phase 6 card 3: v1 messages (one thread per brand-creator pair).
 const strangerConvo = await one(E.Conversation, { brand_id: SB, creator_id: SC }, { brand_id: SB, creator_id: SC, status: "open", unread_brand: 0, unread_creator: 1, last_preview: "private" });
 await one(E.Message, { conversation_id: strangerConvo.id }, { conversation_id: strangerConvo.id, sender: "brand", sender_user_id: "sec:stranger", body: "private" });

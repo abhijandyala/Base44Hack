@@ -1,0 +1,34 @@
+import { allowFields, getById, getUser, isRecordId, requireSignedIn } from "../../shared/access.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
+import { ApiError, handle } from "../../shared/response.ts";
+import { setAnswerStatus } from "../../shared/v1/answers.ts";
+import { postingForMember } from "../../shared/v1/posting-access.ts";
+
+const MESSAGES = {
+  not_ready: "This answer is still being made.",
+  already_published: "This answer is already live.",
+  already_withdrawn: "This answer is already off your pages.",
+};
+
+// A brand admin or owner publishes a ready answer (it goes on the widget and its
+// answer page) or withdraws it. Another brand's answer, a demo one or a bad id
+// answers not_found.
+export default handle(async ({ req, input }) => {
+  const caller = await getUser(req);
+  requireSignedIn(caller);
+  const data = allowFields(input, ["answer_id", "action"]);
+  if (!["publish", "withdraw"].includes(data.action)) {
+    throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "action", message: "action must be publish or withdraw" }] });
+  }
+  const notFound = () => new ApiError("not_found", "That answer doesn't exist.");
+  if (!isRecordId(data.answer_id)) throw notFound();
+  await rateLimit(caller, { name: "set_answer_status", limit: 60, windowSeconds: 60 });
+  const db = caller.base44.asServiceRole.entities;
+  const answer = await getById(db.Answer, data.answer_id);
+  if (!answer || answer.is_demo) throw notFound();
+  const { posting } = await postingForMember(caller, answer.posting_id, "admin");
+  if (posting.brand_id !== answer.brand_id) throw notFound();
+  const out = await setAnswerStatus(db, { answer, action: data.action, actor: caller.user_id });
+  if (out.error) throw new ApiError("invalid_state", MESSAGES[out.error] ?? "That can't change now.", { reason: out.error });
+  return out;
+});

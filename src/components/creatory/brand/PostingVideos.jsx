@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { AppPage } from '../shell'
 import { Button, ErrorState, Skeleton } from '../ui'
 import { VideoPreview } from '../VideoPreview'
+import AnswerActions from './AnswerActions'
 import PostingCountdown from './PostingCountdown'
 
 const CARD = 'rounded-card border border-white/80 bg-white/90 shadow-sm'
@@ -99,7 +100,7 @@ export default function PostingVideos({ posting, actions }) {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {items.map((s) => <VideoCard key={s.id} s={s} />)}
+              {items.map((s) => <VideoCard key={s.id} s={s} postingId={posting.id} />)}
             </div>
             {q.hasNextPage && (
               <div className="flex justify-center">
@@ -113,7 +114,7 @@ export default function PostingVideos({ posting, actions }) {
   )
 }
 
-function VideoCard({ s }) {
+function VideoCard({ s, postingId }) {
   const line = fitLine(s.creator.fit)
   const watch = ['ready', 'approved', 'declined', 'not_picked', 'changes_requested'].includes(s.status)
   return (
@@ -136,6 +137,7 @@ function VideoCard({ s }) {
       {s.human_needed && <p className="rounded-inner bg-amber-50 px-4 py-3 text-[17px] text-amber-800">Check this yourself</p>}
       {(s.problems ?? []).map((p) => <p key={p} className="text-[17px] text-neutral-800">{p}</p>)}
       {STATUS_LINE[s.status] && s.playback && <p className="text-[17px] font-medium text-neutral-800">{STATUS_LINE[s.status]}</p>}
+      {s.answer && <AnswerActions answer={s.answer} postingId={postingId} />}
       {watch && (
         <Link to="/brand/videos/$submissionId" params={{ submissionId: s.id }} className="mt-auto">
           <Button variant={s.status === 'ready' ? 'primary' : 'outline'} className="w-full">{s.status === 'ready' ? 'Review' : 'Watch'}</Button>

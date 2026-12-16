@@ -42,9 +42,29 @@
         },
         "captions_url": {
           "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["mux", "dev"],
+          "description": "dev: the original file, disclosure shown by the player"
+        },
+        "file_url": {
+          "type": "string",
+          "description": "Dev mode only: the original Base44 file"
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string",
+          "description": "no_file or copy_failed; the answer stays processing"
         }
       },
-      "description": "Paid by [Brand] burned in"
+      "description": "Paid by [Brand] burned in (Mux); dev mode plays the original"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
     },
     "disclosure": {
       "type": "string",

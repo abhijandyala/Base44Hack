@@ -29,7 +29,7 @@ export function durationOk(purpose, seconds) {
 // watermarked copy brands watch before they pick).
 export const passthroughFor = (purpose, id) => `${purpose}:${id}`;
 export function readPassthrough(value) {
-  const m = typeof value === "string" ? /^(intro|submission|preview):([A-Za-z0-9_-]{1,64})$/.exec(value) : null;
+  const m = typeof value === "string" ? /^(intro|submission|preview|answer):([A-Za-z0-9_-]{1,64})$/.exec(value) : null;
   return m ? { purpose: m[1], id: m[2] } : null;
 }
 
@@ -123,6 +123,10 @@ export function videoProvider({ get, fetchImpl = fetch } = {}) {
       // No watermarked copy in dev mode: brands see the original file under a
       // "Preview" label, which is not real protection.
       createPreview: async () => null,
+      // Dev mode has no public copy or MP4 rendition: answers play the original file.
+      createPublicCopy: async () => null,
+      enableDownload: async () => null,
+      downloadUrl: async () => null,
       verifyWebhook: async () => ({ ok: false, reason: "not_configured" }),
     };
   }
@@ -195,6 +199,49 @@ export function videoProvider({ get, fetchImpl = fetch } = {}) {
       if (!res.ok) throw new Error(`Mux preview failed (${res.status})`);
       const { data } = await res.json();
       return { asset_id: data.id };
+    },
+    // The public answer (Phase 7): a copy of the approved original with the
+    // "Paid by [Brand]" label burned in along the bottom and English captions made by
+    // Mux. Public playback; its events carry "answer:<answer id>".
+    async createPublicCopy({ assetId, answerId, overlayUrl }) {
+      const res = await fetchImpl(`${MUX_API}/assets`, {
+        method: "POST",
+        headers: { authorization: auth, "content-type": "application/json" },
+        body: JSON.stringify({
+          inputs: [
+            { url: `mux://assets/${assetId}`, generated_subtitles: [{ language_code: "en", name: "English (auto)" }] },
+            { url: overlayUrl, overlay_settings: { vertical_align: "bottom", vertical_margin: "6%", horizontal_align: "left", horizontal_margin: "5%", width: "62%", opacity: "100%" } },
+          ],
+          playback_policies: ["public"],
+          passthrough: passthroughFor("answer", answerId),
+          video_quality: "basic",
+          max_resolution_tier: "1080p",
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`Mux public copy failed (${res.status})`);
+      const { data } = await res.json();
+      return { asset_id: data.id };
+    },
+    // The brand's clean download: an MP4 rendition of the approved original. Asking
+    // twice is fine (Mux answers that it already exists).
+    async enableDownload({ assetId }) {
+      const res = await fetchImpl(`${MUX_API}/assets/${assetId}/static-renditions`, {
+        method: "POST",
+        headers: { authorization: auth, "content-type": "application/json" },
+        body: JSON.stringify({ resolution: "highest" }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok && res.status !== 409) throw new Error(`Mux rendition failed (${res.status})`);
+      return { ok: true };
+    },
+    // A link to the clean MP4, signed for `seconds` when the original is signed.
+    async downloadUrl({ playbackId, policy, seconds = 300 }) {
+      if (!playbackId) return null;
+      const base = `https://stream.mux.com/${playbackId}/highest.mp4`;
+      if (policy !== "signed" || v.signing !== "signed") return base;
+      const token = await muxToken({ keyId: v.signingKeyId, privateKeyB64: v.signingKeyPrivate, playbackId, audience: "v", seconds });
+      return `${base}?token=${token}`;
     },
     verifyWebhook: (rawBody, header) => verifyMuxSignature(rawBody, header, v.webhookSecret),
   };

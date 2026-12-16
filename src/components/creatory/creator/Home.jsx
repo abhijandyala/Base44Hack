@@ -87,13 +87,18 @@ function expectedSeries(jobs, range) {
   })
 }
 
-const STAGE_LINE = {
+export const STAGE_LINE = {
   uploading: () => 'Finish your upload',
   processing: () => 'Processing your video',
   checking: () => 'Checking your video',
   ready: (b) => `${b} is reviewing your video`,
   changes_requested: (b) => `${b} asked for a quick fix`,
   approved: () => 'Approved',
+  failed_check: () => "Didn't pass the check · try again",
+  declined: (b) => `${b} didn't approve it`,
+  not_picked: () => 'Not picked this time',
+  withdrawn: () => 'You withdrew it',
+  upload_expired: () => 'The upload ran out of time',
 }
 
 function MoneyBand({ d }) {
@@ -326,7 +331,7 @@ function JobStages({ d }) {
   )
 }
 
-function JobTile({ job }) {
+export function JobTile({ job }) {
   const line = (STAGE_LINE[job.status] ?? (() => ''))(job.brand?.name ?? 'The brand')
   return (
     <Link to="/creator/jobs/$campaignId" params={{ campaignId: job.posting_id }} className="group block rounded-card border border-white/80 bg-white/70 p-2 shadow-sm backdrop-blur transition hover:bg-white">

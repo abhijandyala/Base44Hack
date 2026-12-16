@@ -16,6 +16,7 @@ import { formatMoney } from '@/lib/creatory/format'
 import { cn } from '@/lib/utils'
 import { LICENSE_TEXT, LICENSE_VERSION } from '@/legal/license'
 import { Button, ErrorState, Modal, Skeleton } from '../ui'
+import AnswerActions from './AnswerActions'
 import { VideoPreview } from '../VideoPreview'
 import { fitLine } from './PostingVideos'
 
@@ -318,7 +319,10 @@ function Center({ v, pending, canDecide, onApprove, onModal }) {
       ) : pending?.id === v.submission_id ? (
         <p className="text-[17px] text-neutral-800">Sending in a moment…</p>
       ) : done ? (
-        <p className="rounded-inner bg-white px-5 py-3 text-[17px] font-medium text-neutral-900">{done(v.decision)}</p>
+        <div className="space-y-4">
+          <p className="rounded-inner bg-white px-5 py-3 text-[17px] font-medium text-neutral-900">{done(v.decision)}</p>
+          {v.decision?.answer && <AnswerActions answer={v.decision.answer} postingId={v.posting.id} />}
+        </div>
       ) : (
         <div className="flex flex-wrap justify-center gap-3">
           {v.can_approve && (

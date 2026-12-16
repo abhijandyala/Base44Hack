@@ -3,6 +3,8 @@ import { rateLimit } from "../../shared/rate-limit.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
+import { makePublicAnswer } from "../../shared/v1/answers.ts";
+import { videoProvider } from "../../shared/video.ts";
 import { postingForMember } from "../../shared/v1/posting-access.ts";
 import { approveMany } from "../../shared/v1/review.ts";
 
@@ -22,5 +24,6 @@ export default handle(async ({ req, input }) => {
   return approveMany(db, { posting, ids: data.submission_ids, actor: caller.user_id, license_version: data.license_version, expected_total_cents: data.expected_total_cents }, {
     railway: callRailway,
     notify: (n) => notify(caller, { ...n, app_url }),
+    publicAnswer: (answer, sub) => makePublicAnswer({ db, provider: videoProvider(), answer, sub, appUrl: app_url }),
   });
 });
