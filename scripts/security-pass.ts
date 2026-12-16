@@ -363,6 +363,12 @@ await t("list_marketplace", "anon", "creator jobs, signed out", "401", {});
 await t("list_marketplace", "anon", "signed out, naming a real creator's record id", "401", { creator_id: STAGING_CREATOR });
 await t("get_creator_home", "anon", "signed out, naming a real creator's record id", "401", { creator_id: STAGING_CREATOR });
 await t("get_creator_home", "anon", "the localhost demo creator (staging only)", "ok", { creator_id: "creator_maya" }, (r) => (r.data.creator?.first_name === "Maya" ? null : "not the demo creator"));
+// Phase 4 card 7: My stuff reads the demo creator off live; signed-out callers get nothing else.
+await t("list_owned_items", "anon", "the localhost demo creator (staging only)", "ok", { creator_id: "creator_maya" }, (r) => (Array.isArray(r.data.items) && r.data.items.length > 0 ? null : "no demo items"));
+await t("list_owned_items", "anon", "signed out, no demo id", "401", {});
+await t("list_owned_items", "anon", "signed out, a real creator id is ignored", "401", { creator_id: SC });
+const openPosting = (await E.Posting.filter({ status: "open" }, "-created_date", 1))[0];
+await t("get_public_posting", "anon", "job data carries the product id for I own this", "ok", { posting_id: openPosting?.id }, (r) => (/^[0-9a-f]{24}$/.test(r.data.posting?.product?.id ?? "") ? null : "no product id"));
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];
   if (items.some((i: any) => "fee_cents" in i || "funded_cents" in i || "wallet_reserved_cents" in i)) return "leaked money fields";

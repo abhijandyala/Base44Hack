@@ -76,7 +76,7 @@ export const api = {
   setPostingStatus: (p) => invokeLive('set_posting_status', p),
   saveCreatorProfile: (p) => invokeLive('save_creator_profile', p),
   addOwnedItem: (p) => invokeLive('add_owned_item', p),
-  listOwnedItems: () => invokeLive('list_owned_items', {}),
+  listOwnedItems: (p = {}) => invokeLive('list_owned_items', p),
   updateOwnedItem: (p) => invokeLive('update_owned_item', p),
   removeOwnedItem: (p) => invokeLive('remove_owned_item', p),
   searchProducts: (p) => invokeLive('search_products', p),

@@ -36,11 +36,17 @@ export const EVENTS = [
 ];
 
 export const LIVE_APP_URL = "https://delectable-proof-your-product.base44.app";
+// Staging's own site, so staging emails never link to the live app.
+const SITE_BY_APP_ID = {
+  "6b21da7c6f573b9c70fef2b5": "https://creatory-staging-70fef2b5.base44.app",
+  "6b1c17f2a584f8128e13c656": LIVE_APP_URL,
+};
 const RESEND_URL = "https://api.resend.com/emails";
 const RETRY_DELAYS_MS = [400, 1200];
 
 // The app's own address for email links: the request's origin when it's a
-// base44.app site, otherwise the live app. Localhost links would be useless in email.
+// base44.app site, else the site of the app the request is for (staging or live).
+// Localhost links would be useless in email.
 export function appUrlFrom(req) {
   for (const header of ["origin", "referer"]) {
     try {
@@ -50,7 +56,8 @@ export function appUrlFrom(req) {
       // not a URL
     }
   }
-  return LIVE_APP_URL;
+  const fromPath = /\/apps\/([0-9a-f]{24})\//i.exec(String(req?.url ?? ""))?.[1];
+  return SITE_BY_APP_ID[req?.headers?.get?.("Base44-App-Id") ?? fromPath ?? ""] ?? LIVE_APP_URL;
 }
 
 export function redactLinks(text) {

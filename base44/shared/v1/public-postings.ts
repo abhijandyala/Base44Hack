@@ -24,7 +24,8 @@ export function matchesSearch(item, q) {
 }
 
 const brandCard = (b) => ({ name: b.name, logo_url: b.logo_url ?? null, slug: b.slug ?? null, category: b.category ?? null });
-const productCard = (p) => (p ? { title: p.title, image_url: p.image_url ?? null } : null);
+// id lets "I own this" on a job page add that product to My stuff in one step.
+const productCard = (p) => (p ? { id: p.id, title: p.title, image_url: p.image_url ?? null } : null);
 
 export function publicListItem(p, { brand, product }) {
   return {

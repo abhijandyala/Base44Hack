@@ -349,7 +349,7 @@ function ViewerAction({ viewer, posting }) {
     return (
       <div className="space-y-3">
         <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>Only people who own it can answer.</p>
-        <Link to="/creator/stuff" className="block">
+        <Link to="/creator/stuff" search={{ job: posting.id }} className="block">
           <Button variant="outline" size="lg" className="w-full">
             I own this
           </Button>

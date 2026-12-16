@@ -1,6 +1,6 @@
 import { allowFields, getUser, isRecordId, requireAdmin } from "../../shared/access.ts";
 import { ApiError, handle } from "../../shared/response.ts";
-import { notify } from "../../shared/v1/notify.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 import { REJECT_REASONS } from "../../shared/v1/ownership-proof.ts";
 
 // Founders only: verify or reject an ownership proof by hand. Rejecting needs a
@@ -28,7 +28,7 @@ export default handle(async ({ req, input }) => {
   if (!item.is_demo) {
     const [creator] = await db.CreatorProfile.filter({ id: item.creator_id });
     if (creator?.user_id) {
-      await notify(caller, { user_id: creator.user_id, event: verified ? "ownership_verified" : "ownership_rejected", data: { item_label: item.item_label, reason } }).catch((e) => console.warn(`review_ownership_proof: notify failed (${e?.message})`));
+      await notify(caller, { user_id: creator.user_id, event: verified ? "ownership_verified" : "ownership_rejected", data: { item_label: item.item_label, reason }, app_url: appUrlFrom(req) }).catch((e) => console.warn(`review_ownership_proof: notify failed (${e?.message})`));
     }
   }
   return { ownership_id: item.id, status: verified ? "verified" : "rejected" };

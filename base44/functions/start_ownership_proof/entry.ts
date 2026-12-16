@@ -18,7 +18,9 @@ export default handle(async ({ req, input }) => {
   const prev = item.proof ?? {};
   await db.Ownership.update(item.id, {
     proof: {
-      status: prev.status === "pending" ? "none" : prev.status ?? "none",
+      // A new code starts a new try: a photo still waiting (pending or with a founder)
+      // is dropped with its status, so the founder queue never shows an item without a photo.
+      status: prev.status === "rejected" ? "rejected" : "none",
       method: "code_photo",
       code,
       code_expires_at: expires_at,

@@ -4,7 +4,8 @@
 // UI rules: main text and visuals only; card rule (12/8/6, 16px gaps, p-6).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, Camera, Clock, Link2, Package, Pencil, Plus, Search, ShieldQuestion, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/creatory/api'
 import { useSession } from '@/lib/creatory/session'
@@ -16,10 +17,27 @@ const KEY = ['owned-items']
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 const monthLabel = (ym) => (ym ? new Date(`${ym}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : null)
 
-export default function MyStuff() {
-  const list = useQuery({ queryKey: KEY, queryFn: () => api.listOwnedItems() })
+export default function MyStuff({ job } = {}) {
+  const { user } = useSession()
+  const asDemo = user?.method === 'demo' && user.creator_id ? { creator_id: user.creator_id } : {}
+  const list = useQuery({ queryKey: [...KEY, asDemo.creator_id ?? 'me'], queryFn: () => api.listOwnedItems(asDemo) })
   const [editing, setEditing] = useState(null) // null | 'new' | item
   const items = list.data?.items ?? []
+  const navigate = useNavigate()
+  // Came from "I own this" on a job: open the add form with that job's product.
+  const fromJob = useQuery({ queryKey: ['public-posting', job], queryFn: () => api.getPublicPosting({ posting_id: job }), enabled: !!job })
+  const jobProduct = fromJob.data?.posting?.product ?? fromJob.data?.product ?? null
+  const preset = jobProduct?.id ? { ...jobProduct, brand: fromJob.data?.posting?.brand ?? fromJob.data?.brand ?? null, variants: [] } : null
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || !preset || !list.data) return
+    opened.current = true
+    if (!items.some((i) => i.product?.id === preset.id)) setEditing('new')
+  }, [preset, list.data, items])
+  const closeEditor = (added) => {
+    setEditing(null)
+    if (added === true && job) navigate({ to: '/creator/marketplace/$campaignId', params: { campaignId: job } })
+  }
 
   return (
     <AppPage
@@ -47,7 +65,7 @@ export default function MyStuff() {
           ))}
         </ul>
       )}
-      <ItemEditor item={editing === 'new' ? null : editing} open={!!editing} onClose={() => setEditing(null)} />
+      <ItemEditor item={editing === 'new' ? null : editing} preset={editing === 'new' ? preset : null} open={!!editing} onClose={closeEditor} />
     </AppPage>
   )
 }
@@ -210,7 +228,7 @@ function useDebounced(value, ms = 300) {
   return v
 }
 
-function ItemEditor({ item, open, onClose }) {
+function ItemEditor({ item, preset, open, onClose }) {
   const qc = useQueryClient()
   const { refresh } = useSession()
   const [q, setQ] = useState('')
@@ -225,12 +243,12 @@ function ItemEditor({ item, open, onClose }) {
     if (!open) return
     setQ('')
     setError(null)
-    setProduct(item?.product ?? null)
-    setLabel(item?.item_label ?? '')
+    setProduct(item?.product ?? preset ?? null)
+    setLabel(item?.item_label ?? preset?.title ?? '')
     setVariant(item?.variant_label ?? '')
     setSince(item?.owned_since ?? '')
     setVisibility(item?.visibility ?? 'brands_applied')
-  }, [open, item])
+  }, [open, item, preset])
 
   const term = useDebounced(q.trim())
   const search = useQuery({ queryKey: ['search-products', term], queryFn: () => api.searchProducts({ q: term }), enabled: open && term.length >= 2 })
@@ -245,7 +263,7 @@ function ItemEditor({ item, open, onClose }) {
       qc.invalidateQueries({ queryKey: KEY })
       refresh()
       toast.success(item ? 'Saved' : 'Added to My stuff')
-      onClose()
+      onClose(!item)
     },
     onError: setError,
   })

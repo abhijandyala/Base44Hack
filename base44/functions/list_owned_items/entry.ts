@@ -1,14 +1,23 @@
-import { getUser, requireSignedIn } from "../../shared/access.ts";
-import { handle } from "../../shared/response.ts";
+import { allowFields, getUser } from "../../shared/access.ts";
+import { ApiError, handle } from "../../shared/response.ts";
+import { DEMO_CREATOR_ID, creatorForRead } from "../../shared/v1/creator-read.ts";
 import { activeItems, LIVE_SUBMISSION, ownedOut, productCard } from "../../shared/v1/creator-profile.ts";
 
 // My stuff: the caller's own items, newest first, with the linked product (if any)
-// and whether a live submission uses each one (then it can't be removed).
-export default handle(async ({ req }) => {
-  const caller = requireSignedIn(await getUser(req));
+// and whether a live submission uses each one (then it can't be removed). The
+// localhost demo creator id (off live only) reads its seeded items.
+export default handle(async ({ req, input }) => {
+  const caller = await getUser(req);
+  const data = allowFields(input ?? {}, ["creator_id"]);
+  let creator;
+  if (typeof data.creator_id === "string" && DEMO_CREATOR_ID.test(data.creator_id)) {
+    creator = (await creatorForRead(caller, req, data.creator_id)).creator;
+  } else {
+    if (!caller.is_signed_in) throw new ApiError("unauthorized", "Sign in to continue.");
+    [creator] = await caller.base44.asServiceRole.entities.CreatorProfile.filter({ user_id: caller.user_id });
+    if (!creator) return { items: [] };
+  }
   const db = caller.base44.asServiceRole.entities;
-  const [creator] = await db.CreatorProfile.filter({ user_id: caller.user_id });
-  if (!creator) return { items: [] };
   const items = activeItems(await db.Ownership.filter({ creator_id: creator.id }, "-created_date", 500));
   const productIds = [...new Set(items.map((o) => o.product_id).filter(Boolean))];
   const products = productIds.length ? await db.BrandProduct.filter({ id: { $in: productIds } }, undefined, 500) : [];

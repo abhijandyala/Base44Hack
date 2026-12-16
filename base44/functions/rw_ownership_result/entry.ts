@@ -1,6 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { verifyFromRailway } from "../../shared/railway.ts";
-import { notify } from "../../shared/v1/notify.ts";
+import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
 const OID = /^[0-9a-f]{24}$/i;
 const reply = (status, body) => Response.json(body, { status });
@@ -46,7 +46,7 @@ export default async (req) => {
   if (verified && !item.is_demo) {
     const [creator] = await db.CreatorProfile.filter({ id: item.creator_id });
     if (creator?.user_id) {
-      await notify(caller, { user_id: creator.user_id, event: "ownership_verified", data: { item_label: item.item_label } }).catch((e) => console.warn(`rw_ownership_result: notify failed (${e?.message})`));
+      await notify(caller, { user_id: creator.user_id, event: "ownership_verified", data: { item_label: item.item_label }, app_url: appUrlFrom(req) }).catch((e) => console.warn(`rw_ownership_result: notify failed (${e?.message})`));
     }
   }
   return Response.json({ data: { ok: true, status: verified ? "verified" : "needs_admin" } });
