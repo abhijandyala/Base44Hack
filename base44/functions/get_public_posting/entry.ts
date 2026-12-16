@@ -18,18 +18,20 @@ export default handle(async ({ req, input }) => {
   const posting = await getById(db.Posting, data.posting_id);
   if (!posting || (posting.is_demo && marketContext(caller, req).isLive)) throw new ApiError("not_found", "This job isn't open.");
   const [brand, product] = await Promise.all([getById(db.Brand, posting.brand_id), getById(db.BrandProduct, posting.product_id)]);
-  if (!isListed(posting, brand)) throw new ApiError("not_found", "This job isn't open.");
-
   // The localhost demo creator (creator_maya…) reads as that seeded creator off live.
   const demoCreator = typeof data.creator_id === "string" && DEMO_CREATOR_ID.test(data.creator_id) && !marketContext(caller, req).isLive;
+  const [creator] = caller.is_signed_in || demoCreator
+    ? await db.CreatorProfile.filter(demoCreator ? { user_id: `demo:${data.creator_id}`, is_demo: true } : { user_id: caller.user_id })
+    : [];
+  const subs = creator ? await db.Submission.filter({ posting_id: posting.id, creator_id: creator.id }, "-created_date", 20) : [];
+  // A creator with a video on the job still sees it once it's full or picking.
+  const stillMine = subs.some((s) => MINE.includes(s.status)) && posting.status !== "draft" && brand?.status === "active";
+  if (!isListed(posting, brand) && !stillMine) throw new ApiError("not_found", "This job isn't open.");
+
   const viewer = { signed_in: caller.is_signed_in || demoCreator };
   if (caller.is_signed_in || demoCreator) {
-    const [creator] = await db.CreatorProfile.filter(demoCreator ? { user_id: `demo:${data.creator_id}`, is_demo: true } : { user_id: caller.user_id });
     if (creator) {
-      const [items, subs] = await Promise.all([
-        db.Ownership.filter({ creator_id: creator.id }, "-created_date", 200),
-        db.Submission.filter({ posting_id: posting.id, creator_id: creator.id }, "-created_date", 20),
-      ]);
+      const items = await db.Ownership.filter({ creator_id: creator.id }, "-created_date", 200);
       const job = creatorJob({ posting, brand, product }, { items: liveItems(items), attributes: creator.attributes ?? [], submissions: [] });
       viewer.owns_item = job.owns_item;
       viewer.ownership_id = job.ownership_id;

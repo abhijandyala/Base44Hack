@@ -1,0 +1,15 @@
+import { allowFields, getUser, requireCreator, requireSignedIn } from "../../shared/access.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
+import { handle } from "../../shared/response.ts";
+import { retrySubmission } from "../../shared/v1/submissions.ts";
+import { videoProvider } from "../../shared/video.ts";
+
+// Sends a new video for a job after a failed check or a change request: attempt n+1
+// in the same spot. Answers like create_video_upload.
+export default handle(async ({ req, input }) => {
+  const caller = requireSignedIn(await getUser(req));
+  await rateLimit(caller, { name: "create_video_upload", limit: 20, windowSeconds: 3600 });
+  const data = allowFields(input, ["submission_id", "duration_s"]);
+  const profile = await requireCreator(caller);
+  return await retrySubmission({ db: caller.base44.asServiceRole.entities, profile, input: data, provider: videoProvider(), corsOrigin: req.headers.get("origin") });
+});

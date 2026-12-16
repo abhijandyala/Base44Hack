@@ -10,6 +10,7 @@ import { api } from '@/lib/creatory/api'
 import { ATTRIBUTE_LABELS, attributeValue } from '@/lib/creatory/attributes'
 import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
+import { ApplyWithVideo } from '../creator/ApplyWithVideo'
 import { Button, ErrorState, Skeleton } from '../ui'
 
 export const JOB_CATEGORIES = [
@@ -343,8 +344,8 @@ function ViewerAction({ viewer, posting }) {
       </Link>
     )
   }
-  if (viewer.my_submission) return <p className={cn(NOTE, 'bg-[#1269C1]/10 text-[#1269C1]')}>You sent a video</p>
-  if (viewer.owns_item === undefined) return <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>Applying opens soon.</p>
+  if (viewer.my_submission) return <ApplyWithVideo viewer={viewer} posting={posting} />
+  if (viewer.owns_item === undefined) return <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>Creators who own it can apply.</p>
   if (!viewer.owns_item) {
     return (
       <div className="space-y-3">
@@ -365,13 +366,17 @@ function ViewerAction({ viewer, posting }) {
         {viewer.proof === 'verified' ? 'You own this · verified' : 'You own this'}
       </p>
       {needsProof ? (
-        <Link to="/creator/stuff" className="block">
+        <Link to="/creator/stuff" search={{ job: posting.id }} className="block">
           <Button variant="outline" size="lg" className="w-full">
             Verify it to apply
           </Button>
         </Link>
       ) : (
-        <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>{viewer.match === 'does_not_meet' ? "This one doesn't fit your details." : 'Applying opens soon.'}</p>
+        viewer.match === 'does_not_meet' ? (
+          <p className={cn(NOTE, 'bg-neutral-900/5 text-neutral-800')}>This one doesn't fit your details.</p>
+        ) : (
+          <ApplyWithVideo viewer={viewer} posting={posting} />
+        )
       )}
     </div>
   )

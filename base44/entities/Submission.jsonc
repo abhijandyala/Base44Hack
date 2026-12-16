@@ -74,9 +74,29 @@
         },
         "height": {
           "type": "integer"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["mux", "dev"]
+        },
+        "file_url": {
+          "type": "string",
+          "description": "Dev video mode: the file in Base44 storage"
+        },
+        "last_event_id": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string",
+          "description": "upload_broken or wrong_length; the creator uploads again"
         }
       },
       "description": "Video provider ids (Mux, or dev-mode storage)"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the video arrived"
     },
     "check": {
       "type": "object",

@@ -2,12 +2,15 @@ import { allowFields, getUser, requireCreator, requireSignedIn } from "../../sha
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { pendingFor } from "../../shared/v1/intro-video.ts";
+import { callRailway } from "../../shared/railway.ts";
+import { startSubmission } from "../../shared/v1/submissions.ts";
 import { durationOk, passthroughFor, videoProvider } from "../../shared/video.ts";
 
 const bad = (field, message, reason) => new ApiError("invalid_input", message, { reason, field_errors: [{ field, message }] });
 const dim = (v) => (v === undefined || v === null ? null : Number.isInteger(v) && v > 0 && v <= 10000 ? v : NaN);
 
-// Starts a video upload. Phase 4: purpose "intro" (10-20 s, upright). Mux mode
+// Starts a video upload: purpose "intro" (10-20 s, upright) or "submission" (Phase 5,
+// 10-60 s, see shared/v1/submissions.ts). Mux mode
 // returns a one-time upload_url the phone PUTs the file to; dev mode returns no URL,
 // and the browser uploads with UploadFile and calls complete_video_upload. The
 // current intro stays on the profile until the new one is ready.
@@ -15,8 +18,19 @@ export default handle(async ({ req, input }) => {
   const caller = requireSignedIn(await getUser(req));
   await rateLimit(caller, { name: "create_video_upload", limit: 20, windowSeconds: 3600 });
   const data = allowFields(input, ["purpose", "duration_s", "width", "height", "posting_id", "ownership_id"]);
-  if (data.purpose === "submission") throw new ApiError("invalid_input", "Applying with a video isn't open yet.", { reason: "not_available_yet" });
-  if (data.purpose !== "intro") throw bad("purpose", "purpose must be intro.");
+  if (data.purpose === "submission") {
+    // Applying with a video (Phase 5): takes a spot, the upload must arrive within 24 h.
+    const profile = await requireCreator(caller);
+    return await startSubmission({
+      db: caller.base44.asServiceRole.entities,
+      profile,
+      input: data,
+      provider: videoProvider(),
+      railway: callRailway,
+      corsOrigin: req.headers.get("origin"),
+    });
+  }
+  if (data.purpose !== "intro") throw bad("purpose", "purpose must be intro or submission.");
   if (!durationOk("intro", data.duration_s)) throw bad("duration_s", "Your intro needs to be 10 to 20 seconds.", "wrong_length");
   const width = dim(data.width);
   const height = dim(data.height);

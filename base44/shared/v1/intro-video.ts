@@ -4,6 +4,7 @@
 // event for an older upload changes nothing.
 
 import { durationOk, readPassthrough } from "../video.ts";
+import { applySubmissionMuxEvent } from "./submissions.ts";
 
 export const PENDING_HOURS = 6;
 
@@ -41,7 +42,8 @@ export async function applyMuxEvent(db, event) {
   const passthrough = isUpload ? data.new_asset_settings?.passthrough : data.passthrough;
   const target = readPassthrough(passthrough);
   if (!target) return { ignored: "no_passthrough" };
-  if (target.purpose !== "intro") return { ignored: "not_intro" }; // submissions: Phase 5
+  if (target.purpose === "submission") return applySubmissionMuxEvent(db, event);
+  if (target.purpose !== "intro") return { ignored: "not_intro" };
 
   const profile = (await db.CreatorProfile.filter({ id: target.id }))[0];
   if (!profile) return { ignored: "no_profile" };

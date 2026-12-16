@@ -369,6 +369,19 @@ await t("list_owned_items", "anon", "signed out, no demo id", "401", {});
 await t("list_owned_items", "anon", "signed out, a real creator id is ignored", "401", { creator_id: SC });
 const openPosting = (await E.Posting.filter({ status: "open" }, "-created_date", 1))[0];
 await t("get_public_posting", "anon", "job data carries the product id for I own this", "ok", { posting_id: openPosting?.id }, (r) => (/^[0-9a-f]{24}$/.test(r.data.posting?.product?.id ?? "") ? null : "no product id"));
+// Phase 5 card 1: applying with a video. Another creator's submission is not found;
+// signed-out callers get nothing; a stranger's draft job can't be applied to.
+const strangerSub = await one(E.Submission, { creator_id: SC, status: "checking" }, { posting_id: "0".repeat(24), brand_id: SB, creator_id: SC, attempt: 1, status: "checking", price_cents: 2500, fee_cents: 0, money_state: "none" });
+const strangerDraft = await one(E.Posting, { brand_id: SB, status: "draft" }, { brand_id: SB, product_id: "0".repeat(24), question_id: "0".repeat(24), status: "draft", price_cents: 2500, fee_cents: 0, answers_wanted: 1, deadline_at: new Date(Date.now() + 30 * 86400_000).toISOString(), match: [] });
+await t("retry_submission", "anon", "signed out", "401", { submission_id: strangerSub.id, duration_s: 20 });
+await t("withdraw_submission", "anon", "signed out", "401", { submission_id: strangerSub.id });
+await t("retry_submission", "me", "another creator's video", "404", { submission_id: strangerSub.id, duration_s: 20 });
+await t("withdraw_submission", "me", "another creator's video", "404", { submission_id: strangerSub.id });
+await t("complete_video_upload", "me", "another creator's video", "404", { submission_id: strangerSub.id, upload_id: "dev_x", file_url: "https://base44.app/x.mp4" });
+await t("create_video_upload", "anon", "apply signed out", "401", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 20 });
+await t("create_video_upload", "me", "apply to another brand's draft job", "404", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 20 });
+await t("create_video_upload", "me", "apply with a 5 s video", "400", { purpose: "submission", posting_id: strangerDraft.id, ownership_id: "0".repeat(24), duration_s: 5 });
+
 await t("list_marketplace", "me", "my jobs: ranked, with match, no money fields", "ok", { limit: 50 }, (r) => {
   const items = r.data.items ?? [];
   if (items.some((i: any) => "fee_cents" in i || "funded_cents" in i || "wallet_reserved_cents" in i)) return "leaked money fields";
