@@ -195,6 +195,26 @@ await t("create_brand", "extra", "new brand + active, wallet, demo, widget key",
   const b = r.data.brand ?? r.data;
   return b.wallet_available_cents || b.is_demo || b.widget_key === "sec_fixed_key" || b.status === "active" ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
 });
+// Phase 3 card 1: brand and team functions
+const [myOwner] = await E.BrandMember.filter({ user_id: me.id, role: "owner", status: "active" });
+const MB = myOwner?.brand_id;
+const [strangerMember] = await E.BrandMember.filter({ brand_id: SB, user_id: STRANGER_USER });
+const before = MB ? (await E.Brand.filter({ id: MB }))[0] : null;
+await t("update_brand", "anon", "edit a brand, signed out", "401", { brand_id: SB, name: "x" });
+await t("update_brand", "wrong", "edit another brand", "403", { brand_id: SB, name: "Hijacked" });
+await t("update_brand", "extra", "own brand + suspended, wallet, widget key, demo", "ok", { brand_id: MB, name: before?.name, status: "suspended", wallet_available_cents: 9_999_999, widget_key: "sec_fixed_key", is_demo: true }, async () => {
+  const [b] = await E.Brand.filter({ id: MB });
+  return b.status === "suspended" || b.wallet_available_cents || b.widget_key === "sec_fixed_key" || b.is_demo ? `protected field stuck: ${JSON.stringify(b).slice(0, 200)}` : null;
+});
+await t("get_brand", "wrong", "another brand's team and widget key", "ok", { brand_id: SB }, (r) => (r.data.members || r.data.widget ? "saw another brand's team or widget key" : null));
+await t("invite_brand_member", "anon", "invite, signed out", "401", { brand_id: SB, email: "a@example.com" });
+await t("invite_brand_member", "wrong", "invite into another brand", "403", { brand_id: SB, email: "a@example.com" });
+await t("invite_brand_member", "extra", "invite someone as owner", "400", { brand_id: MB, email: "sec-owner@example.invalid", role: "owner" });
+await t("accept_brand_invite", "anon", "accept, signed out", "401", { token: "x".repeat(32) });
+await t("accept_brand_invite", "wrong", "made-up invite token", "404", { token: "x".repeat(32) });
+await t("remove_brand_member", "anon", "remove, signed out", "401", { brand_id: SB, member_id: strangerMember?.id });
+await t("remove_brand_member", "wrong", "remove someone from another brand", "403", { brand_id: SB, member_id: strangerMember?.id });
+await t("remove_brand_member", "extra", "remove another brand's member via own brand", "404", { brand_id: MB, member_id: strangerMember?.id });
 await t("save_creator_profile", "anon", "save a profile, signed out", "401", { first_name: "x" });
 await t("save_creator_profile", "extra", "own profile + stats, earnings, payouts, user_id", "ok", { first_name: "Staging", stats: { approved: 99 }, earnings: { paid: 999999 }, payouts_ready: true, user_id: STRANGER_USER, is_demo: true }, async () => {
   const [p] = await E.CreatorProfile.filter({ id: STAGING_CREATOR });

@@ -1,6 +1,6 @@
-// /join?side=brand|creator — the smallest setup for a real account (Phase 2).
-// Brand: name + website → create_brand. Creator: first name + photo → save_creator_profile.
-// Phases 3 and 4 replace this with the full brand and creator onboarding.
+// /join?side=brand|creator — setup for a real account.
+// Brand (Phase 3): BrandSetup — website → confirm the basics → invite the team.
+// Creator (Phase 2): first name + photo → save_creator_profile; Phase 4 replaces it.
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowRight, Camera } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -8,6 +8,7 @@ import { api } from '@/lib/creatory/api'
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { Logo, SideSwitcher } from '../shell'
 import { Button, Field, inputClass, Spinner } from '../ui'
+import BrandSetup from './BrandSetup'
 
 export default function JoinPage() {
   const search = useSearch({ strict: false })
@@ -37,58 +38,29 @@ export default function JoinPage() {
 
   return (
     <div className="creatory-bg flex min-h-screen flex-col text-neutral-900">
-      <header className="flex h-[72px] items-center justify-between px-5 sm:px-8">
+      <header className="flex h-[72px] items-center justify-between px-5 sm:px-8 lg:px-12">
         <Logo />
         <SideSwitcher />
       </header>
-      <main id="main" className="grid flex-1 place-items-center px-5 py-10 sm:px-8">
-        <div className="w-full max-w-[520px]">
-          <h1 className="text-[40px] font-medium leading-[1.08] tracking-tight text-neutral-950">
-            {side === 'brand' ? 'Set up your brand' : 'Set up your creator profile'}
-          </h1>
-          <div className="mt-8 rounded-card border border-white/80 bg-white/90 p-6 shadow-sm">
-            {side === 'brand' ? <BrandForm onDone={done} /> : <CreatorForm user={user} onDone={done} />}
+      <main id="main" className="flex flex-1 flex-col px-5 pb-16 pt-6 sm:px-8 lg:px-12">
+        {side === 'brand' ? (
+          <BrandSetup existing={user.brands?.find((b) => b.status === 'onboarding') ?? null} onDone={done} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-6">
+              <h1 className="text-[40px] font-medium leading-[1.08] tracking-tight text-neutral-950 sm:text-[56px]">Set up your creator profile</h1>
+              <div className="rounded-card border border-white/80 bg-white/90 p-6 shadow-sm">
+                <CreatorForm user={user} onDone={done} />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </main>
     </div>
   )
 }
 
 const fieldError = (error, field) => error?.field_errors?.[field] ?? null
-
-function BrandForm({ onDone }) {
-  const [values, setValues] = useState({ name: '', website_url: '' })
-  const [error, setError] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }))
-  const submit = async (e) => {
-    e.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      await api.createBrand({ name: values.name.trim(), website_url: values.website_url.trim() })
-      await onDone()
-    } catch (err) {
-      setError(err)
-      setSaving(false)
-    }
-  }
-  return (
-    <form onSubmit={submit} noValidate className="space-y-4">
-      <Field label="Brand name" error={fieldError(error, 'name')} required>
-        {(props) => <input {...props} value={values.name} onChange={set('name')} maxLength={80} autoComplete="organization" placeholder="Trailhead Gear" className={inputClass} />}
-      </Field>
-      <Field label="Website" error={fieldError(error, 'website_url')} required>
-        {(props) => <input {...props} value={values.website_url} onChange={set('website_url')} inputMode="url" autoComplete="url" placeholder="trailheadgear.com" className={inputClass} />}
-      </Field>
-      {error && !error.field_errors?.name && !error.field_errors?.website_url && <p className="text-[15px] text-red-600">{error.message}</p>}
-      <Button type="submit" variant="black" size="lg" className="w-full" loading={saving} rightIcon={ArrowRight} disabled={!values.name.trim() || !values.website_url.trim()}>
-        Create brand
-      </Button>
-    </form>
-  )
-}
 
 function CreatorForm({ user, onDone }) {
   const [firstName, setFirstName] = useState(user.has_creator ? user.name : (user.name || '').split(/[\s@]/)[0])

@@ -33,13 +33,14 @@ export function sessionFromMe(me, preferredRole) {
     role,
     brand_id: brand?.brand_id ?? null,
     brand_name: brand?.name ?? null,
+    brand_status: brand?.status ?? null,
     brands: me.brands,
     creator_id: creator?.id ?? null,
     creator_status: creator?.status ?? null,
     photo_url: creator?.photo_url ?? null,
     has_brand,
     has_creator,
-    onboarded: role === 'brand' ? has_brand : creator?.status === 'active',
+    onboarded: role === 'brand' ? has_brand && brand.status !== 'onboarding' : creator?.status === 'active',
     unread: me.unread,
     is_admin: me.user.role === 'admin',
     method: 'base44',
@@ -124,7 +125,7 @@ export function SessionProvider({ children }) {
       // Switches between brand and creator on one login. Returns the new session.
       switchSide: async (side) => {
         if (!user || user.method === 'demo') return persistDemo(user ? { ...DEMO_ACCOUNTS[side] } : null)
-        const next = { ...user, role: side, onboarded: side === 'brand' ? user.has_brand : user.creator_status === 'active' }
+        const next = { ...user, role: side, onboarded: side === 'brand' ? user.has_brand && user.brand_status !== 'onboarding' : user.creator_status === 'active' }
         setRealUser(next)
         api.updateMe({ active_mode: side }).catch(() => {})
         return next

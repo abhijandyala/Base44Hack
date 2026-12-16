@@ -70,6 +70,17 @@ export function hasLogoMark(brandId) {
 
 export default function BrandMark({ brand, size = 32, className }) {
   const mark = MARKS[brand?.id]
+  if (!mark && brand?.logo_url) {
+    return (
+      <img
+        src={brand.logo_url}
+        alt=""
+        aria-hidden
+        className={cn('shrink-0 rounded-[28%] bg-white object-contain', className)}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
   if (!mark) {
     return (
       <span

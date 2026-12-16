@@ -1,5 +1,52 @@
+import { getById, getUser, isRecordId } from "../../shared/access.ts";
 import { runMarket } from "../../shared/market/run.ts";
 import { handle } from "../../shared/response.ts";
+import { brandOut, marketProfile, memberOut, widgetOut } from "../../shared/v1/brand.ts";
+import { appUrlFrom } from "../../shared/v1/notify.ts";
 
-// Marketplace function (see docs/frontend.md and docs/backend.md "Marketplace").
-export default handle(({ req, input }) => runMarket("get_brand", req, input));
+// v1 (api-contract §2 Phase 3): a team member of a real brand gets
+// { brand, members, widget }. brand also carries the marketplace profile
+// (description, niches, domain) the old Settings form still edits.
+// Anyone else — creators looking at a brand they message, demo brands, the
+// public — gets the marketplace's public card { brand } exactly as before.
+export default handle(async ({ req, input }) => {
+  const brand_id = input?.brand_id;
+  const caller = await getUser(req);
+  if (caller && isRecordId(brand_id)) {
+    const db = caller.base44.asServiceRole.entities;
+    const brand = await getById(db.Brand, brand_id);
+    if (brand && !brand.is_demo && brand.status !== "suspended") {
+      const [me] = await db.BrandMember.filter({ brand_id, user_id: caller.user_id, status: "active" });
+      if (me) {
+        const rows = await db.BrandMember.filter({ brand_id });
+        const members = rows
+          .filter((m) => m.status !== "removed")
+          .sort((a, b) => (a.status === b.status ? 0 : a.status === "active" ? -1 : 1))
+          .map(memberOut);
+        const profile = await marketProfile(db, brand_id);
+        const domain = profile.domain ?? (() => {
+          try {
+            return new URL(brand.website_url).hostname.replace(/^www\./, "");
+          } catch {
+            return null;
+          }
+        })();
+        return {
+          brand: {
+            ...brandOut(brand, me.role),
+            id: brand.id,
+            description: profile.description,
+            niches: profile.niches,
+            domain,
+            logo_color: brand.colors?.primary ?? "#1269C1",
+            is_verified: false,
+          },
+          members,
+          me: { member_id: me.id, role: me.role },
+          widget: widgetOut(brand, appUrlFrom(req)),
+        };
+      }
+    }
+  }
+  return runMarket("get_brand", req, input);
+});

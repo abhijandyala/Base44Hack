@@ -1,8 +1,10 @@
-// Brand Settings: pill tabs for Company profile form (saveBrand), read-only Team, and Account (sign out).
+// Brand Settings: Company (update_brand for name, logo, color, category; save_brand for the
+// marketplace description and niches until MarketRecord retires), Team (invite, copy link, remove),
+// and Account (sign out). Demo brands keep the old save_brand-only form.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Building2, Check, Globe, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
+import { Building2, Check, Globe, ImagePlus, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -10,7 +12,8 @@ import { api } from '@/lib/creatory/api'
 import { CATEGORIES } from '@/lib/creatory/fixtures'
 import { useSession } from '@/lib/creatory/session'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton } from '@/components/creatory/ui'
+import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputClass, Modal, Pill, Skeleton, Spinner } from '@/components/creatory/ui'
+import { BRAND_CATEGORIES, InviteRow } from '@/components/creatory/join/BrandSetup'
 
 const PALETTE = ['#0A0A0A', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#E58FB0', '#EF4444', '#F59E0B', '#22C55E', '#2F6B4F', '#0EA5E9', '#7C4A2D']
 
@@ -28,7 +31,7 @@ function IconTile({ icon: Icon }) {
   )
 }
 
-const toForm = (b) => ({ name: b?.name ?? '', domain: b?.domain ?? '', description: b?.description ?? '', niches: b?.niches ?? [], logo_color: b?.logo_color ?? PALETTE[1] })
+const toForm = (b) => ({ name: b?.name ?? '', domain: b?.domain ?? '', description: b?.description ?? '', niches: b?.niches ?? [], logo_color: b?.logo_color ?? PALETTE[1], logo_url: b?.logo_url ?? null, category: b?.category ?? '' })
 
 function validate(f) {
   const e = {}
@@ -47,7 +50,7 @@ export default function BrandSettings() {
   const q = useQuery({ queryKey: ['brand', { brand_id }], queryFn: () => api.getBrand({ brand_id }), enabled: !!brand_id })
 
   return (
-    <AppPage title="Settings" subtitle="Your brand profile, team and account.">
+    <AppPage title="Settings">
       <div className="space-y-5 pb-10">
         <div role="tablist" aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1">
           {SECTIONS.map((t) => (
@@ -71,7 +74,7 @@ export default function BrandSettings() {
               ) : (
                 <CompanyForm brand={q.data.brand} />
               ))}
-            {active === 'team' && <TeamCard user={user} brand={q.data?.brand} />}
+            {active === 'team' && <TeamCard user={user} data={q.data} />}
             {active === 'account' && <DangerZone user={user} />}
           </motion.div>
         </AnimatePresence>
@@ -82,6 +85,9 @@ export default function BrandSettings() {
 
 function CompanyForm({ brand }) {
   const qc = useQueryClient()
+  const isV1 = !!brand.brand_id
+  const canEdit = !isV1 || ['owner', 'admin'].includes(brand.role)
+  const [uploading, setUploading] = useState(false)
   const initial = useMemo(() => toForm(brand), [brand])
   const [form, setForm] = useState(initial)
   const [touched, setTouched] = useState(false)
@@ -92,7 +98,11 @@ function CompanyForm({ brand }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
 
   const save = useMutation({
-    mutationFn: (fields) => api.saveBrand({ brand_id: brand.id, ...fields }),
+    mutationFn: async ({ name, domain, description, niches, logo_color, logo_url, category }) => {
+      if (!isV1) return api.saveBrand({ brand_id: brand.id, name, domain, description, niches, logo_color })
+      await api.updateBrand({ brand_id: brand.id, name, logo_url, colors: { ...(brand.colors ?? {}), primary: logo_color.toLowerCase() }, ...(category ? { category } : {}) })
+      return api.saveBrand({ brand_id: brand.id, description, niches })
+    },
     onSuccess: () => {
       toast.success('Company profile saved')
       setTouched(false)
@@ -109,7 +119,25 @@ function CompanyForm({ brand }) {
       document.querySelector('[aria-invalid="true"]')?.focus()
       return
     }
-    save.mutate({ name: form.name.trim(), domain: form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''), description: form.description.trim(), niches: form.niches, logo_color: form.logo_color })
+    save.mutate({ name: form.name.trim(), domain: form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''), description: form.description.trim(), niches: form.niches, logo_color: form.logo_color, logo_url: form.logo_url, category: form.category })
+  }
+
+  const upload = async (file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.size > 2_000_000) {
+      toast.error('Use a PNG, JPG or WebP under 2 MB.')
+      return
+    }
+    setUploading(true)
+    try {
+      const { base44 } = await import('@/api/base44Client')
+      const { file_url } = await base44.integrations.Core.UploadFile({ file })
+      set({ logo_url: file_url })
+    } catch {
+      toast.error("That logo didn't upload. Try again.")
+    } finally {
+      setUploading(false)
+    }
   }
 
   const website = form.domain.trim().replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -118,11 +146,19 @@ function CompanyForm({ brand }) {
       <form id="settings-company" onSubmit={submit} noValidate className={cn(PANEL, 'divide-y divide-neutral-900/5 px-5 sm:px-6')}>
         <section className="flex flex-wrap items-center gap-5 py-5 sm:py-6">
           <motion.div key={form.logo_color} initial={{ scale: 0.9 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}>
-            <BrandLogo brand={{ name: form.name || brand.name, logo_color: form.logo_color }} size={72} className="rounded-inner" />
+            <BrandLogo brand={{ id: brand.id, name: form.name || brand.name, logo_color: form.logo_color, logo_url: form.logo_url }} size={72} className="rounded-inner" />
           </motion.div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-medium tracking-tight text-neutral-950">Brand logo</h2>
-            <p className="mb-3 text-[13px] text-neutral-500">Your mark on this color appears on every listing.</p>
+            <h2 className="mb-3 text-lg font-medium tracking-tight text-neutral-950">Brand logo</h2>
+            {isV1 && canEdit && (
+              <label className="mb-3 inline-flex cursor-pointer">
+                <span className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-900/10 bg-white px-4 text-sm font-medium text-neutral-950 hover:border-[#1269C1]">
+                  {uploading ? <Spinner className="size-4" /> : <ImagePlus className="size-4" aria-hidden />}
+                  {form.logo_url ? 'Change logo' : 'Upload logo'}
+                </span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+              </label>
+            )}
             <div role="radiogroup" aria-label="Logo color" className="flex flex-wrap gap-2">
               {PALETTE.map((c) => {
                 const on = form.logo_color.toLowerCase() === c.toLowerCase()
@@ -137,18 +173,27 @@ function CompanyForm({ brand }) {
         </section>
 
         <section className="space-y-4 py-5 sm:py-6">
-          <div>
-            <h2 className="text-lg font-medium tracking-tight text-neutral-950">Company details</h2>
-            <p className="text-[13px] text-neutral-500">Your name, website and what you sell.</p>
-          </div>
+          <h2 className="text-lg font-medium tracking-tight text-neutral-950">Company details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Company name" required error={errors.name}>
               {(p) => <input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} className={cn(inputClass, 'rounded-full')} />}
             </Field>
             <Field label="Website" error={errors.domain}>
-              {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" className={cn(inputClass, 'rounded-full')} />}
+              {(p) => <input {...p} value={form.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="yourbrand.com" inputMode="url" readOnly={isV1} className={cn(inputClass, 'rounded-full', isV1 && 'bg-neutral-50 text-neutral-500')} />}
             </Field>
-            <Field label="Description" hint="One or two sentences creators will read on your listings." error={errors.description} className="sm:col-span-2">
+            {isV1 && (
+              <fieldset className="sm:col-span-2">
+                <legend className="mb-2 text-sm font-medium text-neutral-950">What you sell</legend>
+                <div className="flex flex-wrap gap-2">
+                  {BRAND_CATEGORIES.map((c) => (
+                    <Chip key={c.value} selected={form.category === c.value} onClick={() => set({ category: c.value })}>
+                      {c.label}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <Field label="Description" error={errors.description} className="sm:col-span-2">
               {(p) => (
                 <div>
                   <textarea {...p} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'resize-y rounded-inner')} />
@@ -160,12 +205,9 @@ function CompanyForm({ brand }) {
         </section>
 
         <section className="space-y-3 py-5 sm:py-6">
-          <div>
-            <h2 id="niches-label" className="text-lg font-medium tracking-tight text-neutral-950">
-              Niches <span className="text-red-500">*</span>
-            </h2>
-            <p className="text-[13px] text-neutral-500">Creators in these niches see your campaigns first.</p>
-          </div>
+          <h2 id="niches-label" className="text-lg font-medium tracking-tight text-neutral-950">
+            Niches <span className="text-red-500">*</span>
+          </h2>
           <div role="group" aria-labelledby="niches-label" className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <Chip key={c} selected={form.niches.includes(c)} onClick={() => set({ niches: form.niches.includes(c) ? form.niches.filter((x) => x !== c) : [...form.niches, c] })}>
@@ -177,13 +219,13 @@ function CompanyForm({ brand }) {
         </section>
 
         <div className="flex flex-wrap items-center justify-end gap-2 py-5">
-          {dirty && <p className="mr-auto text-[13px] text-neutral-500">You have unsaved changes</p>}
+
           {dirty && (
             <Button variant="ghost" onClick={() => setForm(initial)} disabled={save.isPending}>
               Discard
             </Button>
           )}
-          <Button type="submit" variant="primary" size="lg" disabled={!dirty} loading={save.isPending}>
+          <Button type="submit" variant="primary" size="lg" disabled={!dirty || !canEdit || uploading} loading={save.isPending}>
             Save changes
           </Button>
         </div>
@@ -192,7 +234,6 @@ function CompanyForm({ brand }) {
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
         <section className={cn(PANEL, 'p-5 sm:p-6')}>
           <h2 className="text-lg font-medium tracking-tight text-neutral-950">Listing profile</h2>
-          <p className="text-[13px] text-neutral-500">What creators see next to your campaigns.</p>
           <dl className="mt-4 space-y-4">
             <div className="flex items-center gap-3">
               <IconTile icon={Building2} />
@@ -216,25 +257,127 @@ function CompanyForm({ brand }) {
   )
 }
 
-function TeamCard({ user, brand }) {
+function TeamCard({ user, data }) {
+  const qc = useQueryClient()
+  const brand = data?.brand
+  const members = data?.members
+  const isOwner = data?.me?.role === 'owner'
+  const canInvite = ['owner', 'admin'].includes(data?.me?.role)
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState('member')
+  const [links, setLinks] = useState({})
+  const [confirm, setConfirm] = useState(null)
+  const invite = useMutation({
+    mutationFn: () => api.inviteBrandMember({ brand_id: brand.brand_id, email: email.trim(), role }),
+    onSuccess: ({ member, invite_path }) => {
+      setLinks((l) => ({ ...l, [member.id]: new URL(invite_path, window.location.origin).toString() }))
+      setEmail('')
+      toast.success(`Invite sent to ${member.email}`)
+      qc.invalidateQueries({ queryKey: ['brand'] })
+    },
+    onError: (err) => toast.error(err.field_errors?.email ?? err.message),
+  })
+  const remove = useMutation({
+    mutationFn: (m) => api.removeBrandMember({ brand_id: brand.brand_id, member_id: m.id }),
+    onSuccess: () => {
+      setConfirm(null)
+      qc.invalidateQueries({ queryKey: ['brand'] })
+    },
+    onError: (err) => toast.error(err.message),
+  })
+
+  // Demo brands (and the read-only fallback) show just you.
+  if (!members) {
+    return (
+      <section id="settings-team" className={cn(PANEL, 'p-6')}>
+        <h2 className="text-lg font-medium tracking-tight text-neutral-950">Team</h2>
+        <ul className="mt-4 divide-y divide-neutral-900/5">
+          <li className="flex items-center gap-4 py-3">
+            <Avatar name={user.name} color="#0A0A0A" size={40} />
+            <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-neutral-950">{user.name}</p>
+            <Pill tone="dark">Owner</Pill>
+          </li>
+        </ul>
+      </section>
+    )
+  }
+
+  const active = members.filter((m) => m.status === 'active')
+  const invited = members.filter((m) => m.status === 'invited')
   return (
-    <section id="settings-team" className={cn(PANEL, 'max-w-3xl p-5 sm:p-6')}>
-      <h2 className="text-lg font-medium tracking-tight text-neutral-950">Team</h2>
-      <p className="text-[13px] text-neutral-500">People who can manage {brand?.name ?? 'this brand'}.</p>
-      <ul className="mt-4 divide-y divide-neutral-900/5">
-        <li className="flex items-center gap-3 py-3">
-          <Avatar name={user.name} color="#0A0A0A" size={40} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-neutral-950">
-              {user.name} <span className="font-normal text-neutral-500">(you)</span>
-            </p>
-            <p className="truncate text-xs text-neutral-500">{user.email}</p>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <section id="settings-team" className={cn(PANEL, 'p-6')}>
+        <h2 className="text-lg font-medium tracking-tight text-neutral-950">Team</h2>
+        <ul className="mt-4 divide-y divide-neutral-900/5">
+          {active.map((m) => (
+            <li key={m.id} className="flex items-center gap-4 py-3">
+              <Avatar name={m.email} color="#1269C1" size={40} />
+              <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-neutral-950">
+                {m.email}
+                {m.id === data.me.member_id && <span className="font-normal text-neutral-500"> (you)</span>}
+              </p>
+              <Pill tone={m.role === 'owner' ? 'dark' : 'neutral'}>{m.role === 'owner' ? 'Owner' : m.role === 'admin' ? 'Admin' : 'Member'}</Pill>
+              {isOwner && m.id !== data.me.member_id && (
+                <Button variant="ghost" size="sm" onClick={() => setConfirm(m)}>
+                  Remove
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {invited.length > 0 && (
+          <div className="mt-6 space-y-4">
+            <h3 className="text-[15px] font-medium text-neutral-950">Invited</h3>
+            {invited.map((m) => (
+              <InviteRow key={m.id} member={{ ...m, link: links[m.id] }} onRemove={isOwner ? () => remove.mutate(m) : undefined} removing={remove.isPending && remove.variables?.id === m.id} />
+            ))}
           </div>
-          <Pill tone="dark">Owner</Pill>
-        </li>
-      </ul>
-      <p className="mt-2 text-xs text-neutral-500">Inviting teammates is coming soon.</p>
-    </section>
+        )}
+      </section>
+      {canInvite && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            invite.mutate()
+          }}
+          noValidate
+          className={cn(PANEL, 'space-y-4 self-start p-6')}
+        >
+          <h2 className="text-lg font-medium tracking-tight text-neutral-950">Invite someone</h2>
+          <Field label="Email">
+            {(p) => <input {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={cn(inputClass, 'rounded-full')} />}
+          </Field>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
+            {['member', 'admin'].map((r) => (
+              <Chip key={r} role="radio" aria-checked={role === r} selected={role === r} onClick={() => setRole(r)}>
+                {r === 'admin' ? 'Admin' : 'Member'}
+              </Chip>
+            ))}
+          </div>
+          <Button type="submit" variant="primary" className="w-full" loading={invite.isPending} disabled={!email.trim()}>
+            Send invite
+          </Button>
+        </form>
+      )}
+      <Modal
+        open={!!confirm}
+        onClose={() => setConfirm(null)}
+        title={`Remove ${confirm?.email ?? ''}?`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConfirm(null)}>
+              Keep
+            </Button>
+            <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(confirm)}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[15px] text-neutral-700">They lose access to {brand.name} right away.</p>
+      </Modal>
+    </div>
   )
 }
 
