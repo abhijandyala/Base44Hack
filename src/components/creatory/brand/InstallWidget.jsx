@@ -1,6 +1,6 @@
-// Brand Settings → Install (Phase 7 card 2): the one-line widget snippet for any
-// site, and a Shopify version that names the product by its id.
-import { Check, Clipboard, Code2, Eye, ShoppingBag, Video } from 'lucide-react'
+// Brand Settings → Install (Phase 7 cards 2 and 4): the one-line widget snippet for
+// any site, and a Shopify Custom Liquid version that passes the product itself.
+import { Check, Clipboard, Code2, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -15,15 +15,30 @@ export function sampleWidget() {
   return { key, script_url, snippet: `<script src="${script_url}" data-creatory-key="${key}" async></script>` }
 }
 
+// For a Shopify "Custom Liquid" block on the product template: Shopify fills in the
+// product id, the selected variant, its SKU and the page address.
 export function shopifySnippet(widget) {
-  return `<script src="${widget.script_url}" data-creatory-key="${widget.key}" data-shopify-product-id="{{ product.id }}" async></script>`
+  return [
+    `{%- assign creatory_variant = product.selected_or_first_available_variant -%}`,
+    `<script src="${widget.script_url}" data-creatory-key="${widget.key}"`,
+    `  data-shopify-product-id="{{ product.id }}" data-variant-id="{{ creatory_variant.id }}"`,
+    `  data-sku="{{ creatory_variant.sku | escape }}" data-product-url="{{ shop.url }}{{ product.url }}" async></script>`,
+  ].join('\n')
 }
 
-const STEPS = [
-  { icon: Code2, text: 'Paste it on your product page where the answers should go.' },
-  { icon: Video, text: 'Publish an approved answer from its posting.' },
-  { icon: Eye, text: "It shows on that product's page." },
-]
+const STEPS = {
+  any: [
+    'Paste it on your product page where the answers should go.',
+    'Publish an approved answer from its posting.',
+    "It shows on that product's page.",
+  ],
+  // Shopify: no app to install. A Custom Liquid block on the product template.
+  shopify: [
+    'In Shopify, open Online Store → Themes → Customize and switch to Products.',
+    'Add a Custom Liquid block where the answers should go, paste this and save.',
+    'Publish an approved answer. It shows on every matching product page.',
+  ],
+}
 
 export default function InstallWidget({ widget }) {
   const [kind, setKind] = useState('any')
@@ -63,10 +78,10 @@ export default function InstallWidget({ widget }) {
         </Button>
       </div>
       <ol className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.text} className="flex items-start gap-3 rounded-inner bg-white p-5">
+        {STEPS[kind].map((text, i) => (
+          <li key={text} className="flex items-start gap-3 rounded-inner bg-white p-5">
             <span className="grid size-9 shrink-0 place-items-center rounded-thumb bg-[#1269C1] text-[15px] font-semibold text-white">{i + 1}</span>
-            <p className="text-[17px] leading-snug text-neutral-900">{s.text}</p>
+            <p className="text-[17px] leading-snug text-neutral-900">{text}</p>
           </li>
         ))}
       </ol>
