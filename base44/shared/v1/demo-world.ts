@@ -222,10 +222,18 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
   const postingOf = (jobId) => postingIds.get(questionIds.get(JOBS[jobId].question));
   counts.postings = postingIds.size;
 
+  // A few details per demo creator so demo profiles show every section. Height is
+  // public for some and "Brands I apply to" for others, like real profiles.
+  const demoAttributes = (i) => [
+    { key: "height_cm", value: String(157 + ((i * 7) % 39)), visibility: i % 2 ? "brands_applied" : "public" },
+    { key: "top_size", value: ["S", "M", "L", "XS", "M", "XL"][i % 6], visibility: "public" },
+    { key: "shoe_size_us", value: String(6 + ((i * 3) % 13) / 2), visibility: "brands_applied" },
+    { key: "use_case", value: ["Daily commute", "Weekend hikes", "Home cook", "Dog walks", "Travel light", "Gym and errands"][i % 6], visibility: "public" },
+  ];
   // Creators: profile, money from their approved / in-review videos
   const creatorIds = await createAll(
     db.CreatorProfile,
-    fx.creators.map((c) => {
+    fx.creators.map((c, i) => {
       const mine = SUBS.filter((s) => s.creator === c.id);
       const sum = (status) => mine.filter((s) => s.status === status).reduce((n, s) => n + priceCents(jobById.get(s.job)), 0);
       return {
@@ -234,7 +242,7 @@ export async function seedDemoWorld(db, { randomKey = () => crypto.randomUUID().
         photo_url: c.cover_url,
         region: c.location,
         age_range: AGE(c.age),
-        attributes: [],
+        attributes: demoAttributes(i),
         status: "active",
         stats: { approved: mine.filter((s) => s.status === "approved").length },
         payouts_ready: false,

@@ -1,230 +1,167 @@
-// Creator profile editor: the onboarding fields as one form, beside a live preview card.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+// The creator's own profile (Phase 4 card 5): the same page brands and the public
+// see, plus "See it as" (You / Brands I apply to / Public), Edit details, the intro
+// recorder and a share link. Data: get_creator_profile (viewer "self").
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ExternalLink, RotateCcw, Save } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Link2, Pencil, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
+import { cmToFtIn, defaultVisibility, ftInToCm } from '@/lib/creatory/attributes'
 import { useSession } from '@/lib/creatory/session'
+import { cn } from '@/lib/utils'
+import { DetailsStep, PhotoStep } from '../join/CreatorSetup'
 import { AppPage } from '../shell'
-import { Button, Card, ErrorState, Field, inputClass, Skeleton } from '../ui'
+import { Button, ErrorState, Modal, Skeleton } from '../ui'
+import CreatorProfileView, { viewAs } from './CreatorProfileView'
 import { IntroRecorder } from './IntroVideo'
-import { BIO_MAX, ColorPicker, ContentTypeChips, draftFromCreator, draftToPayload, MAX_NICHES, NichePicker, PlatformEditor, ProfilePreview, validateDraft } from './shared'
 
-// Content types were added after some profiles were created, so they're optional here.
-function validate(d) {
-  const e = validateDraft(d)
-  delete e.content_types
-  return e
-}
+const VIEWS = [
+  { value: 'self', label: 'You' },
+  { value: 'brand', label: 'Brands I apply to' },
+  { value: 'public', label: 'Public' },
+]
 
 export default function Profile() {
-  const { user, updateUser, refresh } = useSession()
+  const { user, refresh } = useSession()
   const creator_id = user.creator_id
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['creator', creator_id], queryFn: () => api.getCreator({ creator_id }) })
-  const creator = q.data?.creator
-
-  const [draft, setDraft] = useState(null)
-  const [saved, setSaved] = useState(null)
-  const [showErrors, setShowErrors] = useState(false)
-  const [serverErrors, setServerErrors] = useState({})
-
-  // Initialise the form once per creator record.
-  useEffect(() => {
-    if (!creator) return
-    const d = draftFromCreator(creator)
-    setDraft((cur) => cur ?? d)
-    setSaved((cur) => cur ?? d)
-  }, [creator])
-
-  const dirty = useMemo(() => draft && saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved])
-  const errors = useMemo(() => ({ ...(showErrors && draft ? validate(draft) : {}), ...serverErrors }), [showErrors, draft, serverErrors])
-  const patch = (p) => {
-    setDraft((d) => ({ ...d, ...p }))
-    setServerErrors({})
+  const key = ['creator-profile', creator_id, null]
+  const q = useQuery({ queryKey: key, queryFn: () => api.getCreatorProfile({ creator_id }), enabled: !!creator_id })
+  const [as, setAs] = useState('self')
+  const [editing, setEditing] = useState(false)
+  const reload = async () => {
+    await Promise.all([qc.invalidateQueries({ queryKey: ['creator-profile', creator_id] }), refresh()])
   }
 
-  const save = useMutation({
-    mutationFn: () => api.saveCreator({ creator_id, ...draftToPayload(draft) }),
-    onSuccess: ({ creator: next }) => {
-      const d = draftFromCreator(next)
-      setDraft(d)
-      setSaved(d)
-      setShowErrors(false)
-      if (next.name && next.name !== user.name) updateUser({ name: next.name })
-      qc.invalidateQueries()
-      toast.success('Profile saved')
-    },
-    onError: (err) => {
-      setServerErrors(err.field_errors ?? {})
-      toast.error(err.message)
-    },
-  })
-
-  const onSubmit = (e) => {
-    e.preventDefault()
-    const errs = validate(draft)
-    if (Object.keys(errs).length) {
-      setShowErrors(true)
-      toast.error('Check the highlighted fields.')
-      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], [data-error="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
-      return
+  const share = async () => {
+    const url = `${window.location.origin}/creators/${creator_id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.success('Profile link copied')
+    } catch {
+      toast(url)
     }
-    save.mutate()
   }
 
   return (
-    <AppPage
-      title="Profile"
-      subtitle="What brands see when they find you or review your application."
-      actions={
-        <Link to="/creators/$creatorId" params={{ creatorId: creator_id }} target="_blank" className="hidden sm:block">
-          <Button variant="soft" rightIcon={ExternalLink}>
-            View public profile
-          </Button>
-        </Link>
-      }
-    >
+    <AppPage title="Your profile">
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : !draft ? (
-        <ProfileSkeleton />
+      ) : !q.data ? (
+        <div className="space-y-4">
+          <Skeleton className="h-[380px] rounded-card" />
+          <Skeleton className="h-[520px] rounded-card" />
+        </div>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="min-w-0">
-            <Card className="px-5 sm:px-6">
-              <div className="divide-y divide-neutral-900/5">
-                <FormRow title="Basics" description="Your name, handle and where you're based.">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Display name" required error={errors.name}>
-                      {(p) => <input {...p} value={draft.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="name" className={inputClass} />}
-                    </Field>
-                    <Field label="Handle" required error={errors.handle}>
-                      {(p) => (
-                        <div className="relative">
-                          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-neutral-400">@</span>
-                          <input {...p} value={draft.handle} onChange={(e) => patch({ handle: e.target.value.replace(/^@+/, '') })} autoComplete="off" className={cn(inputClass, 'pl-8')} />
-                        </div>
-                      )}
-                    </Field>
-                    <Field label="Location" required error={errors.location}>
-                      {(p) => <input {...p} value={draft.location} onChange={(e) => patch({ location: e.target.value })} placeholder="Austin, TX" className={inputClass} />}
-                    </Field>
-                    <Field label="Age" required error={errors.age}>
-                      {(p) => <input {...p} value={draft.age} onChange={(e) => patch({ age: e.target.value.replace(/\D/g, '').slice(0, 2) })} inputMode="numeric" className={inputClass} />}
-                    </Field>
-                  </div>
-                  <Field label="Short bio" hint="One or two lines about what you film and who watches." error={errors.bio} className="mt-4">
-                    {(p) => (
-                      <div className="relative">
-                        <textarea {...p} rows={3} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} className={cn(inputClass, 'resize-none rounded-inner pb-6')} />
-                        <span className={cn('absolute bottom-2 right-3 text-[11px] tabular-nums', draft.bio.length > BIO_MAX ? 'font-semibold text-red-600' : 'text-neutral-400')}>
-                          {draft.bio.length}/{BIO_MAX}
-                        </span>
-                      </div>
-                    )}
-                  </Field>
-                </FormRow>
-
-                <FormRow title="What you make" description="Brands filter by these when they look for creators." error={errors.content_types}>
-                  <ContentTypeChips value={draft.content_types} onChange={(content_types) => patch({ content_types })} />
-                </FormRow>
-
-                <FormRow title="Niches" description={`Pick up to ${MAX_NICHES}. ${draft.categories.length} of ${MAX_NICHES} picked.`} error={errors.categories}>
-                  <NichePicker value={draft.categories} onChange={(categories) => patch({ categories })} size="md" />
-                </FormRow>
-
-                <FormRow title="Platforms" description="Each account brands can look at, with a rough follower count." error={errors.platforms}>
-                  <PlatformEditor value={draft.platforms} onChange={(platforms) => patch({ platforms })} errors={errors} compact />
-                </FormRow>
-
-                <FormRow title="Avatar color" description="Shown until you add a photo.">
-                  <ColorPicker value={draft.avatar_color} onChange={(avatar_color) => patch({ avatar_color })} name={draft.name} />
-                </FormRow>
-              </div>
-
-              {/* Save row: sticks to the bottom of the viewport while the form scrolls */}
-              <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 rounded-b-card border-t border-neutral-900/5 bg-white/80 px-5 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
-                <Button type="submit" variant="black" size="lg" leftIcon={Save} loading={save.isPending}>
-                  Save profile
-                </Button>
-                <AnimatePresence>
-                  {dirty && !save.isPending && (
-                    <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} className="flex items-center gap-3">
-                      <Button
-                        variant="ghost"
-                        leftIcon={RotateCcw}
-                        onClick={() => {
-                          setDraft(saved)
-                          setShowErrors(false)
-                          setServerErrors({})
-                        }}
-                      >
-                        Discard
-                      </Button>
-                      <span className="flex items-center gap-2 text-sm text-neutral-500">
-                        <span className="size-2 rounded-full bg-amber-500" aria-hidden /> Unsaved changes
-                      </span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                {!dirty && !save.isPending && <span className="text-sm text-neutral-500">All changes saved</span>}
-              </div>
-            </Card>
-          </motion.div>
-
-          <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-            <Card className="space-y-4 p-6">
-              <h2 className="text-[22px] font-medium tracking-tight text-neutral-950">Your intro video</h2>
-              <IntroRecorder
-                intro={user.creator_intro}
-                reload={async () => (await refresh())?.creator_intro ?? null}
-                onChange={() => refresh()}
-              />
-            </Card>
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
-              <p className="mb-2 px-1 text-sm font-medium text-neutral-500">Live preview</p>
-              <ProfilePreview draft={draft} base={creator} />
-              <Link to="/creators/$creatorId" params={{ creatorId: creator_id }} target="_blank" className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-neutral-700 hover:text-neutral-950 hover:underline">
-                View public profile <ExternalLink className="size-3.5" aria-hidden />
-              </Link>
-            </motion.div>
-          </aside>
-        </form>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[17px] font-medium text-neutral-900">See it as</span>
+            <div role="radiogroup" aria-label="See your profile as" className="inline-flex flex-wrap gap-1 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-neutral-200/70">
+              {VIEWS.map((v) => (
+                <button
+                  key={v.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={as === v.value}
+                  onClick={() => setAs(v.value)}
+                  className={cn('rounded-full px-4 py-2 text-[16px] font-medium transition', as === v.value ? 'bg-[#1269C1] text-white' : 'text-neutral-800 hover:bg-neutral-100')}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <CreatorProfileView
+            data={viewAs(q.data, as)}
+            self={as === 'self'}
+            heroActions={
+              as === 'self' && (
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="outline" leftIcon={Link2} onClick={share}>
+                    Share
+                  </Button>
+                  <Button leftIcon={Pencil} onClick={() => setEditing(true)}>
+                    Edit details
+                  </Button>
+                </div>
+              )
+            }
+            introSlot={as === 'self' ? <IntroRecorder intro={user.creator_intro ?? q.data.profile.intro} reload={async () => (await refresh())?.creator_intro ?? null} onChange={reload} /> : undefined}
+            ownedAction={
+              as === 'self' && (
+                <Link to="/creator/stuff" className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 text-[16px] font-medium text-neutral-900 hover:border-[#1269C1]/50">
+                  <Plus className="size-4" aria-hidden /> Add or verify
+                </Link>
+              )
+            }
+          />
+          {editing && <EditDetails open onClose={() => setEditing(false)} profile={q.data.profile} onSaved={reload} />}
+        </div>
       )}
     </AppPage>
   )
 }
 
-// Settings-style row: label + description on the left, controls on the right.
-function FormRow({ title, description, error, children }) {
-  return (
-    <section className="grid gap-4 py-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8" data-error={error ? 'true' : undefined}>
-      <div>
-        <h2 className="text-lg font-medium tracking-tight text-neutral-950">{title}</h2>
-        {description && <p className="mt-1 text-[13px] leading-relaxed text-neutral-500">{description}</p>}
-        {error && (
-          <p role="alert" className="mt-2 text-xs font-medium text-red-600">
-            {error}
-          </p>
-        )}
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
-  )
-}
+// Edit name, photo, area, age and the fit details (with who sees each). Details the
+// form doesn't cover (like "how you use things") are kept as they are.
+const FORM_KEYS = new Set(['height_cm', 'top_size', 'shoe_size_us'])
+function EditDetails({ open, onClose, profile, onSaved }) {
+  const attr = (k) => profile.attributes.find((a) => a.key === k)
+  const height = attr('height_cm') ? cmToFtIn(attr('height_cm').value) : null
+  const initial = () => ({
+    details: { region: profile.region ?? '', age_range: profile.age_range ?? '', ft: height ? String(height.ft) : '', inch: height ? String(height.inch) : '', top_size: attr('top_size')?.value ?? '', shoe_size_us: attr('shoe_size_us')?.value ?? '' },
+    vis: Object.fromEntries([...FORM_KEYS].map((k) => [k, attr(k)?.visibility ?? defaultVisibility(k)])),
+  })
+  const [details, setDetails] = useState(() => initial().details)
+  const [vis, setVis] = useState(() => initial().vis)
+  const [firstName, setFirstName] = useState(profile.first_name ?? '')
+  const [photoUrl, setPhotoUrl] = useState(profile.photo_url ?? '')
+  const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(false)
 
-function ProfileSkeleton() {
+  const save = async () => {
+    setSaving(true)
+    setError(null)
+    const list = []
+    if (details.ft !== '') list.push({ key: 'height_cm', value: String(ftInToCm(details.ft, details.inch || 0)), visibility: vis.height_cm })
+    if (details.top_size) list.push({ key: 'top_size', value: details.top_size, visibility: vis.top_size })
+    if (details.shoe_size_us) list.push({ key: 'shoe_size_us', value: details.shoe_size_us, visibility: vis.shoe_size_us })
+    for (const a of profile.attributes) if (!FORM_KEYS.has(a.key)) list.push(a)
+    try {
+      await api.saveCreatorProfile({ first_name: firstName.trim(), photo_url: photoUrl, region: details.region.trim(), age_range: details.age_range || null, attributes: list })
+      await onSaved()
+      toast.success('Profile saved')
+      onClose()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <Skeleton className="h-[640px] rounded-card" />
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Edit details"
+      size="lg"
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button onClick={save} loading={saving} disabled={!firstName.trim() || !photoUrl}>
+            Save
+          </Button>
+        </div>
+      }
+    >
       <div className="space-y-4">
-        <Skeleton className="h-80 rounded-card" />
-        <Skeleton className="h-32 rounded-card" />
+        <PhotoStep firstName={firstName} setFirstName={setFirstName} photoUrl={photoUrl} setPhotoUrl={setPhotoUrl} error={error} setError={setError} />
+        <DetailsStep details={details} setDetails={setDetails} vis={vis} setVis={setVis} error={error} />
+        {error && !error.field_errors?.first_name && !error.field_errors?.region && <p className="text-[16px] text-red-600">{error.message}</p>}
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -208,7 +208,7 @@ function Row({ title, visibility, children }) {
   )
 }
 
-function DetailsStep({ details, setDetails, vis, setVis, error }) {
+export function DetailsStep({ details, setDetails, vis, setVis, error }) {
   const set = (patch) => setDetails({ ...details, ...patch })
   const visFor = (key, label) => <Visibility value={vis[key]} onChange={(v) => setVis({ ...vis, [key]: v })} label={label} />
   return (
@@ -257,7 +257,7 @@ function DetailsStep({ details, setDetails, vis, setVis, error }) {
   )
 }
 
-function PhotoStep({ firstName, setFirstName, photoUrl, setPhotoUrl, error, setError }) {
+export function PhotoStep({ firstName, setFirstName, photoUrl, setPhotoUrl, error, setError }) {
   const [uploading, setUploading] = useState(false)
   const upload = async (file) => {
     if (!file) return

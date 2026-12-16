@@ -337,6 +337,35 @@ await t("complete_video_upload", "me", "a video from another site", "400", { upl
 await t("complete_video_upload", "me", "a video from another Base44 app", "400", { upload_id: introUp?.data?.upload_id, file_url: "https://base44.app/api/apps/6b1c17f2a584f8128e13c656/files/mp/x.mp4" });
 await t("remove_intro_video", "anon", "remove an intro, signed out", "401", {});
 await t("mux_webhook", "anon", "a fake Mux event while Mux is off", "404", { type: "video.asset.ready", data: { passthrough: "intro:" + STAGING_CREATOR, upload_id: "x", playback_ids: [{ id: "evil", policy: "public" }] } });
+// Phase 4 card 5: creator profile privacy
+await E.CreatorProfile.update(SC, { status: "active", region: "Test area", age_range: "25-34", attributes: [
+  { key: "top_size", value: "M", visibility: "public" },
+  { key: "height_cm", value: "196", visibility: "brands_applied" },
+  { key: "shoe_size_us", value: "11", visibility: "hidden" },
+] });
+const leaks = (r: any, allowed: string[]) => {
+  const keys = (r.data.profile.attributes ?? []).map((a: any) => a.key);
+  const extra = keys.filter((k: string) => !allowed.includes(k));
+  if (extra.length) return `showed ${extra.join(", ")}`;
+  if ((r.data.profile.attributes ?? []).some((a: any) => "visibility" in a)) return "showed visibility settings";
+  if ("status" in r.data.profile || "error" in (r.data.profile.intro ?? {})) return "showed account or upload state";
+  return null;
+};
+await t("get_creator_profile", "anon", "a profile signed out: public details only", "ok", { creator_id: SC }, (r) =>
+  r.data.viewer !== "public" ? `viewer was ${r.data.viewer}` : r.data.profile.age_range ? "showed age range" : r.data.owned_items.some((o: any) => o.item_label?.includes("stranger item")) ? "showed a Brands I apply to item" : leaks(r, ["top_size"]));
+await t("get_creator_profile", "me", "a creator who never sent me a video", "ok", { creator_id: SC }, (r) => (r.data.viewer !== "public" ? `viewer was ${r.data.viewer}` : leaks(r, ["top_size"])));
+const sentToMe = await one(E.Submission, { posting_id: "sec-profile-posting", creator_id: SC }, { posting_id: "sec-profile-posting", brand_id: STAGING_BRAND, creator_id: SC, status: "ready", attempt: 1 });
+await E.Submission.update(sentToMe.id, { status: "ready" });
+await t("get_creator_profile", "me", "a creator who sent my brand a video: Brands I apply to, never hidden", "ok", { creator_id: SC }, (r) => (r.data.viewer !== "brand" ? `viewer was ${r.data.viewer}` : leaks(r, ["top_size", "height_cm"])));
+await E.Submission.update(sentToMe.id, { status: "uploading" });
+await t("get_creator_profile", "me", "an upload that never finished doesn't count", "ok", { creator_id: SC }, (r) => (r.data.viewer !== "public" ? `viewer was ${r.data.viewer}` : null));
+await t("get_creator_profile", "me", "my own profile", "ok", { creator_id: STAGING_CREATOR }, (r) => (r.data.viewer !== "self" ? `viewer was ${r.data.viewer}` : null));
+await t("get_creator_profile", "anon", "a made-up id", "400", { creator_id: "../../etc" });
+await t("get_creator_profile", "anon", "a creator that doesn't exist", "404", { creator_id: "0".repeat(24) });
+await t("get_creator_profile", "anon", "a bad posting id", "400", { creator_id: SC, posting_id: "x" });
+await E.CreatorProfile.update(SC, { status: "suspended" });
+await t("get_creator_profile", "anon", "a suspended creator", "404", { creator_id: SC });
+await E.CreatorProfile.update(SC, { status: "active" });
 await t("list_notifications", "anon", "read an inbox, signed out", "401", {});
 await t("list_notifications", "extra", "own inbox + someone else's user_id", "ok", { user_id: STRANGER_USER }, (r) => (r.data.items.some((n: any) => n.user_id === STRANGER_USER || n.id === strangerNote.id) ? "saw the stranger's notification" : null));
 await t("mark_notifications_read", "anon", "mark read, signed out", "401", { all: true });

@@ -78,6 +78,7 @@ export const api = {
   updateOwnedItem: (p) => invokeLive('update_owned_item', p),
   removeOwnedItem: (p) => invokeLive('remove_owned_item', p),
   searchProducts: (p) => invokeLive('search_products', p),
+  getCreatorProfile: (p) => invokeLive('get_creator_profile', p),
   createVideoUpload: (p) => invokeLive('create_video_upload', p),
   completeVideoUpload: (p) => invokeLive('complete_video_upload', p),
   removeIntroVideo: () => invokeLive('remove_intro_video', {}),
