@@ -260,6 +260,16 @@ export const TEMPLATES = {
     paragraph: `Your wallet has ${money(data.available_cents)} left, less than 2 more videos at ${money(data.video_cents)}. Money already set aside for live postings is safe.`,
     cta: { label: "Add money", path: "/brand/wallet" },
   }),
+  // To every Creatory admin when the nightly money check finds something (Phase 8 card 6).
+  // data: { title, lines: string[], check_id, mode }
+  money_alert: (data) => ({
+    title: data.title,
+    body: (data.lines ?? []).slice(0, 3).join(" · "),
+    link: null,
+    subject: `[Creatory] ${data.title}`,
+    heading: data.title,
+    paragraph: `${(data.lines ?? []).join("\n")}\n\nCheck ${data.check_id} (${data.mode}). What to do: docs/build/money-runbook.md.`,
+  }),
   posting_match: (data) => ({
     title: `${data.brand_name} wants a video of your ${data.product_title}`,
     body: `"${data.question_text}" · $${Math.round((data.price_cents ?? 0) / 100)}`,
