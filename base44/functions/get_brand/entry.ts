@@ -13,7 +13,8 @@ import { appUrlFrom } from "../../shared/v1/notify.ts";
 export default handle(async ({ req, input }) => {
   const brand_id = input?.brand_id;
   const caller = await getUser(req);
-  if (caller && isRecordId(brand_id)) {
+  // Signed out never gets the member view, whatever a BrandMember row holds.
+  if (caller?.is_signed_in && isRecordId(brand_id)) {
     const db = caller.base44.asServiceRole.entities;
     const brand = await getById(db.Brand, brand_id);
     if (brand && !brand.is_demo && brand.status !== "suspended") {

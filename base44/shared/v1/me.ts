@@ -1,4 +1,5 @@
 import { activeItems, introOut, missingParts } from "./creator-profile.ts";
+import { isAppFile } from "./ownership-proof.ts";
 // "Who am I" for the v1 app: the caller's brands and creator profile.
 // Pure helpers take a service-role entities object, so tests can pass fakes.
 
@@ -84,6 +85,16 @@ export function normalizeWebsite(value) {
   } catch {
     return null;
   }
+}
+
+// An image a user sets (creator photo, brand logo, product image) that public pages
+// show: a file uploaded to this app (Base44's UploadFile), or the value already saved
+// (a Shopify-imported image or a research-suggested logo stays as it was). Any other
+// host is refused, so shoppers' browsers never load a host a user picked.
+export function isOwnImage(value, { appId, current } = {}) {
+  if (!isHttpsUrl(value)) return false;
+  if (typeof current === "string" && value === current) return true;
+  return typeof appId === "string" && isAppFile(value, appId);
 }
 
 // Photos must be https links (Base44's UploadFile returns one).

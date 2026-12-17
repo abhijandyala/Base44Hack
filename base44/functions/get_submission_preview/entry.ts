@@ -13,7 +13,12 @@ import { reviewView } from "../../shared/v1/review.ts";
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["submission_id"]);
-  const notFound = () => new ApiError("not_found", "That video doesn't exist.");
+  // Signed out, anything but a readable demo video is unauthorized (a real id and a
+  // made-up one answer alike).
+  const notFound = () => {
+    requireSignedIn(caller);
+    return new ApiError("not_found", "That video doesn't exist.");
+  };
   if (!isRecordId(data.submission_id)) throw notFound();
   const db = caller.base44.asServiceRole.entities;
   const sub = await getById(db.Submission, data.submission_id);

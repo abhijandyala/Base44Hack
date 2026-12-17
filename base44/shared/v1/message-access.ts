@@ -26,12 +26,18 @@ export async function isMember(caller, brand_id) {
 
 /** For an existing conversation id: { convo, side, readOnly }. */
 export async function conversationFor(caller, req, conversation_id, as) {
-  if (!isRecordId(conversation_id)) throw notFound();
+  // Signed out, anything that isn't a readable demo thread is unauthorized, so a real
+  // private thread and a made-up id answer alike.
+  const missing = () => {
+    requireSignedIn(caller);
+    return notFound();
+  };
+  if (!isRecordId(conversation_id)) throw missing();
   const db = caller.base44.asServiceRole.entities;
   const convo = await getById(db.Conversation, conversation_id);
-  if (!convo) throw notFound();
+  if (!convo) throw missing();
   if (convo.is_demo) {
-    if (marketContext(caller, req).isLive || !SIDES.includes(as)) throw notFound();
+    if (marketContext(caller, req).isLive || !SIDES.includes(as)) throw missing();
     return { convo, side: as, readOnly: true };
   }
   requireSignedIn(caller);

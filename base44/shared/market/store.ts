@@ -2,7 +2,8 @@
 // applications, submissions, conversations, messages, videos) is one
 // MarketRecord row { collection, record_id, payload: JSON }. loadMarket returns
 // the same `db` shape the frontend fixtures use; saveMarket writes back only
-// records that changed or are new. Seeds from fixtures when empty.
+// records that changed or are new. Seeds from fixtures when empty, unless the
+// caller passes { seed: false } (the live app: demo rows never come back there).
 
 import * as seed from "./fixtures.ts";
 
@@ -23,10 +24,10 @@ export async function seedMarket(base44, { reset = false } = {}) {
   return rows.length;
 }
 
-export async function loadMarket(base44) {
+export async function loadMarket(base44, { seed = true } = {}) {
   const E = entity(base44);
   let rows = await E.list("created_date", 5000);
-  if (rows.length === 0) {
+  if (rows.length === 0 && seed) {
     await seedMarket(base44);
     rows = await E.list("created_date", 5000);
   }

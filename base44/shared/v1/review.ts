@@ -212,7 +212,8 @@ export async function approveMany(db, { posting, ids, actor, license_version, ex
   if (license_version !== LICENSE_VERSION) throw bad("license_version", "Accept the current usage license to approve.", "license_outdated");
   const unique = [...new Set(ids)];
   const subs = await Promise.all(unique.map((id) => getById(db.Submission, id)));
-  const mine = subs.filter((s) => s && s.posting_id === posting.id && !s.is_demo);
+  // The video's brand must match the posting's, as for a single approve (review_submission_v1).
+  const mine = subs.filter((s) => s && s.posting_id === posting.id && s.brand_id === posting.brand_id && !s.is_demo);
   const failed = unique.filter((id) => !mine.some((s) => s.id === id)).map((id) => ({ id, code: "not_found", reason: null }));
   const total = mine.reduce((sum, s) => sum + videoTotal(s, posting), 0);
   if (total !== expected_total_cents) throw bad("expected_total_cents", "The total changed. Check it and confirm again.", "total_changed");

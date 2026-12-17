@@ -1,6 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { verifyFromRailway } from "../../shared/railway.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
+import { moneyAlertTold } from "../../shared/v1/ops-alert.ts";
 
 const reply = (status, body) => Response.json(body, { status });
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -45,8 +46,7 @@ export default async (req) => {
     let told = 0;
     for (const admin of admins) {
       // Once per check per admin, so Railway can safely send it again.
-      const recent = await db.Notification.filter({ user_id: admin.id, event: "money_alert" }, "-created_date", 20);
-      if (recent.some((n) => n?.data?.check_id === check_id && (n.data.kind ?? "money_check") === kind)) continue;
+      if (await moneyAlertTold(db, admin.id, check_id, kind)) continue;
       await notify({ base44: client }, { user_id: admin.id, event: "money_alert", data, app_url: appUrlFrom(req) });
       told++;
     }

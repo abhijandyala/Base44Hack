@@ -3,24 +3,33 @@
 // about and passes on only allowlisted fields. Inputs are size-capped.
 
 import { getUser } from "../access.ts";
+import { rateLimit } from "../rate-limit.ts";
 import { REVIEW_URL_SECONDS } from "../media.ts";
 import { ApiError } from "../response.ts";
-import { bridgeV1 } from "./bridge.ts";
+import { bridgeV1, hideInactiveV1 } from "./bridge.ts";
 import { authorize, marketContext } from "./guard.ts";
 import { makeHandlers } from "./handlers.ts";
 import { loadMarket, nextId, now, saveMarket } from "./store.ts";
 
 const MAX_INPUT_CHARS = 20_000;
+// Every call reads the whole MarketRecord table (loadMarket runs before authorize(),
+// which needs it), refused calls included. So every marketplace function is limited:
+// 120 a minute per user when signed in, per IP when signed out.
+const MARKET_LIMIT = { limit: 120, windowSeconds: 60 };
 
 export async function runMarket(name, req, input) {
   if (JSON.stringify(input ?? {}).length > MAX_INPUT_CHARS) {
     throw new ApiError("invalid_input", "That request is too large.");
   }
   const caller = await getUser(req);
+  await rateLimit(caller, { name, ...MARKET_LIMIT });
   const base44 = caller.base44;
-  const state = await loadMarket(base44);
-  const safeInput = await authorize(name, input, state.db, marketContext(caller, req));
+  const ctx = marketContext(caller, req);
+  // Demo fixtures are seeded into an empty table only off the live app.
+  const state = await loadMarket(base44, { seed: !ctx.isLive });
+  const safeInput = await authorize(name, input, state.db, ctx);
   await bridgeV1(name, safeInput, state.db, base44);
+  await hideInactiveV1(name, state.db, base44, safeInput);
   const signVideo = async (ref) => {
     const video = ref ? state.db.videos.find((v) => v.id === ref) : null;
     if (!video?.file_uri) return null;

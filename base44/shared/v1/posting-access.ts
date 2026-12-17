@@ -1,9 +1,11 @@
 // Loads a posting for a brand teammate. Another brand's posting, or a demo one,
-// answers not_found so nobody can tell it exists.
-import { getById, isRecordId, requireBrandMember } from "../access.ts";
+// answers not_found so nobody can tell it exists; signed out is always unauthorized.
+import { getById, isRecordId, requireBrandMember, requireSignedIn } from "../access.ts";
 import { ApiError } from "../response.ts";
 
 export async function postingForMember(caller, posting_id, minRole = "member") {
+  // Signed out is unauthorized before any lookup, so a real id and a made-up one answer alike.
+  requireSignedIn(caller);
   if (!isRecordId(posting_id)) {
     throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "posting_id", message: "posting_id is required" }] });
   }

@@ -3,7 +3,8 @@ import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { refuseSuspended } from "../../shared/v1/admin.ts";
 import { activeItems, AGE_RANGES, FIRST_NAME, missingParts, normalizeAttributes, normalizeRegion, profileOut, statusFor } from "../../shared/v1/creator-profile.ts";
-import { isHttpsUrl } from "../../shared/v1/me.ts";
+import { isOwnImage } from "../../shared/v1/me.ts";
+import { appIdFrom } from "../../shared/v1/ownership-proof.ts";
 import { appUrlFrom, notify } from "../../shared/v1/notify.ts";
 
 // Phase 4: creates (first call, first name required) or updates the caller's own
@@ -23,10 +24,6 @@ export default handle(async ({ req, input }) => {
     if (!FIRST_NAME.test(name)) field_errors.push({ field: "first_name", message: "first_name must be one name, letters only (no last name)" });
     else patch.first_name = name;
   }
-  if (data.photo_url !== undefined) {
-    if (typeof data.photo_url !== "string" || !isHttpsUrl(data.photo_url)) field_errors.push({ field: "photo_url", message: "photo_url must be an uploaded photo" });
-    else patch.photo_url = data.photo_url;
-  }
   if (data.age_range !== undefined) {
     if (data.age_range !== null && !AGE_RANGES.includes(data.age_range)) field_errors.push({ field: "age_range", message: `age_range must be one of ${AGE_RANGES.join(", ")}` });
     else patch.age_range = data.age_range ?? "";
@@ -38,6 +35,13 @@ export default handle(async ({ req, input }) => {
   const db = caller.base44.asServiceRole.entities;
   const [existing] = await db.CreatorProfile.filter({ user_id: caller.user_id });
   if (existing?.status === "suspended") throw new ApiError("forbidden", "Your creator account is suspended.", { reason: "suspended" });
+  // A photo uploaded to this app, or the one already saved; never another host.
+  if (data.photo_url !== undefined) {
+    if (!isOwnImage(data.photo_url, { appId: appIdFrom(req), current: existing?.photo_url })) {
+      throw new ApiError("invalid_input", "Some fields are not valid.", { field_errors: [{ field: "photo_url", message: "photo_url must be an uploaded photo" }] });
+    }
+    patch.photo_url = data.photo_url;
+  }
   // A suspended person (Phase 10) can't start a new creator profile either.
   if (!existing) await refuseSuspended(db, caller);
   if (!existing && !patch.first_name) {

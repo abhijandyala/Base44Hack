@@ -3,6 +3,7 @@ import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { brandOut, brandPatch, mirrorBrandToMarket } from "../../shared/v1/brand.ts";
 import { callRailway } from "../../shared/railway.ts";
+import { appIdFrom } from "../../shared/v1/ownership-proof.ts";
 import { armNightly } from "../../shared/v1/discovery.ts";
 
 // Brand admins edit the basics. The first successful save also finishes
@@ -13,7 +14,7 @@ export default handle(async ({ req, input }) => {
   const { brand, member } = await requireBrandMember(caller, data.brand_id, "admin");
   await rateLimit(caller, { name: "update_brand", limit: 60, windowSeconds: 3600 });
   const { brand_id: _id, ...fields } = data;
-  const patch = brandPatch(fields);
+  const patch = brandPatch(fields, { appId: appIdFrom(req), current: brand.logo_url });
   const db = caller.base44.asServiceRole.entities;
   if (patch.slug && patch.slug !== brand.slug) {
     const taken = await db.Brand.filter({ slug: patch.slug });

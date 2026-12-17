@@ -2,6 +2,7 @@ import { problemsFor } from "../../shared/v1/check-results.ts";
 import { allowFields, getById, getUser, isRecordId } from "../../shared/access.ts";
 import { DEMO_CREATOR_ID } from "../../shared/v1/creator-read.ts";
 import { marketContext } from "../../shared/market/guard.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
 import { isListed, publicPostingOut } from "../../shared/v1/public-postings.ts";
 import { creatorJob, liveItems } from "../../shared/v1/marketplace.ts";
@@ -12,8 +13,11 @@ const MINE = ["uploading", "processing", "checking", "ready", "changes_requested
 // in and, for a creator, whether they listed this product and their own submission.
 // Drafts, closed postings and suspended brands are not_found. brand.id lets a creator
 // Block the brand; viewer.own (Phase 10) is true for the brand's team (no Report button).
+// 120 a minute per user when signed in (the job page re-reads it while a video is
+// pending), per IP when signed out.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
+  await rateLimit(caller, { name: "get_public_posting", limit: 120, windowSeconds: 60 });
   const data = allowFields(input, ["posting_id", "creator_id"]);
   if (!isRecordId(data.posting_id)) throw new ApiError("not_found", "This job isn't open.");
   const db = caller.base44.asServiceRole.entities;

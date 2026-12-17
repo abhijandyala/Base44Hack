@@ -2,7 +2,7 @@
 // Pure helpers: tests pass HTML strings and plain values.
 
 import { ApiError } from "../response.ts";
-import { isHttpsUrl } from "./me.ts";
+import { isHttpsUrl, isOwnImage } from "./me.ts";
 import { attrs, decode } from "./site.ts";
 
 export const MAX_URLS = 50;
@@ -170,7 +170,9 @@ export function checkVariants(list) {
   });
 }
 
-export function productPatch(data) {
+// With `image` ({ appId, current }), a new image_url must be a file uploaded to this app
+// (Shopify-imported images come in through add_products, not here).
+export function productPatch(data, image = null) {
   const patch = {};
   if (data.title !== undefined) {
     const title = clean(data.title, 200);
@@ -178,7 +180,7 @@ export function productPatch(data) {
     patch.title = title;
   }
   if (data.image_url !== undefined) {
-    if (data.image_url !== null && !isHttpsUrl(data.image_url)) throw invalid("image_url", "image_url must be an https image");
+    if (data.image_url !== null && !(image ? isOwnImage(data.image_url, image) : isHttpsUrl(data.image_url))) throw invalid("image_url", "image_url must be an uploaded image");
     patch.image_url = data.image_url;
   }
   if (data.variants !== undefined) patch.variants = checkVariants(data.variants);

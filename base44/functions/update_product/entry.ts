@@ -1,6 +1,7 @@
 import { allowFields, getById, getUser, isRecordId, requireBrandMember, requireSignedIn } from "../../shared/access.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle } from "../../shared/response.ts";
+import { appIdFrom } from "../../shared/v1/ownership-proof.ts";
 import { productOut, productPatch } from "../../shared/v1/products.ts";
 
 // A brand teammate fixes a product's title, image or variants, or archives it.
@@ -22,7 +23,7 @@ export default handle(async ({ req, input }) => {
   }
   await rateLimit(caller, { name: "update_product", limit: 120, windowSeconds: 3600 });
   const { product_id: _id, ...fields } = data;
-  const patch = productPatch(fields);
+  const patch = productPatch(fields, { appId: appIdFrom(req), current: product.image_url });
   if (Object.keys(patch).length === 0) return { product: productOut(product) };
   await db.BrandProduct.update(product.id, patch);
   await db.AuditLog.create({ actor_user_id: caller.user_id, action: "product.update", target_kind: "product", target_id: product.id, after: patch });

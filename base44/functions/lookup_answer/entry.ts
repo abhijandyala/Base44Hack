@@ -1,5 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { clientIp } from "../../shared/access.ts";
 import { decide, tokens } from "../../shared/match.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
 import { PUBLIC_URL_SECONDS } from "../../shared/media.ts";
 import { ApiError, handle, isString, maxLength, required, validate } from "../../shared/response.ts";
 import { publicAnswerView } from "../../shared/views.ts";
@@ -24,7 +26,9 @@ const MESSAGES = {
 
 const reply = (status, reason, extra = {}) => ({ status, reason, message: MESSAGES[reason], ...extra });
 
+// Up to about 100 reads a call, so 30 a minute per IP.
 export default handle(async ({ req, input }) => {
+  await rateLimit({ ip: clientIp(req) }, { name: "lookup_answer", limit: 30, windowSeconds: 60, by: "ip" });
   validate(input, {
     product_key: [required(), isString(), maxLength(100)],
     variant_key: [isString(), maxLength(100)],

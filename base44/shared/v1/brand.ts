@@ -3,7 +3,7 @@
 
 import { ApiError } from "../response.ts";
 import { BRAND_CATEGORIES, normalizeHex } from "./site.ts";
-import { isHttpsUrl, slugify } from "./me.ts";
+import { isHttpsUrl, isOwnImage, slugify } from "./me.ts";
 
 export const INVITE_DAYS = 7;
 export const MAX_MEMBERS = 25;
@@ -49,8 +49,9 @@ export function widgetOut(brand, appUrl) {
   };
 }
 
-// Validates and normalizes update_brand fields. Returns the patch.
-export function brandPatch(data) {
+// Validates and normalizes update_brand fields. Returns the patch. With `image`
+// ({ appId, current }), a new logo_url must be a file uploaded to this app.
+export function brandPatch(data, image = null) {
   const patch = {};
   if (data.name !== undefined) {
     const name = String(data.name).replace(/\s+/g, " ").trim();
@@ -58,7 +59,7 @@ export function brandPatch(data) {
     patch.name = name;
   }
   if (data.logo_url !== undefined) {
-    if (data.logo_url !== null && !isHttpsUrl(data.logo_url)) throw invalid("logo_url", "logo_url must be an uploaded image");
+    if (data.logo_url !== null && !(image ? isOwnImage(data.logo_url, image) : isHttpsUrl(data.logo_url))) throw invalid("logo_url", "logo_url must be an uploaded image");
     patch.logo_url = data.logo_url;
   }
   if (data.colors !== undefined) {

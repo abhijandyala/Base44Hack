@@ -68,6 +68,22 @@ async function alreadyTold(db, user_id, alert_key) {
   return recent.some(same);
 }
 
+// The same once-only test for rw_money_alert: whether this admin already has a money_alert
+// for this kind and check_id (a check without a kind is the nightly money check). A direct
+// lookup on data.check_id first, then the admin's newest 200 money_alert rows, so a replay
+// after many newer money alerts still finds it.
+export async function moneyAlertTold(db, user_id, check_id, kind) {
+  const same = (n) => n?.data?.check_id === check_id && (n.data.kind ?? "money_check") === kind;
+  try {
+    const direct = await db.Notification.filter({ user_id, event: "money_alert", "data.check_id": check_id }, "-created_date", 20);
+    if (Array.isArray(direct) && direct.some(same)) return true;
+  } catch {
+    // nested lookups not supported: the scan below decides
+  }
+  const recent = await db.Notification.filter({ user_id, event: "money_alert" }, "-created_date", TOLD_SCAN_LIMIT);
+  return recent.some(same);
+}
+
 // Tells every admin once per alert_key. `notifyFn(user_id)` sends one notification.
 // Returns { admins, told }.
 export async function tellAdminsOnce(db, data, notifyFn) {
