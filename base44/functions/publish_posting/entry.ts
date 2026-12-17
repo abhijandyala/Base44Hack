@@ -8,15 +8,19 @@ import { postingContext, postingForMember } from "../../shared/v1/posting-access
 import { checkDeadline, checkPrice, feeCents, MAX_NOTIFY, postingOut } from "../../shared/v1/postings.ts";
 import { reserveFor } from "../../shared/v1/money.ts";
 import { postingMatchCreatorIds } from "../../shared/v1/block-guards.ts";
+import { NEEDS, requireAccepted } from "../../shared/v1/legal.ts";
 
 // A brand admin opens a draft for submissions. The brand's wallet sets aside
 // answers_wanted × (price + fee) first (Phase 8; funding "wallet"); not enough money
 // fails with insufficient_funds and nothing changes. Fixes fee_cents, copies the
 // question text, marks the question posted, and tells creators who listed the product.
+// Publishing sets the brand's money aside, so the caller must have accepted the current terms
+// and this brand's brand agreement (Phase 10 card 5): otherwise invalid_input:terms_outdated.
 export default handle(async ({ req, input }) => {
   const caller = await getUser(req);
   const data = allowFields(input, ["posting_id"]);
   const { db, posting, brand } = await postingForMember(caller, data.posting_id, "admin");
+  await requireAccepted(db, caller, NEEDS.spend, { brand_id: brand.id });
   if (posting.status !== "draft") throw new ApiError("invalid_state", "This posting is already published.", { reason: "posting_not_draft" });
   if (brand.status !== "active") throw new ApiError("invalid_state", "Finish setting up your brand first.", { reason: "brand_not_active" });
   await rateLimit(caller, { name: "publish_posting", limit: 30, windowSeconds: 3600 });

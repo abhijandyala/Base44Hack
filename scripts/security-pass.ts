@@ -31,6 +31,12 @@
 // test money comes back), two SECURITY TEST retailers for the Oasis staff cases (the owner is
 // linked as staff of one only while those run), plus a brand made by the "extra" cases
 // (released at the end). Nothing is deleted; test rows are retired by status.
+// Phase 10 card 5: the owner's own LegalAcceptance rows for the current legal versions are
+// marked retired (retired_at, retired_by "security-pass", plus an AuditLog row) at the start,
+// so the terms gates are tested before the owner accepts again. The rows' version and every
+// other field stay as accepted (rows an older run renamed "<version>~retired-by-secpass" get
+// their version back and are marked retired the same way). accept_terms then counts about 10
+// of its 30 an hour.
 //
 // Every response (inside a case or not: bursts, before/after reads) is scanned for secret
 // patterns and stack traces where it arrives; only pattern names are printed, never the
@@ -72,6 +78,9 @@ const SUSPENDED_USER = "sec_test_suspended_user"; // not a real account
 const ONBOARDING_USER = "sec_test_onboarding_user"; // not a real account
 const DEMO_LISTED_CAMPAIGN = "campaign_trailhead_fit";
 const LICENSE = "v1-draft-2026-12";
+// The legal DRAFT versions (Phase 10 card 5): written out by hand like LICENSE; they must match
+// app/base44/shared/v1/legal.ts and app/src/legal/legal.js (base44-legal-check.ts compares them).
+const LEGAL = { terms: "terms-v1-draft-2026-12", privacy: "privacy-v1-draft-2026-12", creator: "creator-v1-draft-2026-12", brand: "brand-v1-draft-2026-12" };
 const MADE_UP = "0123456789abcdef01234567"; // well-formed, never a real record
 
 if ((APP_ID as string) === LIVE_APP_ID && !WRITE_FREE) throw new Error("Only the signed-out, write-free mode may run against the live app.");
@@ -189,6 +198,7 @@ const PAUSE_MS = 400;
 const RERUN_LIMITS: Record<string, { limiter: string; limit: number }> = {
   report_content: { limiter: "report_content", limit: 10 }, // signed in, a UTC day
   create_video_upload: { limiter: "create_video_upload", limit: 20 }, // an hour, shared with retry_submission
+  accept_terms: { limiter: "accept_terms", limit: 30 }, // an hour (about 10 a run)
   retry_submission: { limiter: "create_video_upload", limit: 20 },
   block_user: { limiter: "block_user", limit: 30 }, // a UTC day, shared with unblock_user (6 a run)
   unblock_user: { limiter: "block_user", limit: 30 },
@@ -444,6 +454,83 @@ const [myOwner] = await E.BrandMember.filter({ user_id: me.id, role: "owner", st
 const MB = myOwner?.brand_id;
 const [strangerMember] = await E.BrandMember.filter({ brand_id: SB, user_id: STRANGER_USER });
 const before = MB ? (await E.Brand.filter({ id: MB }))[0] : null;
+
+// ---------- Phase 10 card 5: legal acceptance (accept_terms and the gates) ----------
+// The gates are checked before the owner accepts, so the owner's acceptances of the current
+// versions from earlier runs are marked retired first (retired_at / retired_by, which the server
+// skips). The version and every other field stay as accepted, nothing is deleted, and each
+// retirement writes an AuditLog row. Then the owner accepts every current version (the brand
+// agreement for STAGING_BRAND, then one other brand is checked still refused, then the rest of
+// the brands they're an admin or owner of) so the rest of the pass reaches the checks behind
+// the gates. The money gates are aimed at records where a missing gate would still change
+// nothing (a posting that isn't a draft, an empty approve list, a video that isn't Ready).
+{
+  const current = Object.values(LEGAL);
+  const OLD_SUFFIX = "~retired-by-secpass"; // how runs before this fix retired rows: undone below
+  const retiredAt = new Date().toISOString();
+  for (const old of await E.LegalAcceptance.filter({ user_id: me.id }, "-created_date", 200)) {
+    const renamed = typeof old.version === "string" && old.version.endsWith(OLD_SUFFIX);
+    if (!renamed && (old.retired_at || !current.includes(old.version))) continue;
+    const patch: Record<string, string> = renamed
+      ? { version: old.version.slice(0, -OLD_SUFFIX.length), retired_at: retiredAt, retired_by: "security-pass (an earlier run renamed its version)" }
+      : { retired_at: retiredAt, retired_by: "security-pass" };
+    await E.LegalAcceptance.update(old.id, patch);
+    await E.AuditLog.create({ actor_user_id: me.id, action: "legal.retire_for_test", target_kind: "user", target_id: me.id, before: { acceptance_id: old.id, version: old.version }, after: { acceptance_id: old.id, ...patch } });
+  }
+  await t("accept_terms", "anon", "accept the terms, signed out", "401", { terms_version: LEGAL.terms });
+  await t("accept_terms", "wrong", "accept the brand agreement for another brand", "403", { brand_version: LEGAL.brand, brand_id: SB });
+  await t("accept_terms", "wrong", "accept the brand agreement for a made-up brand", "404", { brand_version: LEGAL.brand, brand_id: MADE_UP });
+  await t("accept_terms", "me", "an old terms version", "400", { terms_version: "terms-v0-draft-2026-11" }, (r) => (r.reason === "terms_outdated" ? null : `reason ${r.reason}`));
+  await t("accept_terms", "me", "nothing to accept", "400", { user_id: STRANGER_USER });
+  await t("create_topup", "state", "test money before accepting the terms + brand agreement", "400", { brand_id: STAGING_BRAND, amount_cents: 10_000, method: "test" }, (r) => (r.reason === "terms_outdated" ? null : `reason ${r.reason}`));
+  await t("create_video_upload", "state", "apply with a video before accepting the terms + creator agreement", "400", { purpose: "submission", posting_id: MADE_UP, ownership_id: MADE_UP, duration_s: 20 }, (r) => (r.reason === "terms_outdated" ? null : `reason ${r.reason}`));
+  const outdated = (r: any) => (r.reason === "terms_outdated" ? null : `reason ${r.reason}`);
+  await t("retry_submission", "state", "send a new attempt before accepting the terms + creator agreement", "400", { submission_id: MADE_UP, duration_s: 20 }, outdated);
+  // The brand's money moves on publish and approve too: whoever does it must have accepted.
+  const myPostings = (await E.Posting.filter({ brand_id: STAGING_BRAND }, "-created_date", 50)).filter((p: any) => !p.is_demo);
+  const livePosting = myPostings.find((p: any) => p.status !== "draft");
+  if (livePosting) {
+    await t("publish_posting", "state", "publish before accepting the terms + brand agreement (a posting that isn't a draft)", "400", { posting_id: livePosting.id }, outdated);
+    await t("approve_submissions", "state", "bulk approve before accepting the terms + brand agreement (empty list)", "400", { posting_id: livePosting.id, submission_ids: [], license_version: LICENSE, expected_total_cents: 0 }, outdated);
+  }
+  const postingIds = new Set(myPostings.map((p: any) => p.id));
+  const notReady = (await E.Submission.filter({ brand_id: STAGING_BRAND }, "-created_date", 50)).find((x: any) => !x.is_demo && x.status !== "ready" && postingIds.has(x.posting_id));
+  if (notReady) await t("review_submission_v1", "state", "approve before accepting the terms + brand agreement (a video that isn't Ready)", "400", { submission_id: notReady.id, action: "approve", license_version: LICENSE }, outdated);
+  await t("accept_terms", "extra", "accept terms, privacy, creator + brand, with someone else as user and an old date", "ok", { terms_version: LEGAL.terms, privacy_version: LEGAL.privacy, creator_version: LEGAL.creator, brand_version: LEGAL.brand, brand_id: STAGING_BRAND, user_id: STRANGER_USER, accepted_at: "2000-01-01T00:00:00Z" }, async (r) => {
+    if (!r.data?.accepted?.terms || !r.data.accepted.privacy || !r.data.accepted.creator || !r.data.brand_accepted?.includes(STAGING_BRAND)) return `not accepted: ${JSON.stringify(r.data).slice(0, 200)}`;
+    const rows = await E.LegalAcceptance.filter({ user_id: me.id }, "-created_date", 20);
+    const fresh = rows.filter((x: any) => current.includes(x.version) && !x.retired_at);
+    if (fresh.length !== 4 || fresh.some((x: any) => x.accepted_at.startsWith("2000"))) return `${fresh.length} current rows, or a back-dated one`;
+    if ((await E.LegalAcceptance.filter({ user_id: STRANGER_USER })).length) return "a row was saved for the stranger";
+    const [log] = await E.AuditLog.filter({ action: "legal.accept", actor_user_id: me.id }, "-created_date", 1);
+    return log ? null : "no AuditLog row";
+  });
+  // A brand agreement counts for its own brand only: another of my brands is still refused.
+  const others: any[] = [];
+  for (const m of await E.BrandMember.filter({ user_id: me.id, status: "active" })) {
+    if (m.brand_id === STAGING_BRAND || !["admin", "owner"].includes(m.role)) continue;
+    const [b] = await E.Brand.filter({ id: m.brand_id });
+    if (b && b.status !== "suspended") others.push(m);
+  }
+  const otherBrand = others.find((m: any) => m.brand_id === secBrandId) ?? others[0];
+  if (otherBrand) {
+    await t("create_topup", "wrong", "test money on another of my brands after accepting only STAGING_BRAND's agreement", "400", { brand_id: otherBrand.brand_id, amount_cents: 10_000, method: "test" }, (r) => {
+      if (r.reason !== "terms_outdated") return `reason ${r.reason}`;
+      let fields = "";
+      try {
+        fields = (JSON.parse(r.text).field_errors ?? []).map((f: any) => f.field).join();
+      } catch { /* not JSON */ }
+      return fields === "brand" ? null : `missing: ${fields || "none listed"}`;
+    });
+  }
+  for (const m of await E.BrandMember.filter({ user_id: me.id, status: "active" })) {
+    if (m.brand_id !== STAGING_BRAND && ["admin", "owner"].includes(m.role)) await t("accept_terms", "me", "accept the brand agreement for each of my brands (setup)", "ok|403", { brand_version: LEGAL.brand, brand_id: m.brand_id });
+  }
+  await t("get_me", "me", "legal: current versions, all accepted", "ok", {}, (r) => {
+    const l = r.data?.legal;
+    return l && l.versions?.terms === LEGAL.terms && l.versions?.brand === LEGAL.brand && !l.needs_prompt && l.accepted?.creator && l.brand_accepted?.includes(STAGING_BRAND) ? null : `legal ${JSON.stringify(l).slice(0, 200)}`;
+  });
+}
 await t("update_brand", "anon", "edit a brand, signed out", "401", { brand_id: SB, name: "x" });
 await t("update_brand", "wrong", "edit another brand", "403", { brand_id: SB, name: "Hijacked" });
 await t("update_brand", "extra", "own brand + suspended, wallet, widget key, demo", "ok", { brand_id: MB, name: before?.name, status: "suspended", wallet_available_cents: 9_999_999, widget_key: "sec_fixed_key", is_demo: true }, async () => {

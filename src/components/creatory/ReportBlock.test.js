@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
+import { legalTextsPlugin } from '../../legal/esbuild-plugin.js'
 
 const src = fileURLToPath(new URL('../..', import.meta.url))
 const dir = mkdtempSync(join(tmpdir(), 'creatory-report-block-'))
@@ -96,6 +97,8 @@ before(async () => {
           b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: STUBS[args.path], loader: 'js', resolveDir: src }))
         },
       },
+      // The job page's apply button reaches the legal drafts (Phase 10 card 5).
+      legalTextsPlugin,
     ],
   })
   writeFileSync(join(dir, 'package.json'), '{"type":"module"}')

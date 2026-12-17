@@ -71,7 +71,30 @@ export function PublicShell() {
       <main id="main">
         <Outlet />
       </main>
+      <LegalFooter />
     </div>
+  )
+}
+
+// The legal DRAFTS (Phase 10 card 5), linked from every public page.
+export const LEGAL_LINKS = [
+  ['terms', 'Terms of service'],
+  ['privacy', 'Privacy policy'],
+  ['creator', 'Creator agreement'],
+  ['brand', 'Brand agreement'],
+]
+export function LegalFooter() {
+  return (
+    <footer className="border-t border-white/60 px-5 py-6 sm:px-8 lg:px-12">
+      <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] text-neutral-600">
+        <span className="font-medium text-neutral-900">© {new Date().getFullYear()} Creatory</span>
+        {LEGAL_LINKS.map(([doc, label]) => (
+          <Link key={doc} to="/legal/$doc" params={{ doc }} className="hover:text-neutral-950">
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </footer>
   )
 }
 

@@ -7,6 +7,7 @@ import { SessionProvider } from "@/lib/creatory/session";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 import { CREATORY_FAVICON } from "@/components/creatory/brand-mark";
+import { TermsPrompt } from "@/components/creatory/legal/LegalAccept";
 
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
@@ -34,6 +35,8 @@ function RootComponent() {
     <AuthProvider>
       <SessionProvider>
         <Outlet />
+        {/* The one-time terms + privacy prompt for signed-in users (Phase 10 card 5). */}
+        <TermsPrompt />
         <Toaster />
       </SessionProvider>
     </AuthProvider>

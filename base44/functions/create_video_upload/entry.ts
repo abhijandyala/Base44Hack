@@ -4,6 +4,7 @@ import { ApiError, handle } from "../../shared/response.ts";
 import { isLiveApp, refuseOwnBrand } from "../../shared/v1/admin.ts";
 import { startSubmissionUnlessBlocked } from "../../shared/v1/block-guards.ts";
 import { pendingFor } from "../../shared/v1/intro-video.ts";
+import { NEEDS, requireAccepted } from "../../shared/v1/legal.ts";
 import { callRailway } from "../../shared/railway.ts";
 import { durationOk, passthroughFor, videoProvider } from "../../shared/video.ts";
 
@@ -23,6 +24,8 @@ export default handle(async ({ req, input }) => {
     // Applying with a video (Phase 5): takes a spot, the upload must arrive within 24 h.
     const profile = await requireCreator(caller);
     const db = caller.base44.asServiceRole.entities;
+    // The current terms and creator agreement first (Phase 10 card 5): else terms_outdated.
+    await requireAccepted(db, caller, NEEDS.submission);
     const posting = await getById(db.Posting, data.posting_id);
     // On the live app nobody films for a brand they're on the team of (staging allows it for testing).
     if (posting && isLiveApp(req)) await refuseOwnBrand(db, { brand_id: posting.brand_id, user_ids: [caller.user_id], live: true });

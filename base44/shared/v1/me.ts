@@ -11,13 +11,19 @@ const BRAND_FIELDS = (brand, member) => ({
   role: member.role,
 });
 
-export async function loadMe(db, caller) {
-  const members = await db.BrandMember.filter({ user_id: caller.user_id, status: "active" });
+// The caller's brands as get_me lists them (active memberships, suspended brands left out).
+export async function myBrands(db, user_id) {
+  const members = await db.BrandMember.filter({ user_id, status: "active" });
   const brands = [];
   for (const member of members.slice(0, 20)) {
     const [brand] = await db.Brand.filter({ id: member.brand_id });
     if (brand && brand.status !== "suspended") brands.push(BRAND_FIELDS(brand, member));
   }
+  return brands;
+}
+
+export async function loadMe(db, caller) {
+  const brands = await myBrands(db, caller.user_id);
   const [profile] = await db.CreatorProfile.filter({ user_id: caller.user_id });
   const owned = profile ? activeItems(await db.Ownership.filter({ creator_id: profile.id }, "-created_date", 60)) : [];
   const creator = profile

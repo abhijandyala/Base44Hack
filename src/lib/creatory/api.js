@@ -51,6 +51,7 @@ export const api = {
   // v1 account functions (not demo data, so never stripped).
   getMe: () => invokeLive('get_me', {}),
   updateMe: (p) => invokeLive('update_me', p),
+  acceptTerms: (p) => invokeLive('accept_terms', p),
   createBrand: (p) => invokeLive('create_brand', p),
   updateBrand: (p) => invokeLive('update_brand', p),
   inviteBrandMember: (p) => invokeLive('invite_brand_member', p),

@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 import { PixelBubbles } from '../landing/ui'
 import { AppPage } from '../shell'
 import { Button, Chip, ErrorState, inputClass, Modal, Skeleton } from '../ui'
+import { LegalAcceptCard } from '../legal/LegalAccept'
+import { isTermsOutdated, missingDocs } from '@/legal/legal'
 
 const CARD = 'rounded-card border border-white/80 bg-white/90 p-6 shadow-sm'
 const usd = (cents, { sign = false } = {}) => {
@@ -260,6 +262,7 @@ function NoAdd({ w }) {
 
 function AddMoney({ brand_id, w }) {
   const qc = useQueryClient()
+  const { user, refresh } = useSession()
   const [method, setMethod] = useState(w.methods.includes('ach') ? 'ach' : 'card')
   const [dollars, setDollars] = useState('500')
   const m = useMutation({
@@ -273,8 +276,17 @@ function AddMoney({ brand_id, w }) {
       qc.invalidateQueries({ queryKey: ['wallet', { brand_id }] })
       qc.invalidateQueries({ queryKey: ['brand-home'] })
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      // Terms changed since this page loaded: reload them so the accept card shows.
+      if (isTermsOutdated(e)) refresh(user?.role)
+      toast.error(e.message)
+    },
   })
+
+  // Every top-up needs the current terms and brand agreement (Phase 10 card 5).
+  if (missingDocs(user, ['terms', 'brand'], { brand_id }).length) {
+    return <LegalAcceptCard documents={['terms', 'brand']} brand_id={brand_id} heading="Accept the terms to add money" />
+  }
 
   if (w.methods.includes('test')) {
     return (

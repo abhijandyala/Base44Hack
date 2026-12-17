@@ -21,7 +21,7 @@
 const TABLES = [
   "Answer", "AnswerStatDaily", "AuditLog", "Block", "Brand", "BrandMember", "BrandProduct",
   "BrandQuestion", "Conversation", "CreatorProfile", "Evidence", "EvidenceUpload", "FilmTask",
-  "ImportBatch", "MarketRecord", "Message", "Notification", "OasisOutreach", "OasisRequest",
+  "ImportBatch", "LegalAcceptance", "MarketRecord", "Message", "Notification", "OasisOutreach", "OasisRequest",
   "OasisSettings", "OperationLog", "Ownership", "Posting", "Product", "PublishedAnswer",
   "Question", "QuestionGroup", "Report", "Retailer", "ShopperContact", "StaffMember",
   "StateEvent", "Submission", "Suspension", "User",

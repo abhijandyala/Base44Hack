@@ -1,7 +1,9 @@
 // Review mode (Phase 6 card 2): full screen, the Ready-to-pick queue on the left, the
 // video big in the middle, the checks with their evidence, the creator and the brief on
 // the right. Approve needs the usage license (DRAFT v1) once per session; Decline needs
-// a reason from the fixed list (there is no "negative answer" reason); one change per
+// a reason from the fixed list (there is no "negative answer" reason); approving also needs
+// the current terms and brand agreement (Phase 10 card 5: it pays from the brand's wallet,
+// so the accept card sits in the license and bulk dialogs); one change per
 // video, tied to a brief item; Message creator. Decisions wait 5 seconds with Undo, then
 // send, and the next video opens. Keys: Space A D R M J K ?
 // UI rules: full width, only main text and visuals, card rule.
@@ -16,6 +18,8 @@ import { api } from '@/lib/creatory/api'
 import { formatMoney } from '@/lib/creatory/format'
 import { cn } from '@/lib/utils'
 import { LICENSE_TEXT, LICENSE_VERSION } from '@/legal/license'
+import { isTermsOutdated, missingDocs } from '@/legal/legal'
+import { LegalAcceptCard } from '../legal/LegalAccept'
 import { Button, ErrorState, Modal, Skeleton } from '../ui'
 import AnswerActions from './AnswerActions'
 import { VideoPreview } from '../VideoPreview'
@@ -64,7 +68,7 @@ const licenseAccepted = () => {
 export default function VideoReview() {
   const { submissionId } = useParams({ strict: false })
   const navigate = useNavigate()
-  const { user } = useSession()
+  const { user, refresh: refreshSession } = useSession()
   const qc = useQueryClient()
   const rootRef = useRef(null)
   const [modal, setModal] = useState(null) // license | decline | changes | message | help | bulk
@@ -115,11 +119,13 @@ export default function VideoReview() {
       try {
         await api.reviewSubmissionV1({ submission_id: p.id, action: p.action, ...p.body })
       } catch (err) {
+        // Terms changed since this page loaded: reload them so the accept card shows.
+        if (isTermsOutdated(err)) refreshSession(user?.role)
         errorToast(err, `${p.name}: `)
       }
       refresh()
     },
-    [refresh],
+    [refresh, refreshSession, user?.role],
   )
   // Leaving the page sends whatever is still waiting.
   useEffect(() => () => pendingRef.current && commit(pendingRef.current), [commit])
@@ -153,15 +159,17 @@ export default function VideoReview() {
   )
 
   const canDecide = !!v && v.can_decide && v.status === 'ready' && pending?.id !== v.submission_id
+  const brandId = v?.posting?.brand_id
+  const legalMissing = missingDocs(user, ['terms', 'brand'], { brand_id: brandId }).length > 0
   const approve = useCallback(() => {
     if (!canDecide || !v.can_approve || v.creatory_checking) return
-    if (!licenseAccepted()) {
+    if (!licenseAccepted() || legalMissing) {
       setAfterLicense(() => () => decide('approve', { license_version: LICENSE_VERSION }, 'Approved'))
       setModal('license')
       return
     }
     decide('approve', { license_version: LICENSE_VERSION }, 'Approved')
-  }, [canDecide, v, decide])
+  }, [canDecide, v, decide, legalMissing])
 
   const togglePlay = useCallback(() => {
     const el = rootRef.current?.querySelector('video')
@@ -244,6 +252,8 @@ export default function VideoReview() {
       <LicenseModal
         open={modal === 'license'}
         onClose={close}
+        brandId={brandId}
+        legalMissing={legalMissing}
         onAccept={() => {
           try {
             sessionStorage.setItem(LICENSE_KEY, 'yes')
@@ -258,7 +268,7 @@ export default function VideoReview() {
       <DeclineModal open={modal === 'decline'} onClose={close} name={v?.creator.first_name} onConfirm={(body) => { close(); decide('decline', body, 'Declined') }} />
       <ChangesModal open={modal === 'changes'} onClose={close} v={v} onConfirm={(body) => { close(); decide('request_changes', body, 'Asked for a change from') }} />
       <MessageModal open={modal === 'message'} onClose={close} v={v} />
-      <BulkModal open={modal === 'bulk'} onClose={close} v={v} items={items.filter((s) => selected.has(s.id) && !s.creatory_checking)} onDone={() => { setSelected(new Set()); close(); refresh() }} />
+      <BulkModal open={modal === 'bulk'} onClose={close} v={v} legalMissing={legalMissing} items={items.filter((s) => selected.has(s.id) && !s.creatory_checking)} onDone={() => { setSelected(new Set()); close(); refresh() }} />
       <Modal open={modal === 'help'} onClose={close} title="Shortcuts">
         <ul className="space-y-3">
           {KEYS.map(([k, label]) => (
@@ -436,9 +446,12 @@ function BriefList({ title, list }) {
   )
 }
 
-function LicenseModal({ open, onClose, onAccept }) {
+// legalMissing: this login hasn't accepted the current terms and brand agreement for this
+// brand yet; the accept card comes first and "I accept" waits for it.
+function LicenseModal({ open, onClose, onAccept, brandId, legalMissing }) {
   return (
-    <Modal open={open} onClose={onClose} title="Usage license" size="lg" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={onAccept}>I accept</Button></>}>
+    <Modal open={open} onClose={onClose} title="Usage license" size="lg" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" disabled={legalMissing} onClick={onAccept}>I accept</Button></>}>
+      <LegalAcceptCard documents={['terms', 'brand']} brand_id={brandId} heading="Accept the terms to approve" nested className="mb-4" />
       <div className="space-y-3 whitespace-pre-wrap text-[16px] leading-relaxed text-neutral-900">{LICENSE_TEXT.replace(/^# /m, '').replace(/\*\*/g, '')}</div>
     </Modal>
   )
@@ -538,7 +551,8 @@ function MessageModal({ open, onClose, v }) {
   )
 }
 
-function BulkModal({ open, onClose, v, items, onDone }) {
+function BulkModal({ open, onClose, v, items, onDone, legalMissing }) {
+  const { user, refresh: refreshSession } = useSession()
   const total = items.reduce((sum, s) => sum + (s.total_cents ?? 0), 0)
   const [agreed, setAgreed] = useState(licenseAccepted())
   useEffect(() => {
@@ -556,15 +570,19 @@ function BulkModal({ open, onClose, v, items, onDone }) {
       if (out.failed.some((f) => f.reason === 'insufficient_funds')) errorToast({ reason: 'insufficient_funds', message: 'Your wallet doesn’t have enough for the rest. Add money first.' })
       onDone()
     },
-    onError: (err) => toast.error(err.message),
+    onError: (err) => {
+      if (isTermsOutdated(err)) refreshSession(user?.role)
+      toast.error(err.message)
+    },
   })
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={`Approve ${items.length} videos`}
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" loading={run.isPending} disabled={!agreed || !items.length} onClick={() => run.mutate()}>Approve · {money(total)}</Button></>}
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" loading={run.isPending} disabled={!agreed || !items.length || legalMissing} onClick={() => run.mutate()}>Approve · {money(total)}</Button></>}
     >
+      {v?.posting && <LegalAcceptCard documents={['terms', 'brand']} brand_id={v.posting.brand_id} heading="Accept the terms to approve" nested className="mb-4" />}
       <ul className="space-y-2">
         {items.map((s) => (
           <li key={s.id} className="flex items-center justify-between text-[17px] text-neutral-900">

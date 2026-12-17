@@ -45,6 +45,9 @@ export function sessionFromMe(me, preferredRole) {
     onboarded: role === 'brand' ? has_brand && brand.status !== 'onboarding' : creator?.status === 'active',
     unread: me.unread,
     is_admin: me.user.role === 'admin',
+    // Phase 10 card 5: current legal versions and what this login has accepted (null before
+    // the backend returned it).
+    legal: me.legal ?? null,
     method: 'base44',
   }
 }

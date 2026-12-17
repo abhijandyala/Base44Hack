@@ -516,10 +516,11 @@ function Footer() {
   const cols = [
     ['Product', [['How it works', '#how'], ['Open jobs', '/marketplace'], ['FAQ', '#faq']]],
     ['Get started', [['Start earning', '/sign-in?role=creator'], ['Post a job', '/sign-in?role=brand'], ['Sign in', '/sign-in']]],
+    ['Legal (drafts)', [['Terms of service', '/legal/terms'], ['Privacy policy', '/legal/privacy'], ['Creator agreement', '/legal/creator'], ['Brand agreement', '/legal/brand']]],
   ]
   return (
     <footer className="relative overflow-hidden px-5 pt-16 sm:px-8 lg:px-12">
-      <div className="grid gap-10 border-t border-neutral-200/80 pt-12 sm:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="grid gap-10 border-t border-neutral-200/80 pt-12 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Wordmark />
         </div>

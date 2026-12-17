@@ -10,7 +10,10 @@ import { toast } from 'sonner'
 import { errorToast } from '@/lib/creatory/error-toast'
 import { ATTRIBUTE_LABELS, MATCH_ATTRIBUTES } from '@/lib/creatory/attributes'
 import { api } from '@/lib/creatory/api'
+import { useSession } from '@/lib/creatory/session'
 import { cn } from '@/lib/utils'
+import { isTermsOutdated, missingDocs } from '@/legal/legal'
+import { LegalAcceptCard } from '../legal/LegalAccept'
 import { AppPage } from '../shell'
 import { Button, Counter, ErrorState, inputClass, Modal, Skeleton, Switch } from '../ui'
 
@@ -64,12 +67,19 @@ export default function PostingBuilder({ actions } = {}) {
   const [form, setForm] = useState(null)
   const [errors, setErrors] = useState({})
   const [confirm, setConfirm] = useState(null)
+  const { user, refresh: refreshSession } = useSession()
 
   useEffect(() => {
     if (posting) setForm(formFrom(posting))
   }, [posting])
 
   const onError = (err) => {
+    // Terms changed since this page loaded: reload them so the accept card shows.
+    if (isTermsOutdated(err)) {
+      refreshSession(user?.role)
+      toast.error(err.message)
+      return
+    }
     const fe = err.field_errors ?? {}
     setErrors(fe)
     if (!Object.keys(fe).length) errorToast(err)
@@ -221,11 +231,15 @@ export default function PostingBuilder({ actions } = {}) {
           <section className={cn(CARD, 'space-y-3')}>
             {draft && (
               <>
-                {q.data.can_publish && (
-                  <Button variant="primary" size="lg" className="w-full" leftIcon={Send} loading={publish.isPending} onClick={() => publish.mutate()}>
-                    Publish
-                  </Button>
-                )}
+                {/* Publishing sets the brand's money aside: the current terms and brand agreement first (Phase 10 card 5). */}
+                {q.data.can_publish &&
+                  (missingDocs(user, ['terms', 'brand'], { brand_id: posting.brand_id }).length ? (
+                    <LegalAcceptCard documents={['terms', 'brand']} brand_id={posting.brand_id} heading="Accept the terms to publish" nested />
+                  ) : (
+                    <Button variant="primary" size="lg" className="w-full" leftIcon={Send} loading={publish.isPending} onClick={() => publish.mutate()}>
+                      Publish
+                    </Button>
+                  ))}
                 <Button variant="outline" className="w-full" loading={save.isPending} onClick={() => save.mutate()}>
                   Save draft
                 </Button>

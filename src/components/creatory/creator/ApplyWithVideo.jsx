@@ -9,6 +9,8 @@ import { blockedText } from '@/lib/creatory/report-block'
 import { readVideoMeta, uploadVideo } from '@/lib/creatory/video-upload'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui'
+import { LegalAcceptCard } from '../legal/LegalAccept'
+import { isTermsOutdated, missingDocs } from '@/legal/legal'
 
 const MIN = 10
 const MAX = 60
@@ -26,7 +28,7 @@ const STATUS = {
 // viewer: get_public_posting's viewer (ownership_id, my_submission). Shown only when
 // the creator owns the product and may apply.
 export function ApplyWithVideo({ viewer, posting }) {
-  const { user } = useSession()
+  const { user, refresh: refreshSession } = useSession()
   const qc = useQueryClient()
   const input = useRef(null)
   const [progress, setProgress] = useState(null)
@@ -74,6 +76,8 @@ export function ApplyWithVideo({ viewer, posting }) {
       setProgress(1)
       await refresh()
     } catch (err) {
+      // Terms changed since this page loaded: reload them so the accept card shows.
+      if (isTermsOutdated(err)) refreshSession(user?.role)
       setError(err?.field_errors?.duration_s ?? blockedText(err) ?? err?.message ?? "That video didn't upload. Try again.")
     } finally {
       setBusy(false)
@@ -138,6 +142,11 @@ export function ApplyWithVideo({ viewer, posting }) {
     )
   }
 
+  // A new upload, or a new attempt after a failed check or a change request, needs the current
+  // terms and creator agreement (Phase 10 card 5; create_video_upload and retry_submission).
+  const needsAccept = missingDocs(user, ['terms', 'creator']).length > 0
+  if (needsAccept && (!mine || mine.status === 'uploading')) return <LegalAcceptCard documents={['terms', 'creator']} heading="Accept the terms to apply" nested />
+
   if (!mine) {
     return (
       <div className="space-y-3">
@@ -176,9 +185,13 @@ export function ApplyWithVideo({ viewer, posting }) {
           ))}
         </div>
         {errorNote}
-        <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={pick}>
-          {failed ? 'Try again' : 'Send a new video'}
-        </Button>
+        {needsAccept ? (
+          <LegalAcceptCard documents={['terms', 'creator']} heading="Accept the terms to send a new video" nested />
+        ) : (
+          <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={pick}>
+            {failed ? 'Try again' : 'Send a new video'}
+          </Button>
+        )}
         {withdrawButton}
       </div>
     )
