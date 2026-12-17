@@ -70,7 +70,9 @@ const isPage = (p: any) => p && typeof p === "object" && !Array.isArray(p) && Ar
 async function readTable(table: string, emit: (row: any) => boolean) {
   const entity = base44.entities[table];
   if (!entity) throw new Error("this app has no such table");
-  let page: any = await readOnce(table, () => entity.list({ sort: "created_date", limit: PAGE_SIZE }));
+  // Base44's built-in User table refuses the options form ("use the app users endpoints",
+  // seen on live 2026-12-17) but answers the plain list, so it goes straight to skip paging.
+  let page: any = table === "User" ? [] : await readOnce(table, () => entity.list({ sort: "created_date", limit: PAGE_SIZE }));
   if (isPage(page)) {
     for (let n = 1; ; n++) {
       let fresh = 0;
