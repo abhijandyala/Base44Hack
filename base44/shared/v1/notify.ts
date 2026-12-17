@@ -36,6 +36,7 @@ export const EVENTS = [
   "money_alert",
   "submission_reversed",
   "video_refunded",
+  "ops_alert",
 ];
 
 export const LIVE_APP_URL = "https://delectable-proof-your-product.base44.app";

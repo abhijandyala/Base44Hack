@@ -35,7 +35,8 @@
         "posting_match",
         "money_alert",
         "submission_reversed",
-        "video_refunded"
+        "video_refunded",
+        "ops_alert"
       ]
     },
     "title": {

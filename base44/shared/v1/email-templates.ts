@@ -49,6 +49,19 @@ const MONEY_ALERT_PLAIN = {
   },
 };
 
+// ops_alert, per kind: a title when Railway sends none, and a body when it sends no lines.
+const OPS_ALERT_PLAIN = {
+  timer_failed: { title: "A timer failed", body: "A timer on Railway failed after its retries, so what it was meant to do didn't happen." },
+  discovery_failed: { title: "Question discovery couldn't be delivered", body: "Railway found questions for a brand but couldn't hand them to Base44 after its retries." },
+  check_result_failed: { title: "A check result couldn't be delivered", body: "Railway finished an ownership or video check but couldn't hand the result to Base44 after its retries." },
+  money_check_missed: { title: "The money check didn't run", body: "The nightly money check was due and didn't run." },
+  railway_error: { title: "Railway answered with an error", body: "A request to Railway failed with an unexpected error." },
+  loop_stalled: { title: "Railway's background loop stopped", body: "Railway's 15-second loop crashed or stopped finishing its passes." },
+  peer_down: { title: "A Creatory site or server is down", body: "A Creatory site or Railway server didn't answer twice in a row." },
+  base44_function_error: { title: "A Base44 function keeps failing", body: "A Base44 function failed with an unexpected error." },
+  other: { title: "Something failed on Creatory", body: "Something on Creatory failed and needs a look." },
+};
+
 export const TEMPLATES = {
   // data: { side: "brand" | "creator", name?, brand_name? }
   welcome: (data) =>
@@ -337,6 +350,24 @@ export const TEMPLATES = {
     paragraph: `You listed the ${data.product_title}. Shoppers keep asking: "${data.question_text}" Film a 20-second answer with yours and get paid $${Math.round((data.price_cents ?? 0) / 100)} if ${data.brand_name} picks it.`,
     cta: { label: "See the job", path: `/jobs/${data.posting_id}` },
   }),
+  // To every Creatory admin when something failed for good (Phase 10 card 3, rw_ops_alert).
+  // data: { alert_key, kind, title, lines: string[], severity: critical | warning, link }
+  // (Railway puts the previous window's count in `lines`; there is no count field.)
+  ops_alert: (data) => {
+    const plain = OPS_ALERT_PLAIN[data.kind] ?? OPS_ALERT_PLAIN.other;
+    const title = data.title || plain.title;
+    const lines = (data.lines ?? []).filter(Boolean);
+    const link = typeof data.link === "string" && /^\/(?![/\\])/.test(data.link) ? data.link : "/admin";
+    return {
+      title,
+      body: lines.slice(0, 3).join(" · ") || plain.body,
+      link,
+      subject: `[Creatory]${data.severity === "critical" ? " Urgent:" : ""} ${title}`,
+      heading: title,
+      paragraph: `${lines.length ? `${lines.join("\n")}\n\n` : `${plain.body}\n\n`}What to do: docs/build/operations.md, under ${data.kind || "alerts"}.`,
+      cta: { label: "Open the admin page", path: link },
+    };
+  },
 };
 
 // Builds the email HTML and plain text. All values are escaped.

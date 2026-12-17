@@ -658,6 +658,14 @@ await t("rw_money_update", "extra", "Railway-only money copies, as a signed-in u
 await t("rw_discovery_results", "anon", "Railway-only question results, unsigned", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
 await t("rw_discovery_results", "extra", "Railway-only question results, as a signed-in user", "401", { brand_id: MB, run_id: "f".repeat(24), questions: [{ text: "Planted question?", times_asked: 999 }] });
 await t("rw_ping", "anon", "Railway-only endpoint, unsigned", "401", {});
+// Phase 10 card 3: the founders' operations alerts. Nobody but Railway may plant one.
+{
+  const plantedAlert = { alert_key: "sec-test-ops-alert", kind: "railway_error", title: "SECURITY TEST planted alert", lines: ["planted"], severity: "critical" };
+  const noPlantedAlert = async () =>
+    (await E.Notification.filter({ user_id: me.id, event: "ops_alert" }, "-created_date", 50)).some((n: any) => n?.data?.alert_key === plantedAlert.alert_key) ? "a planted alert reached the admins" : null;
+  await t("rw_ops_alert", "anon", "Railway-only ops alert, unsigned", "401", plantedAlert, noPlantedAlert);
+  await t("rw_ops_alert", "extra", "Railway-only ops alert, as a signed-in user", "401", plantedAlert, noPlantedAlert);
+}
 
 // ---------- Phase 10 card 2: report and block ----------
 // Signed in, report_content allows 10 a day and block/unblock 30 a day per user: this part
