@@ -2,8 +2,8 @@
 // Run it before every live `entities push`, and keep the output: a push can drop a table
 // (docs/build/staging.md, the User table), and this is the copy to put it back from.
 //
-// From a folder linked to the app you want to copy (live or staging):
-//   cat scripts/export-tables.ts | npx base44 exec --privileged > ~/creatory-tables-$(date +%Y%m%d-%H%M).jsonl
+// From app/, naming the app you want to copy (live or staging) every time:
+//   cat scripts/export-tables.ts | npx -y base44@latest --app-id <app id> exec --privileged > ~/creatory-tables-$(date +%Y%m%d-%H%M).jsonl
 //
 // It only reads: page by page with the SDK's cursor (500 rows a read, so ties in
 // created_date and rows added or deleted mid-run never skip a row), at most 120 reads a

@@ -9,6 +9,7 @@ import { BarChart3, Wallet, Bell, Briefcase, ChevronDown, Compass, Home, LogOut,
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
+import { navForBuild } from '@/lib/creatory/live'
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { Avatar, Button, IconButton, Spinner } from './ui'
 import { useUnreadCount } from './inbox/useInbox'
@@ -98,8 +99,8 @@ export function LegalFooter() {
   )
 }
 
-// Switch that hides the seeded demo records, on localhost and staging builds only
-// (see lib/creatory/demo.js). Dashed amber so it never reads as part of the product.
+// Switch that hides the seeded demo records, on the dev server and staging build only
+// (see lib/creatory/live.js and demo.js). Dashed amber so it never reads as part of the product.
 // Absent on the live site.
 export function DemoSwitch({ className }) {
   const { local, on } = useDemoMode()
@@ -110,7 +111,7 @@ export function DemoSwitch({ className }) {
       role="switch"
       aria-checked={on}
       onClick={() => setDemoEnabled(!on)}
-      title="Only on localhost and staging, never on the live site"
+      title="Only on staging and the dev server, never on the live site"
       className={cn(
         'flex items-center gap-2 rounded-full border border-dashed border-amber-400 bg-amber-50/90 py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-amber-900 shadow-sm hover:bg-amber-100',
         className,
@@ -125,7 +126,9 @@ export function DemoSwitch({ className }) {
 }
 
 // ---------- Signed-in shell ----------
-export const BRAND_NAV = [
+// Discover, Oasis and Analytics still read the hackathon data: navForBuild drops them on
+// the live build (lib/creatory/live.js); staging and the dev server keep them.
+export const BRAND_NAV = navForBuild([
   { group: 'Overview', items: [
     { to: '/brand', label: 'Home', icon: Home, exact: true },
     { to: '/brand/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'messages' },
@@ -142,7 +145,7 @@ export const BRAND_NAV = [
     { to: '/brand/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/brand/settings', label: 'Settings', icon: Settings },
   ] },
-]
+])
 
 export const CREATOR_NAV = [
   { group: 'Overview', items: [

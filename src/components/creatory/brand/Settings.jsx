@@ -1,10 +1,11 @@
 // Brand Settings: Company (update_brand for name, logo, color, category; save_brand for the
 // marketplace description and niches until MarketRecord retires), Team (invite, copy link, remove),
-// and Account (sign out). Demo brands keep the old save_brand-only form.
+// Emails (the digest switch, Phase 10 card 6) and Account (sign out). Demo brands keep the old
+// save_brand-only form.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Ban, Building2, Check, Code2, Globe, ImagePlus, LogOut, ShieldAlert, Tag, Users } from 'lucide-react'
+import { Ban, Building2, Check, Code2, Globe, ImagePlus, LogOut, Mail, ShieldAlert, Tag, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -16,6 +17,7 @@ import { Avatar, BrandLogo, Button, Chip, EmptyState, ErrorState, Field, inputCl
 import { BRAND_CATEGORIES, InviteRow } from '@/components/creatory/join/BrandSetup'
 import InstallWidget, { sampleWidget } from './InstallWidget'
 import { BlockedList } from '../ReportBlock'
+import { EmailPrefsCard } from '../EmailPrefs'
 
 const PALETTE = ['#0A0A0A', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#E58FB0', '#EF4444', '#F59E0B', '#22C55E', '#2F6B4F', '#0EA5E9', '#7C4A2D']
 
@@ -24,6 +26,7 @@ const SECTIONS = [
   { value: 'team', label: 'Team', icon: Users },
   { value: 'install', label: 'Install', icon: Code2 },
   { value: 'blocked', label: 'Blocked', icon: Ban },
+  { value: 'emails', label: 'Emails', icon: Mail },
   { value: 'account', label: 'Account', icon: ShieldAlert },
 ]
 
@@ -86,6 +89,14 @@ export default function BrandSettings() {
               ) : (
                 <div className={PANEL}>
                   <EmptyState icon={Ban} title="No one is blocked" />
+                </div>
+              ))}
+            {active === 'emails' &&
+              (user.method !== 'demo' ? (
+                <EmailPrefsCard side="brand" />
+              ) : (
+                <div className={PANEL}>
+                  <EmptyState icon={Mail} title="Emails are off in the demo" />
                 </div>
               ))}
             {active === 'account' && <DangerZone user={user} />}

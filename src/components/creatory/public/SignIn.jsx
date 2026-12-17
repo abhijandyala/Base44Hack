@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, rateLabel } from '@/lib/creatory/format'
 import { useDemoMode } from '@/lib/creatory/demo'
+import { DEMO_ALLOWED } from '@/lib/creatory/live'
 import { DEMO_ACCOUNTS, homeFor, useSession } from '@/lib/creatory/session'
 import { Logo } from '../shell'
 import { Avatar, BrandLogo, Button, Card, CoverImage, PlatformIcon, Spinner } from '../ui'
@@ -89,6 +90,7 @@ export default function SignIn() {
       session.signInWithBase44(role)
     },
     demo: () => {
+      if (!DEMO_ALLOWED) return
       session.signInDemo(role)
       go(DEMO_ACCOUNTS[role], `Signed in to the demo ${role} account`)
     },
@@ -139,8 +141,9 @@ export default function SignIn() {
 // ---------- Role picker ----------
 function RolePicker({ onPick }) {
   // Real photos from the demo marketplace (cached queries shared with the proof panel).
-  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}) })
-  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
+  // Not on the live build, which never reads the hackathon marketplace: generated covers there.
+  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}), enabled: DEMO_ALLOWED })
+  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}), enabled: DEMO_ALLOWED })
   const images = {
     creator: (creators.data?.creators ?? []).find((c) => c.cover_url)?.cover_url,
     brand: (campaigns.data?.campaigns ?? []).find((c) => c.cover_url)?.cover_url,
@@ -228,7 +231,7 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
 
         </div>
 
-        {demoMode.on && (
+        {DEMO_ALLOWED && demoMode.on && (
         <div className="py-6">
           <div className="flex items-start gap-3">
             <PlayCircle className="mt-0.5 size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
@@ -297,12 +300,13 @@ const PROOF_COPY = {
 
 function ProofPanel({ role }) {
   const demoMode = useDemoMode()
-  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}) })
-  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
+  // Demo marketplace tiles: staging and the dev server only. Live shows the copy alone.
+  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}), enabled: DEMO_ALLOWED })
+  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}), enabled: DEMO_ALLOWED })
   const copy = PROOF_COPY[role ?? 'none']
   const cs = campaigns.data?.campaigns ?? []
   const cr = creators.data?.creators ?? []
-  const loading = campaigns.isPending || creators.isPending
+  const loading = DEMO_ALLOWED && (campaigns.isPending || creators.isPending)
 
   let tiles = []
   if (role === 'creator') tiles = cs.slice(0, 3).map((c) => ({ kind: 'campaign', item: c }))
@@ -337,7 +341,7 @@ function ProofPanel({ role }) {
             </div>
           </motion.div>
         </AnimatePresence>
-        {demoMode.on && <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>}
+        {DEMO_ALLOWED && demoMode.on && <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>}
       </div>
     </aside>
   )

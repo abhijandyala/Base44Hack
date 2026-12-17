@@ -5,12 +5,14 @@
 // side switcher changes `role` and remembers it with update_me. The backend still
 // enforces real access on every call.
 //
-// Demo accounts (localhost demo mode only) map onto seeded records and live in
-// localStorage, as before.
+// Demo accounts (staging and the dev server only, see ./live.js) map onto seeded records
+// and live in localStorage, as before. The live build has none: a demo session stored by an
+// older build is dropped, and signInDemo does nothing.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/lib/AuthContext'
 import { api } from './api'
 import { DEMO_ACCOUNTS } from './demo-accounts'
+import { DEMO_ALLOWED } from './live'
 
 const KEY = 'creatory.session.v1'
 const PENDING_ROLE_KEY = 'creatory.pending_role'
@@ -18,6 +20,33 @@ const PENDING_ROLE_KEY = 'creatory.pending_role'
 export { DEMO_ACCOUNTS }
 
 const SessionContext = createContext(null)
+
+// The demo session stored in this browser, if this build may keep it. On the live build any
+// stored session (a demo one saved by an older build) is removed and null comes back.
+export function restoreDemoSession(storage = globalThis.localStorage, demoAllowed = DEMO_ALLOWED) {
+  let stored = null
+  try {
+    stored = JSON.parse(storage.getItem(KEY))
+  } catch {
+    stored = null
+  }
+  const keep = demoAllowed && stored?.method === 'demo'
+  try {
+    if (!keep && storage.getItem(KEY) !== null) storage.removeItem(KEY)
+  } catch {
+    // storage unavailable
+  }
+  return keep ? stored : null
+}
+
+// Saves (or clears) the demo session. On the live build it only ever clears: nothing can put
+// a demo session back (signInDemo, switchSide, updateUser all go through here).
+export function storeDemoSession(next, storage = globalThis.localStorage, demoAllowed = DEMO_ALLOWED) {
+  const value = demoAllowed && next ? next : null
+  if (value) storage.setItem(KEY, JSON.stringify(value))
+  else storage.removeItem(KEY)
+  return value
+}
 
 // Turns get_me into the session shape the screens use.
 export function sessionFromMe(me, preferredRole) {
@@ -45,6 +74,8 @@ export function sessionFromMe(me, preferredRole) {
     onboarded: role === 'brand' ? has_brand && brand.status !== 'onboarding' : creator?.status === 'active',
     unread: me.unread,
     is_admin: me.user.role === 'admin',
+    // Phase 10 card 6: optional emails (digests default on); the Settings toggle edits it.
+    email_prefs: me.user.email_prefs ?? null,
     // Phase 10 card 5: current legal versions and what this login has accepted (null before
     // the backend returned it).
     legal: me.legal ?? null,
@@ -60,20 +91,14 @@ export function SessionProvider({ children }) {
   const [meLoaded, setMeLoaded] = useState(false)
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(KEY))
-      setDemoUser(stored?.method === 'demo' ? stored : null)
-      if (stored && stored.method !== 'demo') localStorage.removeItem(KEY)
-    } catch {
-      setDemoUser(null)
-    }
+    setDemoUser(restoreDemoSession(localStorage))
     setStorageReady(true)
   }, [])
 
   const persistDemo = useCallback((next) => {
-    setDemoUser(next)
-    if (next) localStorage.setItem(KEY, JSON.stringify(next))
-    else localStorage.removeItem(KEY)
+    const saved = storeDemoSession(next, localStorage)
+    setDemoUser(saved)
+    return saved
   }, [])
 
   // Loads (or reloads) the real account from get_me.
@@ -121,7 +146,7 @@ export function SessionProvider({ children }) {
       isSignedIn: !!user,
       role: user?.role ?? null,
       refresh,
-      signInDemo: (role) => persistDemo({ ...DEMO_ACCOUNTS[role] }),
+      signInDemo: (role) => (DEMO_ALLOWED ? persistDemo({ ...DEMO_ACCOUNTS[role] }) : null),
       // Base44 sign-in (Google or email). The side is remembered and applied on return.
       signInWithBase44: (role) => {
         if (role) localStorage.setItem(PENDING_ROLE_KEY, role)

@@ -3,6 +3,8 @@
 // "same signed call twice" cases act on real records. Staging only. Idempotent. Never deletes.
 //   cd <the staging-linked folder>
 //   cat <repo>/app/scripts/security-pass-replay-reset.ts | npx -y base44@latest exec --privileged
+// --privileged is required: since 2026-12-17 the owner without it reads 0 rows from every table
+// and can't write (Phase 10 card 6), so the script would stop on "the replay brand isn't ...".
 //
 // Rows (all on the suspended "SECURITY TEST replay brand", which has no members and no
 // postings, and a "Replay" creator whose user_id is not a real account, so nobody is told):

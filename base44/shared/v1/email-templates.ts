@@ -3,6 +3,8 @@
 //   title / body / link  → the in-app inbox row
 //   subject / heading / paragraph / cta → the email
 // Events without a template here take title, body and link from notify()'s input.
+// `unsubscribe` (a link label) marks the optional digest emails, discovery_ready and
+// posting_match: notify() adds a signed-out unsubscribe link to them (email-prefs.ts).
 
 const BLUE = "#1269C1";
 const INK = "#0A0A0A";
@@ -302,6 +304,7 @@ export const TEMPLATES = {
     heading: `Shoppers are asking ${data.count} new ${data.count === 1 ? "question" : "questions"}.`,
     paragraph: "We found them on your site, in your reviews and in what people search for. Verify the ones you want answered, then post a job and let owners film the answer.",
     cta: { label: "See the questions", path: "/brand/questions" },
+    unsubscribe: "Stop new-question emails",
   }),
   // To every Creatory admin when the nightly money check finds something (Phase 8 card 6),
   // or Stripe shows a refund Creatory didn't send or a dispute (Phase 10 card 1).
@@ -349,6 +352,7 @@ export const TEMPLATES = {
     heading: `${data.brand_name} wants an owner's answer.`,
     paragraph: `You listed the ${data.product_title}. Shoppers keep asking: "${data.question_text}" Film a 20-second answer with yours and get paid $${Math.round((data.price_cents ?? 0) / 100)} if ${data.brand_name} picks it.`,
     cta: { label: "See the job", path: `/jobs/${data.posting_id}` },
+    unsubscribe: "Stop job match emails",
   }),
   // To every Creatory admin when something failed for good (Phase 10 card 3, rw_ops_alert).
   // data: { alert_key, kind, title, lines: string[], severity: critical | warning, link }
@@ -370,8 +374,9 @@ export const TEMPLATES = {
   },
 };
 
-// Builds the email HTML and plain text. All values are escaped.
-export function renderEmail({ subject, heading, paragraph, cta }, appUrl) {
+// Builds the email HTML and plain text. All values are escaped. `unsubscribe` ({ href, label },
+// an absolute link) adds the footer link the digest emails carry.
+export function renderEmail({ subject, heading, paragraph, cta }, appUrl, { unsubscribe = null } = {}) {
   const href = cta ? new URL(cta.path, appUrl).toString() : null;
   const button = href
     ? `<tr><td style="padding:8px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:${BLUE};color:#ffffff;font-weight:600;font-size:16px;line-height:1;padding:16px 24px;border-radius:999px;text-decoration:none">${escapeHtml(cta.label)}</a></td></tr>`
@@ -384,7 +389,8 @@ export function renderEmail({ subject, heading, paragraph, cta }, appUrl) {
 <tr><td style="font-size:26px;font-weight:600;line-height:1.2;padding-bottom:16px">${escapeHtml(heading)}</td></tr>
 <tr><td style="font-size:17px;line-height:1.55;color:#3A3F4A;padding-bottom:24px">${escapeHtml(paragraph)}</td></tr>
 ${button}
+${unsubscribe ? `<tr><td style="padding-top:32px;font-size:15px;line-height:1.5;color:#3A3F4A">You can turn these emails off any time: <a href="${escapeHtml(unsubscribe.href)}" style="color:${BLUE}">${escapeHtml(unsubscribe.label)}</a>.</td></tr>` : ""}
 </table></td></tr></table></body></html>`;
-  const text = [heading, "", paragraph, ...(href ? ["", `${cta.label}: ${href}`] : []), "", "Creatory"].join("\n");
+  const text = [heading, "", paragraph, ...(href ? ["", `${cta.label}: ${href}`] : []), "", "Creatory", ...(unsubscribe ? ["", `${unsubscribe.label}: ${unsubscribe.href}`] : [])].join("\n");
   return { subject, html, text };
 }

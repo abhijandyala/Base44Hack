@@ -61,6 +61,35 @@ export function marketContext(caller, req) {
 
 const canWriteDemo = (ctx) => !ctx.isLive || ctx.caller.is_admin;
 
+// ---------- the old marketplace is closed on live (Phase 10 card 6) ----------
+// The hackathon campaigns, creators, applications and videos stay in MarketRecord on live
+// (hidden, not deleted), but no page uses them there and nothing may change them. These
+// functions are public endpoints, so the server closes them too, before the table loads:
+//   - lists come back empty, single records are not found (an admin can still read them);
+//   - every change is refused, admins included.
+// Staging and localhost against staging keep the whole old marketplace for the demo.
+export const OLD_MARKET_EMPTY = {
+  list_campaigns: { campaigns: [] },
+  list_creators: { creators: [] },
+  list_applications: { applications: [] },
+  list_submissions: { submissions: [] },
+};
+export const OLD_MARKET_SINGLE = new Set(["get_campaign", "get_creator", "get_brand", "research_brand"]);
+export const OLD_MARKET_WRITES = new Set(["apply_to_campaign", "invite_creator", "review_application", "submit_content", "upload_video"]);
+
+/**
+ * On live: the answer to give instead of running an old marketplace function ({ result }),
+ * or an ApiError to throw. Null where the function runs as usual (off live, or an admin reading).
+ */
+export function oldMarketOnLive(name, ctx) {
+  if (!ctx.isLive) return null;
+  if (OLD_MARKET_WRITES.has(name)) return { error: new ApiError("forbidden", "The old marketplace is closed. Jobs are under Postings now.", { reason: "old_market_closed" }) };
+  if (ctx.caller?.is_admin) return null;
+  if (Object.hasOwn(OLD_MARKET_EMPTY, name)) return { result: structuredClone(OLD_MARKET_EMPTY[name]) };
+  if (OLD_MARKET_SINGLE.has(name)) return { error: new ApiError("not_found", "We couldn't find that.") };
+  return { error: new ApiError("not_found", `Unknown marketplace function ${name}.`) };
+}
+
 function requireId(value, field) {
   if (typeof value !== "string" || value.trim() === "" || value.length > 64) throw bad(field, `${field} is required`);
   return value;

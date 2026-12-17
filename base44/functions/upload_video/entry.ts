@@ -1,5 +1,5 @@
 import { getUser, requireCreator } from "../../shared/access.ts";
-import { marketContext } from "../../shared/market/guard.ts";
+import { marketContext, oldMarketOnLive } from "../../shared/market/guard.ts";
 import { MAX_UPLOAD_BYTES } from "../../shared/media.ts";
 import { loadMarket, nextId, now, saveMarket } from "../../shared/market/store.ts";
 import { rateLimit } from "../../shared/rate-limit.ts";
@@ -13,6 +13,9 @@ import { ApiError, handle } from "../../shared/response.ts";
 export default handle(
   async ({ req }) => {
     const caller = await getUser(req);
+    // The old marketplace is closed on live (guard.ts): no uploads into it there.
+    const closed = oldMarketOnLive("upload_video", marketContext(caller, req));
+    if (closed?.error) throw closed.error;
     let owner;
     if (caller.is_signed_in) {
       await requireCreator(caller, { allowOnboarding: true });

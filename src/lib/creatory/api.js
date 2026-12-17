@@ -28,7 +28,8 @@ async function invokeLive(name, payload) {
   }
 }
 
-// Every call goes through here; on localhost the demo switch can hide seeded demo records.
+// Every call goes through here. Demo records are stripped on the live build always, and on
+// staging and the dev server when the Demo data switch is off (./demo.js).
 async function call(name, payload = {}) {
   const out = await callRaw(name, payload)
   return demoEnabled() ? out : stripDemo(out)
@@ -51,6 +52,8 @@ export const api = {
   // v1 account functions (not demo data, so never stripped).
   getMe: () => invokeLive('get_me', {}),
   updateMe: (p) => invokeLive('update_me', p),
+  // Signed out, from the /unsubscribe page: { token } turns the digest emails off.
+  emailUnsubscribe: (p) => invokeLive('email_unsubscribe', p),
   acceptTerms: (p) => invokeLive('accept_terms', p),
   createBrand: (p) => invokeLive('create_brand', p),
   updateBrand: (p) => invokeLive('update_brand', p),

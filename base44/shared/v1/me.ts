@@ -1,5 +1,6 @@
 import { activeItems, introOut, missingParts } from "./creator-profile.ts";
 import { isAppFile } from "./ownership-proof.ts";
+import { emailPrefsOf } from "./email-prefs.ts";
 // "Who am I" for the v1 app: the caller's brands and creator profile.
 // Pure helpers take a service-role entities object, so tests can pass fakes.
 
@@ -40,7 +41,8 @@ export async function loadMe(db, caller) {
       full_name: user.full_name ?? null,
       role: caller.is_admin ? "admin" : "user",
       active_mode: user.active_mode ?? (brands.length > 0 && !creator ? "brand" : creator ? "creator" : null),
-      email_prefs: user.email_prefs ?? { marketing: false, digests: true },
+      // digests (discovery_ready, posting_match) default to on; transactional emails always send.
+      email_prefs: emailPrefsOf(user),
     },
     brands,
     creator,

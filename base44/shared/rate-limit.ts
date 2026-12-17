@@ -33,6 +33,9 @@ export async function rateLimitKey(caller, name, by = "user") {
   if (by === "user" && caller?.user_id) return `${name}:u:${caller.user_id}`;
   // { by: "brand:<id>" } counts every teammate of one brand together.
   if (typeof by === "string" && /^brand:[0-9a-f]{24}$/i.test(by)) return `${name}:b:${by.slice(6)}`;
+  // { by: "key:<32 hex>" } counts one bearer link (a one-way label of it, e.g. an unsubscribe
+  // link) wherever its calls come from.
+  if (typeof by === "string" && /^key:[0-9a-f]{32}$/.test(by)) return `${name}:k:${by.slice(4)}`;
   // { by: "all" } is one counter for every caller (a ceiling on a whole feature).
   if (by === "all") return `${name}:all`;
   return `${name}:ip:${(await ipHash(caller?.ip)).slice(0, 32)}`;

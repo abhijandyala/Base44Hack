@@ -2,6 +2,9 @@
 // money state and the audit trail must not move while a signed-in non-admin calls every
 // admin function. Staging only. Run from the staging-linked folder, as the owner:
 //   cat <repo>/app/scripts/security-pass-browser-check.ts | npx -y base44@latest exec --privileged
+// --privileged is required: since 2026-12-17 the owner without it reads 0 rows from every table
+// (Phase 10 card 6). admin_money (the ledger snapshot) still answers there: a privileged exec's
+// function calls act as the owner (checked 2026-12-17).
 //
 // Before: leave BEFORE = null. It prints
 //   1. window.SECPASS_REAL_IDS = {...}  one real record id per table: paste it into the

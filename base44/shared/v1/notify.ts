@@ -7,8 +7,14 @@
 // the email is logged instead (links with tokens hidden) and marked "suppressed", so
 // every flow works before the Resend account exists. Resend gets 3 tries; after that
 // the row says email.status = "failed". A failed email never fails the caller's action.
+//
+// Optional emails (Phase 10 card 6): discovery_ready and posting_match follow the user's
+// email_prefs.digests (on by default). When it's off the in-app row is still written, the
+// email is skipped (status "none") and the skip is logged. Those two emails carry an
+// unsubscribe link that works signed out (email-prefs.ts). Every other event always emails.
 import { integrations } from "../integrations.ts";
 import { renderEmail, TEMPLATES } from "./email-templates.ts";
+import { emailOptedOut, ensureUnsubscribeKey, makeUnsubscribeToken, OPTIONAL_EMAIL_EVENTS, unsubscribeLinks, unsubscribeSecret } from "./email-prefs.ts";
 
 export const EVENTS = [
   "welcome",
@@ -39,29 +45,47 @@ export const EVENTS = [
   "ops_alert",
 ];
 
+// The live app's address in emails. When the custom domain comes, change it here: the live
+// entry of SITE_BY_APP_ID follows it, so links, the one-click unsubscribe header and the
+// hosts appUrlFrom trusts all move together (base44-notify-check asserts this).
 export const LIVE_APP_URL = "https://delectable-proof-your-product.base44.app";
-// Staging's own site, so staging emails never link to the live app.
-const SITE_BY_APP_ID = {
+// Each app's own site, so staging emails never link to the live app. These are the only
+// hosts email links ever point at.
+export const SITE_BY_APP_ID = {
   "6b21da7c6f573b9c70fef2b5": "https://creatory-staging-70fef2b5.base44.app",
   "6b1c17f2a584f8128e13c656": LIVE_APP_URL,
 };
+const OUR_SITES = new Set(Object.values(SITE_BY_APP_ID));
+// The app id of one of our sites (for the one-click unsubscribe URL), or null.
+export function appIdForUrl(appUrl) {
+  try {
+    const origin = new URL(appUrl).origin;
+    return Object.entries(SITE_BY_APP_ID).find(([, site]) => site === origin)?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
 const RESEND_URL = "https://api.resend.com/emails";
 const RETRY_DELAYS_MS = [400, 1200];
 
-// The app's own address for email links: the request's origin when it's a
-// base44.app site, else the site of the app the request is for (staging or live).
-// Localhost links would be useless in email.
+// The app's own address for email links: the site of the app the request is for (staging
+// or live). Origin and Referer are only used when the app id is missing, and only when they
+// are one of our own sites: anyone can call a function with any Origin, and these links go
+// into other people's emails (with their unsubscribe tokens). Localhost, the Base44 editor
+// preview and other base44.app hosts get the app's own site.
 export function appUrlFrom(req) {
+  const fromPath = /\/apps\/([0-9a-f]{24})\//i.exec(String(req?.url ?? ""))?.[1];
+  const appId = req?.headers?.get?.("Base44-App-Id") ?? fromPath ?? "";
+  if (SITE_BY_APP_ID[appId]) return SITE_BY_APP_ID[appId];
   for (const header of ["origin", "referer"]) {
     try {
-      const url = new URL(req?.headers?.get(header) ?? "");
-      if (url.protocol === "https:" && url.hostname.endsWith(".base44.app")) return url.origin;
+      const origin = new URL(req?.headers?.get?.(header) ?? "").origin;
+      if (OUR_SITES.has(origin)) return origin;
     } catch {
       // not a URL
     }
   }
-  const fromPath = /\/apps\/([0-9a-f]{24})\//i.exec(String(req?.url ?? ""))?.[1];
-  return SITE_BY_APP_ID[req?.headers?.get?.("Base44-App-Id") ?? fromPath ?? ""] ?? LIVE_APP_URL;
+  return LIVE_APP_URL;
 }
 
 // Shoppers (email only, no account) appear in logs as "s•••@example.com".
@@ -77,7 +101,7 @@ export function redactLinks(text) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Sends one email through Resend with up to 3 tries. Returns { status, resend_id?, error? }.
-export async function sendViaResend({ apiKey, from, to, subject, html, text, idempotencyKey }, deps = {}) {
+export async function sendViaResend({ apiKey, from, to, subject, html, text, idempotencyKey, headers }, deps = {}) {
   const fetchImpl = deps.fetch ?? fetch;
   const wait = deps.sleep ?? sleep;
   let lastError = "unknown";
@@ -86,7 +110,7 @@ export async function sendViaResend({ apiKey, from, to, subject, html, text, ide
       const res = await fetchImpl(RESEND_URL, {
         method: "POST",
         headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ from, to: [to], subject, html, text }),
+        body: JSON.stringify({ from, to: [to], subject, html, text, ...(headers ? { headers } : {}) }),
       });
       if (res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -105,7 +129,7 @@ export async function sendViaResend({ apiKey, from, to, subject, html, text, ide
 /**
  * @param {{ base44: any }} caller  any caller; the write uses the service role
  * @param {{ user_id?: string, email?: string, event: string, data?: object, title?: string, body?: string, link?: string, send_email?: boolean, app_url?: string, is_demo?: boolean }} input
- * @param {{ db?: any, email?: any, fetch?: any, sleep?: any, log?: any }} deps  for tests
+ * @param {{ db?: any, email?: any, fetch?: any, sleep?: any, log?: any, unsubscribeSecret?: string | null }} deps  for tests
  */
 export async function notify(caller, input, deps = {}) {
   const { user_id, event, data = {} } = input;
@@ -121,12 +145,16 @@ export async function notify(caller, input, deps = {}) {
   const body = template?.body ?? input.body ?? "";
   const link = template?.link ?? input.link ?? null;
 
-  let to = input.email ?? null;
-  if (!to && user_id) {
-    const [user] = await db.User.filter({ id: user_id });
-    to = user?.email ?? null;
+  // The user row: for the address when none was given, and for the prefs of an optional email.
+  const prefKey = OPTIONAL_EMAIL_EVENTS[event] ?? null;
+  let user = null;
+  if (user_id && (!input.email || prefKey)) {
+    [user] = await db.User.filter({ id: user_id });
   }
-  const wantsEmail = input.send_email !== false && !!to && !input.is_demo;
+  const to = input.email ?? user?.email ?? null;
+  const wouldEmail = input.send_email !== false && !!to && !input.is_demo;
+  const optedOut = wouldEmail && emailOptedOut(user, event);
+  const wantsEmail = wouldEmail && !optedOut;
 
   const row = user_id
     ? await db.Notification.create({
@@ -142,14 +170,32 @@ export async function notify(caller, input, deps = {}) {
     : null;
 
   let email = { status: "none" };
+  if (optedOut) {
+    log.log(`notify: email skipped (user ${user_id} turned off ${prefKey} emails) · ${event}. In-app row ${row?.id ?? "-"} written.`);
+  }
   if (wantsEmail) {
+    const appUrl = input.app_url ?? LIVE_APP_URL;
+    // Optional emails get an unsubscribe link (and the one-click header) when the secret is set.
+    let unsubscribe = null;
+    let headers = undefined;
+    if (prefKey && template?.unsubscribe && user) {
+      const secret = deps.unsubscribeSecret === undefined ? unsubscribeSecret() : deps.unsubscribeSecret;
+      const key = secret ? await ensureUnsubscribeKey(db, user) : null;
+      const token = key ? await makeUnsubscribeToken(key, { secret }) : null;
+      if (token) {
+        const links = unsubscribeLinks(token, appUrl, appIdForUrl(appUrl));
+        unsubscribe = { href: links.page, label: template.unsubscribe };
+        if (links.oneClick) headers = { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+      }
+    }
     const rendered = renderEmail(
       template ?? { subject: title, heading: title, paragraph: body, cta: link ? { label: "Open Creatory", path: link } : null },
-      input.app_url ?? LIVE_APP_URL,
+      appUrl,
+      { unsubscribe },
     );
     if (emailConfig.mode === "resend") {
       email = await sendViaResend(
-        { apiKey: emailConfig.apiKey, from: emailConfig.from, to, ...rendered, idempotencyKey: `notification-${row?.id ?? crypto.randomUUID()}` },
+        { apiKey: emailConfig.apiKey, from: emailConfig.from, to, ...rendered, headers, idempotencyKey: `notification-${row?.id ?? crypto.randomUUID()}` },
         deps,
       );
       if (email.status === "failed") log.warn(`notify: email for ${event} failed after 3 tries (${email.error})`);
@@ -161,7 +207,7 @@ export async function notify(caller, input, deps = {}) {
       await db.Notification.update(row.id, { email: { status: email.status, ...(email.resend_id ? { resend_id: email.resend_id } : {}) } });
     }
   }
-  return { notification_id: row?.id ?? null, email_status: email.status };
+  return { notification_id: row?.id ?? null, email_status: email.status, ...(optedOut ? { email_skipped: "opted_out" } : {}) };
 }
 
 // Unread count for get_me and mark_notifications_read. Counts the newest 200.

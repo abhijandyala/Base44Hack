@@ -7,7 +7,7 @@ import { rateLimit } from "../rate-limit.ts";
 import { REVIEW_URL_SECONDS } from "../media.ts";
 import { ApiError } from "../response.ts";
 import { bridgeV1, hideInactiveV1 } from "./bridge.ts";
-import { authorize, marketContext } from "./guard.ts";
+import { authorize, marketContext, oldMarketOnLive } from "./guard.ts";
 import { makeHandlers } from "./handlers.ts";
 import { loadMarket, nextId, now, saveMarket } from "./store.ts";
 
@@ -25,6 +25,10 @@ export async function runMarket(name, req, input) {
   await rateLimit(caller, { name, ...MARKET_LIMIT });
   const base44 = caller.base44;
   const ctx = marketContext(caller, req);
+  // Closed on live (guard.ts): empty lists, not found, writes refused. Nothing is loaded.
+  const closed = oldMarketOnLive(name, ctx);
+  if (closed?.error) throw closed.error;
+  if (closed) return closed.result;
   // Demo fixtures are seeded into an empty table only off the live app.
   const state = await loadMarket(base44, { seed: !ctx.isLive });
   const safeInput = await authorize(name, input, state.db, ctx);

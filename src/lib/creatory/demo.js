@@ -1,26 +1,25 @@
-// Demo data switch, for local development only.
-// The live marketplace is seeded with sample brands, creators and campaigns (the same records as
-// ./fixtures.js). On localhost a switch in the top nav can hide them, to preview what a brand-new
-// visitor sees before any real listings exist. On every other host the switch is absent and demo data
-// always shows, so the published site is unchanged.
+// Demo data: the Demo data switch and stripDemo.
+// Staging and the dev server keep the seeded demo world (sample brands, creators, jobs) and a
+// switch in the top nav that can hide it, to preview what a brand-new visitor sees. The live
+// build has no demo at all: no switch, demo always off, and stripDemo applied to every
+// response that goes through api.js call(). Which build this is comes from ./live.js
+// (decided at build time, never from the hostname).
 
 import { useEffect, useState } from 'react'
 import * as fixtures from './fixtures'
 import { DEMO_ACCOUNTS } from './demo-accounts'
+import { DEMO_ALLOWED } from './live'
 
 const STORAGE_KEY = 'creatory_demo_data'
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-// Where the Demo data switch exists: localhost, and the staging build (hosted or
-// local), so a phone on the staging site can see a brand-new account's view too.
-// Never on the live build.
+// Where the Demo data switch exists: the dev server and the staging build. Never on live.
 export function isLocalDev() {
-  if (typeof window === 'undefined') return false
-  return LOCAL_HOSTS.has(window.location.hostname) || import.meta.env.MODE === 'staging'
+  return DEMO_ALLOWED
 }
 
+// Off live: on unless the switch turned it off. On live: always off.
 export function demoEnabled() {
-  if (!isLocalDev()) return true
+  if (!DEMO_ALLOWED) return false
   try {
     return window.localStorage.getItem(STORAGE_KEY) !== 'off'
   } catch {
@@ -30,15 +29,16 @@ export function demoEnabled() {
 
 // Reloads so every screen refetches with the new setting.
 export function setDemoEnabled(on) {
-  if (!isLocalDev()) return
+  if (!DEMO_ALLOWED) return
   window.localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off')
   window.location.reload()
 }
 
-// For components: read only after mount, so the server and first client render match.
+// For components. The first render uses the build's default (same on server and client);
+// the stored switch is read after mount.
 export function useDemoMode() {
-  const [state, setState] = useState({ local: false, on: true })
-  useEffect(() => setState({ local: isLocalDev(), on: demoEnabled() }), [])
+  const [state, setState] = useState({ local: DEMO_ALLOWED, on: DEMO_ALLOWED })
+  useEffect(() => setState({ local: DEMO_ALLOWED, on: demoEnabled() }), [])
   return state
 }
 
