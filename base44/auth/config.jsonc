@@ -1,0 +1,15 @@
+// Creatory v1 sign-in: Google plus email (email + password, with a one-time code to
+// verify the email at sign-up; Base44 has no passwordless email code). Pushed to
+// staging 2026-12-15. Live still has Microsoft, Facebook and Apple on until you OK it.
+{
+  "enableUsernamePassword": true,
+  "enableGoogleLogin": true,
+  "enableMicrosoftLogin": false,
+  "enableFacebookLogin": false,
+  "enableAppleLogin": false,
+  "ssoProviderName": null,
+  "enableSSOLogin": false,
+  "googleOAuthMode": "default",
+  "googleOAuthClientId": null,
+  "useWorkspaceSSO": false
+}

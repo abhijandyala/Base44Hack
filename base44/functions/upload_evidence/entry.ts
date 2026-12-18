@@ -1,4 +1,4 @@
-import { getCaller, requireTaskAccess } from "../../shared/auth.ts";
+import { findById, getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
 import { MAX_UPLOAD_BYTES, looksLikeMp4, storePrivateFile } from "../../shared/media.ts";
 import { withOperation } from "../../shared/operations.ts";
 import { ApiError, handle } from "../../shared/response.ts";
@@ -15,7 +15,7 @@ const fieldError = (field, message) =>
 
 export default handle(
   async ({ req }) => {
-    const caller = await getCaller(req);
+    const caller = requireSignedIn(await getCaller(req));
 
     let form;
     try {
@@ -33,7 +33,7 @@ export default handle(
     if (!(file instanceof File)) throw fieldError("file", "file is required: attach the MP4 clip");
 
     const db = caller.base44.asServiceRole.entities;
-    const [task] = await db.FilmTask.filter({ id: task_id });
+    const [task] = await findById(db.FilmTask, task_id);
     if (!task) throw new ApiError("not_found", "That task does not exist.");
     requireTaskAccess(caller, task, "contributor");
     if (!OPEN_STATUSES.includes(task.status)) {

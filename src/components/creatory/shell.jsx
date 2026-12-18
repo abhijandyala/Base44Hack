@@ -5,46 +5,25 @@
 //  - RequireRole: route guard (presentation only; the backend enforces access).
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  BarChart3,
-  Bell,
-  Briefcase,
-  ChevronDown,
-  Compass,
-  Film,
-  Home,
-  LogOut,
-  Megaphone,
-  Menu,
-  MessageSquare,
-  PanelLeft,
-  Search,
-  Settings,
-  Sparkles,
-  Store,
-  UserRound,
-  Users,
-  X,
-} from 'lucide-react'
+import { BarChart3, Wallet, Bell, Briefcase, ChevronDown, Compass, Home, LogOut, Megaphone, Menu, MessageCircleQuestion, MessageSquare, PanelLeft, Search, Settings, ShieldCheck, Sparkles, Store, UserRound, X, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { API_MODE, resetDemoData } from '@/lib/creatory/api'
+import { setDemoEnabled, useDemoMode } from '@/lib/creatory/demo'
+import { navForBuild } from '@/lib/creatory/live'
 import { homeFor, useSession } from '@/lib/creatory/session'
-import { Avatar, Button, IconButton, Pill, Spinner } from './ui'
+import { Avatar, Button, IconButton, Spinner } from './ui'
+import { useUnreadCount } from './inbox/useInbox'
+import { CreatoryLockup, CreatoryMark } from './brand-mark'
 
-// Wordmark inside a black box (reference style), with room on both sides so it never truncates.
+// The Creatory mark (C + play, three blue layers); compact shows the mark alone.
 export function Logo({ className, to = '/', compact = false }) {
   return (
     <Link
       to={to}
       aria-label="Creatory home"
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-neutral-950 font-semibold tracking-tight text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)] transition hover:bg-neutral-800',
-        compact ? 'h-11 px-3.5 text-[13px]' : 'h-11 px-5 text-[17px]',
-        className,
-      )}
+      className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-inner transition hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vc-500', className)}
     >
-      Creatory
+      {compact ? <CreatoryMark className="size-11" /> : <CreatoryLockup markClassName="size-8" />}
     </Link>
   )
 }
@@ -55,14 +34,15 @@ export function PublicShell() {
   return (
     <div className="creatory-bg min-h-screen text-neutral-900">
       <header className="sticky top-0 z-30 border-b border-white/60 bg-white/50 backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center gap-8 px-6 sm:px-10">
+        <div className="mx-auto flex h-20 w-full max-w-[1760px] items-center gap-8 px-6 lg:px-10">
           <Logo />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-            <Link to="/" className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-white/70 hover:text-neutral-950" activeOptions={{ exact: true }} activeProps={{ className: 'bg-white/80 text-neutral-950 shadow-sm' }}>
+            <Link to="/marketplace" className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-white/70 hover:text-neutral-950" activeOptions={{ exact: true }} activeProps={{ className: 'bg-white/80 text-neutral-950 shadow-sm' }}>
               Marketplace
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <DemoSwitch className="hidden sm:inline-flex" />
             {!ready ? (
               <Spinner />
             ) : user ? (
@@ -73,7 +53,7 @@ export function PublicShell() {
               </Link>
             ) : (
               <>
-                <Link to="/sign-in" search={{ role: 'creator' }}>
+                <Link to="/sign-in" search={{ role: 'creator' }} className="hidden sm:block">
                   <Button variant="outline" size="sm">
                     Earn as a creator
                   </Button>
@@ -87,17 +67,68 @@ export function PublicShell() {
             )}
           </div>
         </div>
+        <DemoSwitch className="mx-6 mb-3 w-fit sm:hidden" />
       </header>
       <main id="main">
         <Outlet />
       </main>
-      <FixtureFooter />
+      <LegalFooter />
     </div>
   )
 }
 
+// The legal DRAFTS (Phase 10 card 5), linked from every public page.
+export const LEGAL_LINKS = [
+  ['terms', 'Terms of service'],
+  ['privacy', 'Privacy policy'],
+  ['creator', 'Creator agreement'],
+  ['brand', 'Brand agreement'],
+]
+export function LegalFooter() {
+  return (
+    <footer className="border-t border-white/60 px-5 py-6 sm:px-8 lg:px-12">
+      <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] text-neutral-600">
+        <span className="font-medium text-neutral-900">© {new Date().getFullYear()} Creatory</span>
+        {LEGAL_LINKS.map(([doc, label]) => (
+          <Link key={doc} to="/legal/$doc" params={{ doc }} className="hover:text-neutral-950">
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </footer>
+  )
+}
+
+// Switch that hides the seeded demo records, on the dev server and staging build only
+// (see lib/creatory/live.js and demo.js). Dashed amber so it never reads as part of the product.
+// Absent on the live site.
+export function DemoSwitch({ className }) {
+  const { local, on } = useDemoMode()
+  if (!local) return null
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setDemoEnabled(!on)}
+      title="Only on staging and the dev server, never on the live site"
+      className={cn(
+        'flex items-center gap-2 rounded-full border border-dashed border-amber-400 bg-amber-50/90 py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-amber-900 shadow-sm hover:bg-amber-100',
+        className,
+      )}
+    >
+      Demo data {on ? 'on' : 'off'}
+      <span className={cn('relative h-5 w-9 rounded-full transition-colors', on ? 'bg-amber-500' : 'bg-neutral-300')}>
+        <span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+      </span>
+    </button>
+  )
+}
+
 // ---------- Signed-in shell ----------
-export const BRAND_NAV = [
+// Discover, Oasis and Analytics still read the hackathon data: navForBuild drops them on
+// the live build (lib/creatory/live.js); staging and the dev server keep them.
+export const BRAND_NAV = navForBuild([
   { group: 'Overview', items: [
     { to: '/brand', label: 'Home', icon: Home, exact: true },
     { to: '/brand/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'messages' },
@@ -105,15 +136,16 @@ export const BRAND_NAV = [
     { to: '/brand/oasis', label: 'Oasis', icon: Sparkles },
   ] },
   { group: 'Manage', items: [
-    { to: '/brand/campaigns', label: 'Campaigns', icon: Megaphone },
-    { to: '/brand/applicants', label: 'Applicants', icon: Users, badgeKey: 'applicants' },
-    { to: '/brand/submissions', label: 'Submissions', icon: Film, badgeKey: 'submissions' },
+    { to: '/brand/products', label: 'Products', icon: Package },
+    { to: '/brand/questions', label: 'Questions', icon: MessageCircleQuestion },
+    { to: '/brand/postings', label: 'Postings', icon: Megaphone },
   ] },
   { group: 'Business', items: [
+    { to: '/brand/wallet', label: 'Wallet', icon: Wallet },
     { to: '/brand/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/brand/settings', label: 'Settings', icon: Settings },
   ] },
-]
+])
 
 export const CREATOR_NAV = [
   { group: 'Overview', items: [
@@ -123,11 +155,17 @@ export const CREATOR_NAV = [
   ] },
   { group: 'Work', items: [
     { to: '/creator/jobs', label: 'My jobs', icon: Briefcase },
+    { to: '/creator/stuff', label: 'My stuff', icon: Package },
+    { to: '/creator/earnings', label: 'Earnings', icon: Wallet },
   ] },
   { group: 'Account', items: [
     { to: '/creator/profile', label: 'Profile', icon: UserRound },
   ] },
 ]
+
+// Founders (Base44 role admin) also get the admin page. The backend enforces it.
+export const ADMIN_NAV_SECTION = { group: 'Founders', items: [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] }
+export const navFor = (nav, user) => (user?.is_admin ? [...nav, ADMIN_NAV_SECTION] : nav)
 
 function NavItems({ nav, collapsed, badges = {}, onNavigate, rail = false }) {
   if (rail) {
@@ -139,7 +177,7 @@ function NavItems({ nav, collapsed, badges = {}, onNavigate, rail = false }) {
             to={item.to}
             onClick={onNavigate}
             activeOptions={{ exact: !!item.exact }}
-            className="group relative flex w-[92px] flex-col items-center gap-1.5 rounded-2xl py-2.5 text-[11.5px] font-medium text-neutral-400 transition hover:text-neutral-800"
+            className="group relative flex w-[92px] flex-col items-center gap-1.5 rounded-inner py-2.5 text-[11.5px] font-medium text-neutral-400 transition hover:text-neutral-800"
             activeProps={{ className: 'is-active bg-white/70 text-neutral-950 shadow-sm' }}
           >
             <span className="relative">
@@ -205,8 +243,8 @@ function AccountMenu({ collapsed }) {
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} className="absolute bottom-full left-3 z-20 mb-1 w-56 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
-            <Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-zinc-100">
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} className="absolute bottom-full left-3 z-20 mb-1 w-56 rounded-card border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur-xl">
+            <Link to="/" className="flex items-center gap-2 rounded-inner px-3 py-2 text-sm hover:bg-zinc-100">
               <Store className="size-4" aria-hidden /> Public marketplace
             </Link>
             <button
@@ -215,7 +253,7 @@ function AccountMenu({ collapsed }) {
                 signOut()
                 navigate({ to: '/' })
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              className="flex w-full items-center gap-2 rounded-inner px-3 py-2 text-sm text-red-600 hover:bg-red-50"
             >
               <LogOut className="size-4" aria-hidden /> Sign out
             </button>
@@ -227,6 +265,8 @@ function AccountMenu({ collapsed }) {
 }
 
 export function AppShell({ nav, badges }) {
+  const { user } = useSession()
+  const items = navFor(nav, user)
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   useEffect(() => setMobileOpen(false), [pathname])
@@ -237,7 +277,7 @@ export function AppShell({ nav, badges }) {
         <div className="flex h-[88px] items-center justify-center">
           <Logo to={nav === BRAND_NAV ? '/brand' : '/creator'} compact />
         </div>
-        <NavItems nav={nav} badges={badges} rail />
+        <NavItems nav={items} badges={badges} rail />
         <AccountMenu collapsed />
       </aside>
 
@@ -251,7 +291,7 @@ export function AppShell({ nav, badges }) {
                 <Logo />
                 <IconButton icon={X} label="Close menu" onClick={() => setMobileOpen(false)} className="size-9" />
               </div>
-              <NavItems nav={nav} badges={badges} />
+              <NavItems nav={items} badges={badges} />
               <AccountMenu />
             </motion.aside>
           </>
@@ -266,7 +306,6 @@ export function AppShell({ nav, badges }) {
         <div className="flex min-h-0 flex-1 flex-col">
           <Outlet />
         </div>
-        <FixtureFooter compact />
       </div>
     </div>
   )
@@ -277,14 +316,16 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
   const { user } = useSession()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 pb-2 pt-8 sm:px-10 lg:pl-16 lg:pr-12">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-5 pb-2 pt-8 sm:px-8 lg:px-12">
         <div className="min-w-0 max-w-3xl flex-1 basis-72">
           <h1 className="text-[28px] font-medium leading-tight tracking-tight text-neutral-950 sm:text-[32px]">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[15px] leading-relaxed text-neutral-500">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <DemoSwitch />
+          <SideSwitcher />
           {actions}
-          <IconButton icon={Bell} label="Notifications" className="hidden sm:grid" />
+          <InboxBell />
           {user && (
             <span className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/70 py-1 pl-1 pr-4 shadow-sm backdrop-blur sm:flex">
               <Avatar name={user.name} size={32} color={user.role === 'brand' ? '#0A0A0A' : '#3B82F6'} />
@@ -293,7 +334,54 @@ export function AppPage({ title, subtitle, actions, children, contentClassName }
           )}
         </div>
       </header>
-      <div className={cn('flex-1 px-6 py-6 sm:px-10 lg:pl-16 lg:pr-12', contentClassName)}>{children}</div>
+      <div className={cn('flex-1 px-5 py-6 sm:px-8 lg:px-12', contentClassName)}>{children}</div>
+    </div>
+  )
+}
+
+// ---------- Inbox bell ----------
+function InboxBell() {
+  const { user } = useSession()
+  const unread = useUnreadCount()
+  if (!user) return null
+  return (
+    <Link to={`/${user.role}/inbox`} aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="relative grid size-10 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white">
+      <Bell className="size-5" aria-hidden />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 grid min-w-[22px] place-items-center rounded-full bg-[#1269C1] px-1.5 text-[13px] font-semibold leading-[22px] text-white" aria-hidden>
+          {unread > 49 ? '50+' : unread}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+// ---------- Side switcher ----------
+// One login can be a brand and a creator. Switching to a side that isn't set up yet
+// goes to /join to set it up.
+export function SideSwitcher({ className }) {
+  const { user, switchSide } = useSession()
+  const navigate = useNavigate()
+  if (!user) return null
+  const go = async (side) => {
+    if (side === user.role) return
+    const next = await switchSide(side)
+    navigate({ to: homeFor(next ?? { ...user, role: side }) })
+  }
+  return (
+    <div role="radiogroup" aria-label="Switch side" className={cn('flex items-center rounded-full border border-neutral-900/10 bg-white/80 p-1 text-[13px] font-medium', className)}>
+      {['creator', 'brand'].map((side) => (
+        <button
+          key={side}
+          type="button"
+          role="radio"
+          aria-checked={user.role === side}
+          onClick={() => go(side)}
+          className={cn('rounded-full px-3.5 py-1.5 capitalize transition', user.role === side ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950')}
+        >
+          {side}
+        </button>
+      ))}
     </div>
   )
 }
@@ -304,9 +392,12 @@ export function RequireRole({ role, requireOnboarded = true, children }) {
   const navigate = useNavigate()
   const allowed = ready && user && user.role === role && (!requireOnboarded || user.onboarded)
 
+  // A creator can't open brand pages and the reverse: the wrong side goes home.
+  // Real accounts that haven't set up this side yet go to /join (old onboarding is demo-only).
   useEffect(() => {
     if (!ready) return
     if (!user) navigate({ to: '/sign-in', search: { role }, replace: true })
+    else if (user.method !== 'demo' && !requireOnboarded && user.role === role && !user.onboarded) navigate({ to: '/join', search: { side: role }, replace: true })
     else if (user.role !== role) navigate({ to: homeFor(user), replace: true })
     else if (requireOnboarded && !user.onboarded) navigate({ to: homeFor(user), replace: true })
   }, [ready, user, role, requireOnboarded, navigate])
@@ -321,22 +412,3 @@ export function RequireRole({ role, requireOnboarded = true, children }) {
   return children
 }
 
-// Fixture-only tools. Hidden in live mode.
-function FixtureFooter({ compact }) {
-  if (API_MODE !== 'fixtures') return null
-  return (
-    <div className={cn('flex items-center justify-center gap-2 text-[11px] text-neutral-400', compact ? 'py-1.5' : 'py-6')}>
-      <Pill tone="purple">Demo data</Pill>
-      <button
-        type="button"
-        className="underline hover:text-neutral-600"
-        onClick={() => {
-          resetDemoData()
-          window.location.reload()
-        }}
-      >
-        Reset demo data
-      </button>
-    </div>
-  )
-}

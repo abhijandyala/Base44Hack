@@ -1,0 +1,73 @@
+// v1 table (Phase 10 card 5, change 4): a user accepting one version of a legal document.
+// Versions: base44/shared/v1/legal.ts and app/src/legal/legal.js.
+{
+  "name": "LegalAcceptance",
+  "type": "object",
+  "description": "One row per user, document and version (per brand for the brand agreement): who accepted, when, which version, as which role. Append-only: no field is ever changed, except that the STAGING security pass may set retired_at/retired_by on its own owner's rows so it can test the gates again (a retired row stops counting; its version stays as accepted). Server-only; written by accept_terms.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User.id of who accepted"
+    },
+    "email": {
+      "type": "string",
+      "description": "The account email at the time, for the record"
+    },
+    "document": {
+      "type": "string",
+      "enum": [
+        "terms",
+        "privacy",
+        "creator",
+        "brand"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "description": "The exact version id accepted, e.g. terms-v1-draft-2026-12"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "user",
+        "creator",
+        "brand"
+      ],
+      "description": "The side the user accepted as"
+    },
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id, brand agreement only (accepted by an admin or owner on the brand's behalf)"
+    },
+    "creator_id": {
+      "type": "string",
+      "description": "CreatorProfile.id, creator agreement only"
+    },
+    "accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "retired_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Staging security pass only: when this row stopped counting. Never set on live."
+    },
+    "retired_by": {
+      "type": "string",
+      "description": "Staging security pass only: what retired it, e.g. security-pass"
+    }
+  },
+  "required": [
+    "user_id",
+    "document",
+    "version",
+    "role",
+    "accepted_at"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

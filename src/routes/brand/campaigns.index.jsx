@@ -1,10 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import Campaigns from '@/components/creatory/brand/Campaigns'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Campaigns became Postings in Phase 3.
 export const Route = createFileRoute('/brand/campaigns/')({
-  component: RouteComponent,
+  beforeLoad: () => {
+    throw redirect({ to: '/brand/postings', replace: true })
+  },
 })
-
-function RouteComponent() {
-  return <Campaigns />
-}

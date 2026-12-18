@@ -8,11 +8,28 @@ export default {
   	extend: {
   		opacity: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [i, `${i / 100}`])),
   		borderRadius: {
+  			// Card rule (docs/design/app-card-rule.md): card 12 → inner 8 → thumb 6 → controls full.
+  			card: '12px',
+  			inner: '8px',
+  			thumb: '6px',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			vc: {
+  				50: '#F2F8FD',
+  				100: '#E3F2FB',
+  				200: '#C4E3F6',
+  				300: '#8FD0F0',
+  				400: '#69BCE8',
+  				500: '#4FAEE1',
+  				600: '#429DD9',
+  				700: '#2B86D0',
+  				800: '#1A76CA',
+  				900: '#126BBE',
+  				950: '#0E559A'
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

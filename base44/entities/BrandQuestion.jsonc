@@ -1,0 +1,139 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "BrandQuestion",
+  "type": "object",
+  "description": "A shopper question about a brand's product (the contract's 'Question'; named BrandQuestion because the hackathon Question table is still in use). Server-only.",
+  "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "BrandProduct.id; empty = brand-wide"
+    },
+    "variant_id": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string",
+      "description": "At most 200 characters",
+      "maxLength": 200
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "suggested",
+        "verified",
+        "rejected",
+        "posted",
+        "answered"
+      ],
+      "description": "Only verified can become a posting",
+      "default": "suggested"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "typed",
+        "widget",
+        "discovery",
+        "predicted",
+        "csv"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "description": "Every place this question was found: typed, widget, faq, review, paa (Google), csv, support, predicted",
+      "items": {
+        "type": "string",
+        "enum": ["typed", "widget", "faq", "review", "paa", "csv", "support", "predicted"]
+      }
+    },
+    "times_asked": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_asked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "faq",
+              "review",
+              "paa",
+              "widget",
+              "csv",
+              "support"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "description": "At most 5 shown"
+    },
+    "score": {
+      "type": "number",
+      "description": "Ranking from discovery"
+    },
+    "run_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Discovery runs that already counted this question (last 20), so a repeated delivery never counts twice"
+    },
+    "askers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "emailed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set when the answer email went out; the email is then removed"
+          }
+        }
+      },
+      "description": "From Ask owners, with consent; emailed once answered, then the address is dropped; at most 50"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "brand_id",
+    "text",
+    "status",
+    "origin"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

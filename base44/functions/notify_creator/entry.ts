@@ -1,4 +1,4 @@
-import { getCaller, requireTaskAccess } from "../../shared/auth.ts";
+import { findById, getCaller, requireSignedIn, requireTaskAccess } from "../../shared/auth.ts";
 import { withOperation } from "../../shared/operations.ts";
 import { notifyCreatorFor, outreachView } from "../../shared/outreach.ts";
 import { ApiError, handle, isBoolean, isString, maxLength, required, validate } from "../../shared/response.ts";
@@ -9,13 +9,13 @@ import { ApiError, handle, isBoolean, isString, maxLength, required, validate } 
 //   { task_id, operation_id, reminder? } -> { outreach, created }
 // One commission per task: a repeat returns the existing outreach.
 export default handle(async ({ req, input }) => {
-  const caller = await getCaller(req);
+  const caller = requireSignedIn(await getCaller(req));
   validate(input, {
     task_id: [required(), isString(), maxLength(64)],
     operation_id: [required(), isString(), maxLength(100)],
     reminder: [isBoolean()],
   });
-  const [task] = await caller.base44.asServiceRole.entities.FilmTask.filter({ id: input.task_id });
+  const [task] = await findById(caller.base44.asServiceRole.entities.FilmTask, input.task_id);
   if (!task) throw new ApiError("not_found", "That task does not exist.");
   requireTaskAccess(caller, task, "reviewer");
   if (input.reminder === true && !["approved", "revision_requested"].includes(task.status)) {

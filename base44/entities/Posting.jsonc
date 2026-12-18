@@ -1,0 +1,165 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Posting",
+  "type": "object",
+  "description": "A video job: one question = one posting. Server-only.",
+  "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "BrandProduct.id"
+    },
+    "question_id": {
+      "type": "string",
+      "description": "BrandQuestion.id"
+    },
+    "question_text": {
+      "type": "string",
+      "description": "Copied at publish"
+    },
+    "brief": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shot_list": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "match": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              ">=",
+              "<=",
+              "="
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Optional, e.g. height_cm >= 188"
+    },
+    "requires_proof": {
+      "type": "boolean",
+      "default": true
+    },
+    "price_cents": {
+      "type": "integer",
+      "description": "Brand chooses; minimum MIN_PRICE_CENTS (placeholder 2000)"
+    },
+    "fee_cents": {
+      "type": "integer",
+      "description": "round(price x 5%) + 100, fixed at publish"
+    },
+    "answers_wanted": {
+      "type": "integer",
+      "description": "1-10",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "submission_cap": {
+      "type": "integer",
+      "description": "Default answers_wanted x 5"
+    },
+    "spots_taken": {
+      "type": "integer",
+      "default": 0
+    },
+    "approved_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "deadline_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Submissions close"
+    },
+    "picking_closes_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "+7 days when full or at the deadline"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "open",
+        "full",
+        "picking",
+        "completed",
+        "paused",
+        "closed",
+        "cancelled"
+      ],
+      "default": "draft"
+    },
+    "funding": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "wallet"
+      ],
+      "description": "manual for the pilot until Phase 8",
+      "default": "manual"
+    },
+    "reserved_cents": {
+      "type": "integer",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": 0
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "brand_id",
+    "product_id",
+    "question_id",
+    "price_cents",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

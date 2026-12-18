@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useRouterState } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Globe, LogIn, Mail, SearchX, UserRound, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Globe, LogIn, Mail, SearchX, UserRound, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -12,7 +12,7 @@ import { bonusLabel, CONTENT_TYPE_LABELS, formatCompact, formatDate, platformLab
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { CampaignCard } from '../cards'
 import { AppPage } from '../shell'
-import { BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, Field, inputClass, Modal, PageFade, Pill, PlatformIcon, Skeleton, VerifiedBadge } from '../ui'
+import { BrandLogo, Button, Card, CoverImage, EmptyState, ErrorState, Field, inputClass, Modal, PageFade, Pill, PlatformIcon, Skeleton } from '../ui'
 import { flagFor, panelSections, photoPill, SectionTitle } from './parts'
 
 export default function CampaignDetail({ embedded = false }) {
@@ -82,7 +82,6 @@ function Detail({ campaign, application, embedded }) {
           <div className="flex items-center gap-2 text-[15px] font-medium text-white">
             <BrandLogo brand={brand} size={28} className="rounded-full ring-2 ring-white/60" />
             <span className="drop-shadow">{brand?.name}</span>
-            {brand?.is_verified && <VerifiedBadge size={18} label="Verified brand" />}
           </div>
           <Title className="mt-3 max-w-3xl text-balance text-[30px] font-medium leading-[1.08] tracking-tight text-white drop-shadow sm:text-[44px]">{campaign.title}</Title>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -92,11 +91,6 @@ function Detail({ campaign, application, embedded }) {
                   {c}
                 </span>
               ))}
-              {brand && !brand.is_verified && (
-                <span className={cn(photoPill, 'border-orange-200/70 text-orange-50')}>
-                  <AlertTriangle className="size-3.5" aria-hidden /> Unverified brand
-                </span>
-              )}
             </div>
             <div className="flex -space-x-1.5">
               {campaign.platforms.map((p) => (
@@ -118,13 +112,6 @@ function Detail({ campaign, application, embedded }) {
                 <Fact label="Spots left" value={`${spotsLeft} of ${campaign.spots}`} />
                 <Fact label="Applicants" value={campaign.applicants_count ?? 0} />
               </dl>
-
-              {brand && !brand.is_verified && (
-                <p className="flex items-start gap-3 text-sm text-neutral-600">
-                  <AlertTriangle className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
-                  <span className="pt-0.5">This brand isn’t verified yet. Wait for them to accept you before you film or send anything.</span>
-                </p>
-              )}
 
               <section>
                 <SectionTitle aside={`${totalPosts} ${totalPosts === 1 ? 'video' : 'videos'} in total`}>Deliverables</SectionTitle>
@@ -194,18 +181,12 @@ function AboutBrand({ brand }) {
       <div className="flex items-start gap-4">
         <BrandLogo brand={brand} size={52} className="rounded-full" />
         <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-1.5 text-lg font-medium tracking-tight text-neutral-950">
-            About {brand.name}
-            {brand.is_verified && <VerifiedBadge size={18} label="Verified business" />}
-          </h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-neutral-500">
-            {brand.domain && (
-              <span className="inline-flex items-center gap-1">
-                <Globe className="size-3.5" aria-hidden /> {brand.domain}
-              </span>
-            )}
-            <span>{brand.is_verified ? 'Verified business' : 'Not verified yet'}</span>
-          </p>
+          <h2 className="text-lg font-medium tracking-tight text-neutral-950">About {brand.name}</h2>
+          {brand.domain && (
+            <p className="mt-0.5 inline-flex items-center gap-1 text-sm text-neutral-500">
+              <Globe className="size-3.5" aria-hidden /> {brand.domain}
+            </p>
+          )}
         </div>
       </div>
       {brand.description && <p className="mt-4 text-[15px] leading-relaxed text-neutral-700">{brand.description}</p>}
@@ -271,7 +252,7 @@ function ActionCard({ campaign, application }) {
             Sign in to apply
           </Button>
         </Link>
-        <p className="mt-3 text-center text-[13px] text-neutral-500">New here? A creator profile takes about a minute, then you can start earning on the side.</p>
+        <p className="mt-3 text-center text-[13px] text-neutral-500">New here? Set up a creator profile, then you can start earning on the side.</p>
       </>
     )
   } else if (user.role === 'brand') {

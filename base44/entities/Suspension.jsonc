@@ -1,0 +1,49 @@
+// v1 table (Phase 10 card 1, docs/build/admin-design.md). The user-level suspension
+// marker. User.suspended is only a display copy: a user can write custom fields on their
+// own User row through auth.updateMe, so refuseSuspended and the People tab read this.
+// One row per suspended-at-some-point user; admin_set_user_status writes it. Server-only.
+{
+  "name": "Suspension",
+  "type": "object",
+  "description": "Whether a founder has suspended a person. Server-only; written by admin_set_user_status.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User.id"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "true while the person is suspended",
+      "default": true
+    },
+    "note": {
+      "type": "string"
+    },
+    "set_by": {
+      "type": "string",
+      "description": "User.id of the founder who suspended them"
+    },
+    "set_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lifted_by": {
+      "type": "string",
+      "description": "User.id of the founder who unsuspended them"
+    },
+    "lifted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "user_id",
+    "active"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

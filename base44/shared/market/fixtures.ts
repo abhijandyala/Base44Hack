@@ -122,3 +122,36 @@ export const messages = [
   { id: 'msg_6', conversation_id: 'conv_4', sender_role: 'brand', body: 'Both videos approved. The Big Sur one is already our best performer!', created_at: ago(5), read_by: ['brand', 'creator'] },
   { id: 'msg_5', conversation_id: 'conv_3', sender_role: 'creator', body: 'I can show the 24-70 fitting with the dividers moved. Want both lens options?', created_at: ago(1), read_by: ['creator'] },
 ]
+
+// Product photos and UGC stills (generated for the demo, hosted in the Base44 media library).
+const CAMPAIGN_COVERS = {
+  campaign_northwind_morning: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/91f24279741e9da94d687871fc8b55f5_campaign-cover-0.jpg',
+  campaign_lumen_routine: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/257235952e9c4c33047790b00c734fc9_campaign-cover-1.jpg',
+  campaign_trailhead_fit: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/27a34f05ae385115eaf1283c6571efcf_campaign-cover-2.jpg',
+  campaign_pixelpaws_feeder: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/f653c9bb99a53e125ae22eae386910fa_campaign-cover-3.jpg',
+  campaign_fable_30day: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/3df7a444098847dd8125b0a6f69546f7_campaign-cover-4.jpg',
+  campaign_coinlane_save: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/096fe00c862912f6de779406770360e2_campaign-cover-5.jpg',
+  campaign_northwind_gift: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/ea10bb37668b2944fbb64f6830e4271e_campaign-cover-6.jpg',
+  campaign_lumen_spf: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/d2e3153bc0e30d90833581ec9fcc52f6_campaign-cover-7.jpg',
+  campaign_trailhead_trip: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/a6a1e5931b2b7e73fb76923a4aecbb8a_campaign-cover-8.jpg',
+  campaign_eli_gaming: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/4c3f821c38bf33546bfdffef92067e2a_campaign-cover-9.jpg',
+}
+const CREATOR_STILLS = {
+  creator_maya: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/6b300d3a8aed0d626845a508711f4b78_creator-still-10.jpg',
+  creator_jordan: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/14ee54c90b572ace9f5d923b7b0b1882_creator-still-11.jpg',
+  creator_priya: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/b70e0b986eac748156c01ef6cf4d73c3_creator-still-12.jpg',
+  creator_leo: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/e4a1a7435a496bfa56aa67630ab8dd9b_creator-still-13.jpg',
+  creator_ava: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/d0c5d2f0764945b103b420d563fac7ba_creator-still-14.jpg',
+  creator_sam: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/7d17628ca1797125eb3d5c5d97cbe420_creator-still-15.jpg',
+  creator_nina: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/2c559a8b72a70dbd4909eff4de2e5c8f_creator-still-16.jpg',
+  creator_eli: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/11e978e86b9ae12c41b5136cb3bd569e_creator-still-17.jpg',
+  creator_zoe: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/1630426d5906db01acfd9f1e89e6bfb2_creator-still-18.jpg',
+  creator_marco: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/e19620d1558ccd90148eafc702d55044_creator-still-19.jpg',
+  creator_hana: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/65ca5d2110d6404e95e1efbe5d15de6f_creator-still-20.jpg',
+  creator_omar: 'https://media.base44.com/images/public/6b1c17f2a584f8128e13c656/329856cf27e95043738f75b04c1ba5d9_creator-still-21.jpg',
+}
+for (const c of campaigns) c.cover_url = CAMPAIGN_COVERS[c.id] ?? null
+for (const c of creators) {
+  c.cover_url = CREATOR_STILLS[c.id] ?? null
+  c.videos = c.videos.map((v) => ({ ...v, thumbnail_url: c.cover_url }))
+}

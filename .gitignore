@@ -33,3 +33,8 @@ base44/.app.jsonc
 
 # Reference screen recordings (local only)
 Videos/
+
+# Backups and dumps never go in git (Phase 10 card 4)
+backups/
+*.dump
+*.sql.gz

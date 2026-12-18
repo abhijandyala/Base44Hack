@@ -111,32 +111,32 @@ export default function OasisStudio() {
       subtitle="Shopper questions in, proof clips out: Oasis plans the buy, commissions the creator and tells shoppers."
       actions={<Button variant="secondary" leftIcon={RefreshCw} onClick={refresh}>Refresh</Button>}
     >
-      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-5">
-          <Card className="p-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">1. Shopper questions</h2>
                 <p className="text-sm text-neutral-500">{questions.length} questions for this product across {batches.length} import{batches.length === 1 ? '' : 's'}.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select aria-label="Product" className={inputClass + ' h-10 w-auto'} value={product?.id ?? ''} onChange={(e) => setProductId(e.target.value)}>
+                <select aria-label="Product" className={inputClass + ' h-10 w-auto rounded-full'} value={product?.id ?? ''} onChange={(e) => setProductId(e.target.value)}>
                   {products.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}
                 </select>
                 <Button variant="secondary" leftIcon={Upload} loading={importSample.isPending} onClick={() => importSample.mutate()}>Load sample questions</Button>
               </div>
             </div>
-            {ws.isLoading ? <Skeleton className="mt-4 h-20" /> : (
+            {ws.isLoading ? <Skeleton className="mt-4 h-20 rounded-inner" /> : (
               <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto">
                 {questions.slice(0, 30).map((q) => (
-                  <li key={q.id} className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-neutral-700">“{q.question_text}” <span className="text-xs text-neutral-400">· {q.source}{q.is_demo ? ' · synthetic' : ''}</span></li>
+                  <li key={q.id} className="rounded-inner bg-zinc-50 px-3 py-2 text-sm text-neutral-700">“{q.question_text}” <span className="text-xs text-neutral-400">· {q.source}{q.is_demo ? ' · synthetic' : ''}</span></li>
                 ))}
                 {!questions.length && <li className="text-sm text-neutral-500">No questions yet. Load the sample or import a CSV.</li>}
               </ul>
             )}
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">2. Draft with Oasis</h2>
@@ -150,7 +150,7 @@ export default function OasisStudio() {
             {plan.data?.status === 'failed' && <p className="mt-3 text-sm text-orange-600">{plan.data.error_message}</p>}
           </Card>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             <h2 className="flex items-center gap-2 text-base font-semibold"><ListChecks className="size-4" /> 3. Clip briefs</h2>
             {!groups.length && <EmptyState icon={Sparkles} title="No briefs yet" description="Draft with Oasis to turn the questions into filming briefs." />}
             {groups.map((g) => {
@@ -158,7 +158,7 @@ export default function OasisStudio() {
               const task = tasks.find((t) => t.group_id === g.id)
               const open = ['suggested', 'reviewed'].includes(g.status)
               return (
-                <Card key={g.id} className="p-5">
+                <Card key={g.id} className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <Pill tone={pill.tone}>{pill.label}</Pill>
                     <Pill tone="neutral">{g.origin === 'oasis' ? 'Planned by Oasis' : 'Fixture'}</Pill>
@@ -172,7 +172,7 @@ export default function OasisStudio() {
                     <div><dt className="text-xs font-medium uppercase text-neutral-400">Exact setup</dt><dd>{g.setup}</dd></div>
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {open && <Button leftIcon={CheckCircle2} loading={act.isPending && act.variables?.group?.id === g.id && act.variables?.action === 'approve_task'} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'approve_task' })}>Approve & commission · $15</Button>}
+                    {open && <Button leftIcon={CheckCircle2} loading={act.isPending && act.variables?.group?.id === g.id && act.variables?.action === 'approve_task'} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'approve_task' })}>Approve & commission</Button>}
                     {open && <Button variant="secondary" leftIcon={MessageSquareText} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'ask' })}>Ask brand via Oasis</Button>}
                     {open && <Button variant="ghost" leftIcon={XCircle} disabled={act.isPending} onClick={() => act.mutate({ group: g, action: 'reject' })}>Reject</Button>}
                     {task && <Button variant="secondary" leftIcon={FileVideo} onClick={() => setTaskId(task.id)}>{TASK_LABEL[task.status] ?? task.status} · open</Button>}
@@ -183,26 +183,26 @@ export default function OasisStudio() {
           </div>
         </div>
 
-        <div className="space-y-5">
-          <Card className="p-5">
+        <div className="space-y-4">
+          <Card className="p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-base font-semibold"><Bot className="size-4" /> Oasis</h2>
-            {health.isLoading ? <Skeleton className="mt-3 h-12" /> : (
-              <ul className="mt-3 space-y-1 text-sm">
+            {health.isLoading ? <Skeleton className="mt-4 h-12 rounded-inner" /> : (
+              <ul className="mt-4 space-y-1 text-sm">
                 <li>{h?.org_ok && h?.room_ok ? '✅' : '⚠️'} Workspace {h?.workspace_name ? `“${h.workspace_name}”` : ''} · room {h?.room_name ?? '—'}</li>
                 {['planner', 'producer', 'concierge'].map((r) => <li key={r}>{h?.[r]?.in_room ? '✅' : '⚠️'} {r.charAt(0).toUpperCase() + r.slice(1)}</li>)}
                 <li className="text-neutral-500">Channel: {h?.imessage_connected ? 'iMessage' : 'Oasis room (iMessage not connected)'}</li>
               </ul>
             )}
           </Card>
-          <Card className="p-5">
+          <Card className="p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">Oasis activity</h2>
               {sync.isFetching && <span className="text-xs text-neutral-400">syncing…</span>}
             </div>
-            <ul className="mt-3 space-y-3">
+            <ul className="mt-4 space-y-3">
               {!outreach.length && <li className="text-sm text-neutral-500">Approvals, commissions and shopper notes from Oasis show up here.</li>}
               {outreach.slice(0, 12).map((o) => (
-                <li key={o.id} className="rounded-xl border border-zinc-100 p-3 text-sm">
+                <li key={o.id} className="rounded-inner border border-zinc-100 p-3 text-sm">
                   <div className="flex items-center gap-2">
                     <Pill tone={OUTREACH_PILL[o.status] ?? 'neutral'}>{o.status}</Pill>
                     <span className="text-xs text-neutral-400">{o.channel !== 'unknown' ? `via ${o.channel}` : ''} · {ago(o.replied_at || o.acknowledged_at || o.sent_at || o.created_date)}</span>
@@ -260,7 +260,7 @@ function TaskDrawer({ taskId, onClose, onChanged }) {
 
   return (
     <Drawer open={!!taskId} onClose={onClose} title="Commissioned clip" width={460}>
-      {q.isLoading && <Skeleton className="h-40" />}
+      {q.isLoading && <Skeleton className="h-40 rounded-inner" />}
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {task && (
         <div className="space-y-4 text-sm">
@@ -273,7 +273,7 @@ function TaskDrawer({ taskId, onClose, onChanged }) {
           {evidence.map((e) => (
             <Card key={e.id} className="space-y-2 p-3">
               <div className="flex items-center gap-2"><Pill tone={e.status === 'approved' ? 'green' : e.status === 'revision_requested' ? 'orange' : 'blue'}>Revision {e.revision} · {e.status.replace('_', ' ')}</Pill><span className="text-xs">{e.observed_result.replaceAll('_', ' ')}</span></div>
-              {e.playback_url && <video src={e.playback_url} controls playsInline className="aspect-[9/16] max-h-72 w-full rounded-lg bg-black" />}
+              {e.playback_url && <video src={e.playback_url} controls playsInline className="aspect-[9/16] max-h-72 w-full rounded-inner bg-black" />}
               <p>{e.summary}</p>
               {e.reviewer_note && <p className="text-xs text-orange-700">Note: {e.reviewer_note}</p>}
             </Card>
@@ -282,11 +282,11 @@ function TaskDrawer({ taskId, onClose, onChanged }) {
             <Card className="space-y-2 p-3">
               <p className="font-medium">Upload the clip (MP4, 10–20 s)</p>
               <input type="file" accept="video/mp4" onChange={(ev) => setFile(ev.target.files?.[0] ?? null)} />
-              <select className={inputClass} value={result} onChange={(e) => setResult(e.target.value)} aria-label="Result">
+              <select className={inputClass + ' rounded-full'} value={result} onChange={(e) => setResult(e.target.value)} aria-label="Result">
                 <option value="fit">It fits</option><option value="does_not_fit">It does not fit</option><option value="inconclusive">Inconclusive</option>
               </select>
-              <input className={inputClass} placeholder="What the clip shows" value={summary} onChange={(e) => setSummary(e.target.value)} />
-              <input className={inputClass} placeholder="Conditions (e.g. lens hood reversed)" value={conditions} onChange={(e) => setConditions(e.target.value)} />
+              <input className={inputClass + ' rounded-full'} placeholder="What the clip shows" value={summary} onChange={(e) => setSummary(e.target.value)} />
+              <input className={inputClass + ' rounded-full'} placeholder="Conditions (e.g. lens hood reversed)" value={conditions} onChange={(e) => setConditions(e.target.value)} />
               <label className="flex items-center gap-2"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> Filmed the exact setup and OK to publish</label>
               <Button leftIcon={Upload} loading={submit.isPending} disabled={!file || !summary.trim() || !conditions.trim() || !consent} onClick={() => submit.mutate()}>Submit clip</Button>
             </Card>
@@ -296,7 +296,7 @@ function TaskDrawer({ taskId, onClose, onChanged }) {
               <div className="flex gap-2">
                 <Button leftIcon={CheckCircle2} loading={review.isPending} onClick={() => review.mutate({ evidence: latest, action: 'approve' })}>Approve clip</Button>
               </div>
-              <input className={inputClass} placeholder="What should change?" value={note} onChange={(e) => setNote(e.target.value)} />
+              <input className={inputClass + ' rounded-full'} placeholder="What should change?" value={note} onChange={(e) => setNote(e.target.value)} />
               <Button variant="secondary" disabled={!note.trim() || review.isPending} onClick={() => review.mutate({ evidence: latest, action: 'request_revision' })}>Request changes</Button>
             </div>
           )}

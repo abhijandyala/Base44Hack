@@ -53,12 +53,12 @@ export function SearchTips({ open, onClose, onPick }) {
           exit={{ opacity: 0, scale: 0.98, y: 4 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           style={{ transformOrigin: '40px 0' }}
-          className="absolute left-0 top-full z-50 mt-3 w-[440px] max-w-[calc(100vw-2.5rem)] rounded-[28px] border border-white/80 bg-white/[0.94] p-5 shadow-[0_24px_60px_-20px_rgba(40,30,80,0.35)] backdrop-blur-xl"
+          className="absolute left-0 top-full z-50 mt-3 w-[440px] max-w-[calc(100vw-2.5rem)] rounded-card border border-white/80 bg-white/[0.94] p-5 sm:p-6 shadow-[0_24px_60px_-20px_rgba(40,30,80,0.35)] backdrop-blur-xl"
         >
           <span className="absolute -top-1.5 left-10 size-3 rotate-45 border-l border-t border-white/80 bg-white/[0.94]" aria-hidden />
           <div className="flex items-start justify-between">
             <Pill tone="dark" className="px-3 py-1 font-medium">New</Pill>
-            <button type="button" onClick={onClose} aria-label="Close tips" className="grid size-9 place-items-center rounded-2xl border border-neutral-300/70 bg-white/60 text-neutral-600 hover:bg-white hover:text-neutral-900">
+            <button type="button" onClick={onClose} aria-label="Close tips" className="grid size-9 place-items-center rounded-full border border-neutral-300/70 bg-white/60 text-neutral-600 hover:bg-white hover:text-neutral-900">
               <X className="size-5" strokeWidth={1.7} aria-hidden />
             </button>
           </div>
@@ -73,7 +73,7 @@ export function SearchTips({ open, onClose, onPick }) {
                 <button
                   type="button"
                   onClick={() => onPick(ex.query)}
-                  className="group flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition hover:bg-neutral-950/[0.04] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/10"
+                  className="group flex w-full items-center gap-3 rounded-inner px-2 py-2.5 text-left transition hover:bg-neutral-950/[0.04] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-950/10"
                 >
                   <ex.icon className="size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
                   <span className="min-w-0 flex-1">

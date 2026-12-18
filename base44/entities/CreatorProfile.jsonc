@@ -1,0 +1,178 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "CreatorProfile",
+  "type": "object",
+  "description": "One per user who creates. Server-only.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User.id; unique"
+    },
+    "first_name": {
+      "type": "string",
+      "description": "Never a last name; at most 40 characters",
+      "maxLength": 40
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string",
+      "description": "Coarse, e.g. Austin area"
+    },
+    "age_range": {
+      "type": "string",
+      "enum": [
+        "18-24",
+        "25-34",
+        "35-44",
+        "45-54",
+        "55+"
+      ]
+    },
+    "attributes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "From the fixed list: height_cm, top_size, bottom_size, shoe_size_us, body_shape, skin_tone, hair_type, use_case"
+          },
+          "value": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "brands_applied",
+              "hidden"
+            ]
+          }
+        }
+      }
+    },
+    "intro": {
+      "type": "object",
+      "description": "The 10-20 s vertical intro video. The current video stays while a new one uploads (pending).",
+      "properties": {
+        "status": { "type": "string", "enum": ["none", "processing", "ready"] },
+        "provider": { "type": "string", "enum": ["mux", "dev"] },
+        "mux_playback_id": { "type": "string" },
+        "playback_policy": { "type": "string", "enum": ["public", "signed"] },
+        "file_url": { "type": "string" },
+        "duration_s": { "type": "number" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "last_event_id": { "type": "string" },
+        "pending": {
+          "type": "object",
+          "properties": {
+            "upload_id": { "type": "string" },
+            "provider": { "type": "string", "enum": ["mux", "dev"] },
+            "asset_id": { "type": "string" },
+            "duration_s": { "type": "number" },
+            "width": { "type": "integer" },
+            "height": { "type": "integer" },
+            "started_at": { "type": "string", "format": "date-time" },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "error": { "type": "string" }
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "onboarding",
+        "active",
+        "suspended"
+      ],
+      "default": "onboarding"
+    },
+    "status_before_suspension": {
+      "type": "string",
+      "description": "onboarding or active: what to go back to when the person is unsuspended (admin_set_user_status); empty otherwise"
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "approved": {
+          "type": "integer"
+        },
+        "on_time_rate": {
+          "type": "number"
+        },
+        "first_try_pass_rate": {
+          "type": "number"
+        },
+        "response_hours": {
+          "type": "number"
+        },
+        "repeat_brands": {
+          "type": "integer"
+        }
+      },
+      "description": "Rates empty until 3 jobs, so the UI shows New"
+    },
+    "payouts_ready": {
+      "type": "boolean",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": false
+    },
+    "payout_status": {
+      "type": "string",
+      "enum": ["not_set_up", "pending", "ready", "on_hold"],
+      "description": "Mirror of Railway's payout account; written only by rw_money_update",
+      "default": "not_set_up"
+    },
+    "payout_prompted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the creator was first asked to set up payouts"
+    },
+    "earnings": {
+      "type": "object",
+      "properties": {
+        "expected": {
+          "type": "integer"
+        },
+        "clearing": {
+          "type": "integer"
+        },
+        "available": {
+          "type": "integer"
+        },
+        "in_transit": {
+          "type": "integer"
+        },
+        "paid": {
+          "type": "integer"
+        }
+      },
+      "description": "Cents. Mirror; expected is computed in Base44"
+    },
+    "money_version": {
+      "type": "integer",
+      "description": "Version of the last rw_money_update applied; a lower one is ignored",
+      "default": 0
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "user_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,0 +1,77 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Report",
+  "type": "object",
+  "description": "A report about content or a person. Server-only.",
+  "properties": {
+    "reporter_user_id": {
+      "type": "string",
+      "description": "User.id, or \"signed_out\" for a shopper reporting an answer while signed out"
+    },
+    "reporter_key": {
+      "type": "string",
+      "description": "Signed-out reports only: a salted SHA-256 of the IP, never the IP"
+    },
+    "target_kind": {
+      "type": "string",
+      "enum": [
+        "message",
+        "submission",
+        "answer",
+        "profile",
+        "posting"
+      ]
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "spam",
+        "harassment",
+        "fake_or_ai",
+        "not_owner",
+        "inappropriate",
+        "other"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "resolved",
+        "dismissed"
+      ],
+      "default": "open"
+    },
+    "resolution": {
+      "type": "string",
+      "description": "dismissed, content_removed or user_suspended"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "User.id of the founder"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "reporter_user_id",
+    "target_kind",
+    "target_id",
+    "reason_code",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

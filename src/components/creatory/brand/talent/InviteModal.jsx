@@ -61,7 +61,7 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
     return (
       <div className="space-y-2">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-[68px] rounded-2xl" />
+          <Skeleton key={i} className="h-[68px] rounded-inner" />
         ))}
       </div>
     )
@@ -75,7 +75,7 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
         title="No active campaigns yet"
         description="Create a campaign first, then invite creators to it."
         action={
-          <Link to="/brand/campaigns/new">
+          <Link to="/brand/questions">
             <Button variant="black">Create a campaign</Button>
           </Link>
         }
@@ -104,12 +104,12 @@ function InviteBody({ creators, brandId, onClose, onInvited }) {
               <label
                 key={c.id}
                 className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-2xl p-2 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-neutral-950/10',
+                  'flex cursor-pointer items-center gap-3 rounded-inner p-2 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-neutral-950/10',
                   selected ? 'bg-neutral-950/[0.06]' : 'hover:bg-neutral-950/[0.03]',
                 )}
               >
                 <input type="radio" name="invite-campaign" className="sr-only" checked={selected} onChange={() => setPicked(c.id)} />
-                <CoverImage seed={c.cover_seed} image={c.cover_url} className="size-12 shrink-0 rounded-2xl" />
+                <CoverImage seed={c.cover_seed} image={c.cover_url} className="size-12 shrink-0 rounded-thumb" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-neutral-950">{c.title}</span>
                   <span className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500">

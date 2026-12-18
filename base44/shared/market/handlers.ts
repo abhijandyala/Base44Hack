@@ -96,42 +96,6 @@ return {
       },
     }
   },
-  save_brand({ brand_id, ...fields }) {
-    let brand = brand_id && byId(db.brands, brand_id)
-    if (brand) Object.assign(brand, fields)
-    else {
-      brand = { id: nextId('brand'), is_verified: false, niches: [], logo_color: '#3B82F6', created_at: now(), ...fields }
-      db.brands.push(brand)
-    }
-    return { brand }
-  },
-  create_campaign(fields) {
-    if (!String(fields.title || '').trim()) fail('invalid_input', 'Give the campaign a name.', [{ field: 'title', message: 'Give the campaign a name.' }])
-    const campaign = {
-      id: nextId('campaign'),
-      status: 'active',
-      is_on_marketplace: true,
-      categories: [],
-      platforms: [],
-      deliverables: [],
-      rate: { amount: 0, unit: 'video', bonus_per_1k_views: 0 },
-      requirements: { min_followers: 0, locations: [], age_min: 18 },
-      starts_at: now(),
-      ends_at: null,
-      spots: 10,
-      created_at: now(),
-      ...fields,
-    }
-    campaign.cover_seed = campaign.cover_seed || campaign.id
-    db.campaigns.push(campaign)
-    return { campaign: withBrand(db, campaign) }
-  },
-  update_campaign({ campaign_id, ...patch }) {
-    const campaign = byId(db.campaigns, campaign_id)
-    if (!campaign) fail('not_found', 'Campaign not found.')
-    Object.assign(campaign, patch)
-    return { campaign: withBrand(db, campaign) }
-  },
   list_applications({ brand_id, campaign_id, creator_id, status, fit } = {}) {
     const brandCampaigns = brand_id ? new Set(db.campaigns.filter((c) => c.brand_id === brand_id).map((c) => c.id)) : null
     const applications = db.applications
@@ -170,78 +134,9 @@ return {
     const submissions = await Promise.all(list.map(async (s) => ({ ...withPeople(db, s), video_url: await signVideo(s.video_ref) })))
     return { submissions }
   },
-  review_submission({ submission_id, action, feedback }) {
-    const submission = byId(db.submissions, submission_id)
-    if (!submission) fail('not_found', 'Submission not found.')
-    if (action === 'request_changes' && !String(feedback || '').trim()) {
-      fail('invalid_input', 'Tell the creator what to change.', [{ field: 'feedback', message: 'Tell the creator what to change.' }])
-    }
-    submission.status = action === 'approve' ? 'approved' : 'changes_requested'
-    submission.feedback = feedback || submission.feedback
-    return { submission: withPeople(db, submission) }
-  },
-  get_brand_dashboard({ brand_id }) {
-    const campaigns = db.campaigns.filter((c) => c.brand_id === brand_id)
-    const ids = new Set(campaigns.map((c) => c.id))
-    const apps = db.applications.filter((a) => ids.has(a.campaign_id))
-    const subs = db.submissions.filter((s) => ids.has(s.campaign_id))
-    const approved = subs.filter((s) => s.status === 'approved')
-    const checklist = [
-      { key: 'campaign', title: 'Create your first campaign', description: 'Set the brief and who can join.', done: campaigns.length > 0, href: '/brand/campaigns/new' },
-      { key: 'message', title: 'Message your applicants', description: 'Reach out to the creators who applied.', done: db.conversations.some((c) => c.brand_id === brand_id), href: '/brand/messages' },
-      { key: 'accept', title: 'Accept a creator', description: 'Pick who films for you.', done: apps.some((a) => a.status === 'accepted'), href: '/brand/applicants' },
-      { key: 'review', title: 'Review your first video', description: 'Approve it or ask for changes.', done: subs.some((s) => s.status !== 'in_review'), href: '/brand/submissions' },
-      { key: 'results', title: 'Track your results', description: 'See views and top posts as they land.', done: approved.length > 0, href: '/brand/analytics' },
-    ]
-    const series = Array.from({ length: 30 }, (_, i) => ({
-      date: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10),
-      views: approved.length ? Math.round(800 + i * 420 + Math.sin(i) * 300) : 0,
-      engagement: approved.length ? Math.round(60 + i * 22 + Math.cos(i) * 20) : 0,
-    }))
-    return {
-      checklist,
-      totals: {
-        views: series.reduce((s, d) => s + d.views, 0),
-        engagement: series.reduce((s, d) => s + d.engagement, 0),
-        active_campaigns: campaigns.filter((c) => c.status === 'active').length,
-        creators: apps.filter((a) => a.status === 'accepted').length,
-        approved_videos: approved.length,
-      },
-      series,
-      needs_attention: [
-        ...apps.filter((a) => a.status === 'applied').slice(0, 3).map((a) => ({ kind: 'application', id: a.id, title: `${byId(db.creators, a.creator_id)?.name} applied`, subtitle: byId(db.campaigns, a.campaign_id)?.title, href: '/brand/applicants' })),
-        ...subs.filter((s) => s.status === 'in_review').map((s) => ({ kind: 'submission', id: s.id, title: `New video from ${byId(db.creators, s.creator_id)?.name}`, subtitle: byId(db.campaigns, s.campaign_id)?.title, href: '/brand/submissions' })),
-      ],
-      recent_activity: [...apps.map((a) => ({ id: a.id, at: a.created_at, text: `${byId(db.creators, a.creator_id)?.name} ${a.status === 'invited' ? 'was invited to' : 'applied to'} ${byId(db.campaigns, a.campaign_id)?.title}` })), ...subs.map((s) => ({ id: s.id, at: s.created_at, text: `${byId(db.creators, s.creator_id)?.name} submitted a video` }))]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 6),
-    }
-  },
+
 
   // Creator
-  save_creator({ creator_id, ...fields }) {
-    let creator = creator_id && byId(db.creators, creator_id)
-    if (creator) Object.assign(creator, fields)
-    else {
-      creator = {
-        id: nextId('creator'),
-        avatar_color: '#3B82F6',
-        categories: [],
-        platforms: [],
-        stats: { views: 0, engagement_rate: 0, posts: 0, approved: 0, rejected: 0 },
-        rating: { score: 0, count: 0 },
-        tier: 'new',
-        is_verified: false,
-        videos: [],
-        audience: { female: 50, male: 50, countries: [] },
-        joined_at: now(),
-        last_active_at: now(),
-        ...fields,
-      }
-      db.creators.push(creator)
-    }
-    return { creator }
-  },
   apply_to_campaign({ campaign_id, creator_id, pitch }) {
     if (!byId(db.campaigns, campaign_id)) fail('not_found', 'This campaign is no longer available.')
     let application = db.applications.find((a) => a.campaign_id === campaign_id && a.creator_id === creator_id)
@@ -261,26 +156,6 @@ return {
     db.submissions.push(submission)
     return { submission: withPeople(db, submission) }
   },
-  get_creator_dashboard({ creator_id }) {
-    const apps = db.applications.filter((a) => a.creator_id === creator_id).map((a) => withPeople(db, a))
-    const creator = byId(db.creators, creator_id)
-    const recommended = db.campaigns
-      .filter((c) => c.is_on_marketplace && c.status === 'active' && !apps.some((a) => a.campaign_id === c.id))
-      .sort((a, b) => (creator?.categories.some((x) => b.categories.includes(x)) ? 1 : 0) - (creator?.categories.some((x) => a.categories.includes(x)) ? 1 : 0))
-      .slice(0, 6)
-      .map((c) => withBrand(db, c))
-    const subs = db.submissions.filter((s) => s.creator_id === creator_id)
-    return {
-      creator,
-      applications: apps,
-      active_jobs: apps.filter((a) => a.status === 'accepted'),
-      invitations: apps.filter((a) => a.status === 'invited'),
-      submissions: subs,
-      recommended,
-      totals: { applied: apps.length, active: apps.filter((a) => a.status === 'accepted').length, approved_videos: subs.filter((s) => s.status === 'approved').length },
-    }
-  },
-
   // Messages (both roles)
   list_conversations({ role, brand_id, creator_id }) {
     const conversations = db.conversations

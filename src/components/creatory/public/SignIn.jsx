@@ -3,20 +3,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Building2, Clapperboard, LogOut, PlayCircle, Star } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Clapperboard, LogOut, PlayCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
 import { CONTENT_TYPE_LABELS, formatCompact, formatPercent, rateLabel } from '@/lib/creatory/format'
+import { useDemoMode } from '@/lib/creatory/demo'
+import { DEMO_ALLOWED } from '@/lib/creatory/live'
 import { DEMO_ACCOUNTS, homeFor, useSession } from '@/lib/creatory/session'
 import { Logo } from '../shell'
-import { Avatar, BrandLogo, Button, Card, CoverImage, Field, inputClass, PlatformIcon, Spinner, VerifiedBadge } from '../ui'
+import { Avatar, BrandLogo, Button, Card, CoverImage, PlatformIcon, Spinner } from '../ui'
 import { photoPill, safeRedirect } from './parts'
 
 // Remembers where to go when the visitor comes back from the hosted Base44 sign-in.
 const RETURN_KEY = 'creatory.signin_return'
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const ROLES = {
   creator: {
@@ -25,7 +26,7 @@ const ROLES = {
     title: 'I’m a creator',
     subtitle: 'Earn on the side filming short videos for small brands.',
     heading: 'Earn on the side with short videos',
-    lead: 'Pick up $10–$25 video jobs from small brands, chat with them and submit your clips from your phone.',
+    lead: 'Pick up video jobs from small brands, chat with them and submit your clips from your phone.',
     demo: `Explore as ${DEMO_ACCOUNTS.creator.name}, a creator with active jobs.`,
   },
   brand: {
@@ -34,7 +35,7 @@ const ROLES = {
     title: 'I’m a brand',
     subtitle: 'Get creator videos without a big-agency budget.',
     heading: 'Get creator videos for your brand',
-    lead: 'Post a campaign, pick creators you like and approve their videos. Most clips cost $10–$40.',
+    lead: 'Post a campaign, pick creators you like and approve their videos.',
     demo: 'Explore as Trailhead Gear, a small brand with live campaigns and applicants.',
   },
 }
@@ -88,11 +89,8 @@ export default function SignIn() {
       }
       session.signInWithBase44(role)
     },
-    signUp: ({ name, email }) => {
-      session.signUpLocal(role, { name, email })
-      go({ role, onboarded: false }, `Welcome to Creatory, ${name.split(' ')[0]}!`)
-    },
     demo: () => {
+      if (!DEMO_ALLOWED) return
       session.signInDemo(role)
       go(DEMO_ACCOUNTS[role], `Signed in to the demo ${role} account`)
     },
@@ -143,8 +141,9 @@ export default function SignIn() {
 // ---------- Role picker ----------
 function RolePicker({ onPick }) {
   // Real photos from the demo marketplace (cached queries shared with the proof panel).
-  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}) })
-  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
+  // Not on the live build, which never reads the hackathon marketplace: generated covers there.
+  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}), enabled: DEMO_ALLOWED })
+  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}), enabled: DEMO_ALLOWED })
   const images = {
     creator: (creators.data?.creators ?? []).find((c) => c.cover_url)?.cover_url,
     brand: (campaigns.data?.campaigns ?? []).find((c) => c.cover_url)?.cover_url,
@@ -153,7 +152,7 @@ function RolePicker({ onPick }) {
     <div className="text-center">
       <span className="inline-flex rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">Welcome to Creatory</span>
       <h1 className="mt-5 text-balance text-[36px] font-medium leading-[1.08] tracking-tight text-neutral-950 sm:text-[46px]">Short videos for small brands. Side income for creators.</h1>
-      <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-neutral-500">Tell us how you’ll use Creatory and we’ll get you set up in a minute.</p>
+      <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-neutral-500">Tell us how you’ll use Creatory and we’ll get you set up.</p>
       <div className="mt-9 grid gap-3 text-left sm:grid-cols-2">
         {['creator', 'brand'].map((r, i) => (
           <motion.div key={r} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06 }}>
@@ -199,6 +198,7 @@ function RoleCard({ role, image, onClick }) {
 
 // ---------- Sign-in panel ----------
 function RolePanel({ role, onBack, onSwitch, handlers }) {
+  const demoMode = useDemoMode()
   const r = ROLES[role]
   const [base44Loading, setBase44Loading] = useState(false)
   return (
@@ -229,15 +229,9 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
             Continue with Google or email
           </Button>
 
-          <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400" role="separator">
-            <span className="h-px flex-1 bg-neutral-900/10" />
-            or create an account here
-            <span className="h-px flex-1 bg-neutral-900/10" />
-          </div>
-
-          <SignUpForm role={role} onSubmit={handlers.signUp} />
         </div>
 
+        {DEMO_ALLOWED && demoMode.on && (
         <div className="py-6">
           <div className="flex items-start gap-3">
             <PlayCircle className="mt-0.5 size-6 shrink-0 text-neutral-900" strokeWidth={1.7} aria-hidden />
@@ -250,6 +244,7 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
             Use the demo {role} account
           </Button>
         </div>
+        )}
       </Card>
 
       <p className="mt-6 text-center text-[13px] text-neutral-500">
@@ -259,36 +254,6 @@ function RolePanel({ role, onBack, onSwitch, handlers }) {
         </button>
       </p>
     </div>
-  )
-}
-
-function SignUpForm({ role, onSubmit }) {
-  const [values, setValues] = useState({ name: '', email: '' })
-  const [submitted, setSubmitted] = useState(false)
-  const errors = {
-    name: values.name.trim().length < 2 ? (values.name.trim() ? 'Enter at least 2 characters.' : `Enter your ${role === 'brand' ? 'name' : 'name or creator name'}.`) : null,
-    email: !values.email.trim() ? 'Enter your email.' : !EMAIL_RE.test(values.email.trim()) ? 'Enter a valid email, like you@example.com.' : null,
-  }
-  const show = (k) => (submitted ? errors[k] : null)
-  const submit = (e) => {
-    e.preventDefault()
-    setSubmitted(true)
-    if (errors.name || errors.email) return
-    onSubmit({ name: values.name.trim(), email: values.email.trim().toLowerCase() })
-  }
-  const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }))
-  return (
-    <form onSubmit={submit} noValidate className="space-y-3.5">
-      <Field label="Full name" error={show('name')} required>
-        {(props) => <input {...props} value={values.name} onChange={set('name')} autoComplete="name" placeholder={role === 'brand' ? 'Alex Morgan' : 'Your name'} className={inputClass} />}
-      </Field>
-      <Field label={role === 'brand' ? 'Work email' : 'Email'} error={show('email')} required>
-        {(props) => <input {...props} type="email" value={values.email} onChange={set('email')} autoComplete="email" placeholder={role === 'brand' ? 'you@yourbrand.com' : 'you@example.com'} className={inputClass} />}
-      </Field>
-      <Button type="submit" variant="black" size="lg" className="w-full">
-        Create {role} account
-      </Button>
-    </form>
   )
 }
 
@@ -328,17 +293,20 @@ function GoogleMark() {
 
 // ---------- Right panel: social proof (demo data) ----------
 const PROOF_COPY = {
-  creator: { title: 'Small brands post new video jobs every day.', body: 'Most pay $10–$25 a clip. Pick the ones that fit your niche and film on your phone.' },
-  brand: { title: 'Creators ready to film on a small budget.', body: 'Real people with real audiences and a track record of approved videos.' },
+  creator: { title: 'Small brands post short video jobs.', body: 'Pick the ones that fit your niche and film on your phone.' },
+  brand: { title: 'Creators ready to film on a small budget.', body: 'Pick the creators you like and approve every video.' },
   none: { title: 'Affordable videos for brands, side income for creators.', body: 'Brands post simple video jobs, creators apply, short videos get made.' },
 }
 
 function ProofPanel({ role }) {
-  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}) })
-  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}) })
+  const demoMode = useDemoMode()
+  // Demo marketplace tiles: staging and the dev server only. Live shows the copy alone.
+  const campaigns = useQuery({ queryKey: ['campaigns', {}], queryFn: () => api.listCampaigns({}), enabled: DEMO_ALLOWED })
+  const creators = useQuery({ queryKey: ['creators', {}], queryFn: () => api.listCreators({}), enabled: DEMO_ALLOWED })
   const copy = PROOF_COPY[role ?? 'none']
   const cs = campaigns.data?.campaigns ?? []
-  const cr = (creators.data?.creators ?? []).filter((c) => c.is_verified)
+  const cr = creators.data?.creators ?? []
+  const loading = DEMO_ALLOWED && (campaigns.isPending || creators.isPending)
 
   let tiles = []
   if (role === 'creator') tiles = cs.slice(0, 3).map((c) => ({ kind: 'campaign', item: c }))
@@ -355,7 +323,7 @@ function ProofPanel({ role }) {
             <h2 className="max-w-md text-[28px] font-medium leading-tight tracking-tight text-neutral-950">{copy.title}</h2>
             <p className="mt-2 max-w-md text-[15px] text-neutral-600">{copy.body}</p>
             <div className="mt-10 flex max-w-[420px] flex-col gap-3">
-              {tiles.length === 0
+              {tiles.length === 0 && loading
                 ? [0, 1, 2].map((i) => <div key={i} className={cn('h-28 animate-pulse rounded-[28px] bg-white/60', offsets[i])} />)
                 : tiles.map((t, i) => (
                     <motion.div
@@ -373,7 +341,7 @@ function ProofPanel({ role }) {
             </div>
           </motion.div>
         </AnimatePresence>
-        <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>
+        {DEMO_ALLOWED && demoMode.on && <p className="mt-12 text-xs text-neutral-400">Sample listings and profiles from the demo marketplace.</p>}
       </div>
     </aside>
   )
@@ -399,7 +367,6 @@ function CampaignTile({ campaign }) {
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-500">
           <BrandLogo brand={campaign.brand} size={16} />
           {campaign.brand?.name}
-          {campaign.brand?.is_verified && <VerifiedBadge size={13} />}
         </p>
         <p className="mt-1 text-xs text-neutral-400">{CONTENT_TYPE_LABELS[campaign.content_type]}</p>
       </div>
@@ -408,34 +375,33 @@ function CampaignTile({ campaign }) {
 }
 
 function CreatorTile({ creator }) {
+  // Unrecorded stats show only when the record has a real (nonzero) value.
+  const views = creator.stats?.views ?? 0
+  const eng = creator.stats?.engagement_rate ?? 0
+  const meta = [creator.location, (creator.categories ?? []).join(', ')].filter(Boolean).join(' · ')
   return (
     <div className={cn('flex items-center gap-3 p-2 pr-4', tileClass)}>
       <CoverImage seed={creator.id} image={creator.cover_url} className="h-20 w-16 shrink-0 rounded-[20px]" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 text-[15px] font-medium text-neutral-950">
-          {creator.name}
-          {creator.is_verified && <VerifiedBadge size={15} />}
-        </p>
-        <p className="truncate text-xs text-neutral-500">
-          {creator.location} · {creator.categories.join(', ')}
-        </p>
-        {creator.rating?.count > 0 && (
-          <p className="mt-1 flex items-center gap-1 text-xs font-medium text-neutral-700">
-            <Star className="size-3.5 fill-amber-400 text-amber-400" />
-            {creator.rating.score.toFixed(1)}
-          </p>
-        )}
+        <p className="text-[15px] font-medium text-neutral-950">{creator.name}</p>
+        {meta && <p className="truncate text-xs text-neutral-500">{meta}</p>}
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 text-right">
-        <div>
-          <dt className="text-[11px] text-neutral-500">Views</dt>
-          <dd className="text-lg font-medium leading-tight">{formatCompact(creator.stats.views)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-neutral-500">Eng.</dt>
-          <dd className="text-lg font-medium leading-tight">{formatPercent(creator.stats.engagement_rate)}</dd>
-        </div>
-      </dl>
+      {(views > 0 || eng > 0) && (
+        <dl className="grid grid-flow-col gap-x-4 text-right">
+          {views > 0 && (
+            <div>
+              <dt className="text-[11px] text-neutral-500">Views</dt>
+              <dd className="text-lg font-medium leading-tight">{formatCompact(views)}</dd>
+            </div>
+          )}
+          {eng > 0 && (
+            <div>
+              <dt className="text-[11px] text-neutral-500">Eng.</dt>
+              <dd className="text-lg font-medium leading-tight">{formatPercent(eng)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
     </div>
   )
 }

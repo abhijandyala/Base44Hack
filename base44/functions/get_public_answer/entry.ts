@@ -1,5 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { clientIp } from "../../shared/access.ts";
 import { PUBLIC_URL_SECONDS } from "../../shared/media.ts";
+import { rateLimit } from "../../shared/rate-limit.ts";
 import { ApiError, handle, isString, maxLength, required, validate } from "../../shared/response.ts";
 import { publicAnswerView } from "../../shared/views.ts";
 
@@ -9,7 +11,9 @@ import { publicAnswerView } from "../../shared/views.ts";
 // with the service role, then returns only the allowlisted public fields.
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// 120 a minute per IP.
 export default handle(async ({ req, input }) => {
+  await rateLimit({ ip: clientIp(req) }, { name: "get_public_answer", limit: 120, windowSeconds: 60, by: "ip" });
   validate(input, { slug: [required(), isString(), maxLength(200)] });
   if (!SLUG.test(input.slug)) {
     throw new ApiError("invalid_input", "Some fields are not valid.", {

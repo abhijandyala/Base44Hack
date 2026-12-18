@@ -12,7 +12,7 @@ import { platformLabel } from '@/lib/creatory/format'
 import { homeFor, useSession } from '@/lib/creatory/session'
 import { CampaignCard } from '../cards'
 import { AppPage } from '../shell'
-import { BrandLogo, Button, Chip, EmptyState, ErrorState, PageFade, VerifiedBadge, stagger } from '../ui'
+import { BrandLogo, Button, Chip, EmptyState, ErrorState, PageFade, stagger } from '../ui'
 import { CampaignCardSkeleton, SelectPill } from './parts'
 
 const PLATFORM_OPTIONS = [{ value: '', label: 'All platforms' }, ...PLATFORMS.map((p) => ({ value: p, label: platformLabel(p) }))]
@@ -22,7 +22,7 @@ const CATEGORY_TABS = [{ value: 'all', label: 'All' }, ...CATEGORIES.map((c) => 
 export default function Marketplace({ embedded = false }) {
   const search = useSearch({ strict: false })
   const navigate = useNavigate()
-  const basePath = embedded ? '/creator/marketplace' : '/'
+  const basePath = embedded ? '/creator/marketplace' : '/marketplace'
   const q = search.q || undefined
   const category = CATEGORIES.includes(search.category) ? search.category : undefined
   // Platform and content type are local: the route's search schema only carries q + category.
@@ -118,9 +118,9 @@ export default function Marketplace({ embedded = false }) {
     <PageFade>
       <Hero text={text} setText={setText} brandCount={brands.length} campaignCount={all.data?.campaigns.length} />
       <div className="sticky top-[72px] z-20 border-b border-white/60 bg-white/40 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">{filterBar}</div>
+        <div className="mx-auto w-full max-w-[1760px] px-6 pt-3 lg:px-10">{filterBar}</div>
       </div>
-      <div id="campaign-results" className="mx-auto max-w-7xl scroll-mt-40 px-4 py-6 sm:px-6">
+      <div id="campaign-results" className="mx-auto w-full max-w-[1760px] scroll-mt-40 px-6 py-6 lg:px-10">
         {results}
       </div>
       <HowItWorks />
@@ -136,18 +136,20 @@ function Hero({ text, setText, brandCount, campaignCount }) {
   return (
     <section className="relative">
       <div className="mx-auto flex max-w-4xl flex-col items-center px-4 pb-10 pt-14 text-center sm:px-6 sm:pt-20">
-        <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-60" />
-            <span className="relative inline-flex size-2 rounded-full bg-green-500" />
-          </span>
-          {campaignCount != null ? `${campaignCount} open video jobs from ${brandCount} brands` : 'New video jobs every day'}
-        </motion.span>
-        <motion.h1 {...rise(0.05)} className="mt-6 text-balance text-[40px] font-medium leading-[1.05] tracking-tight text-neutral-950 sm:text-[60px]">
+        {campaignCount > 0 && (
+          <motion.span {...rise(0)} className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 shadow-sm backdrop-blur">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-green-500" />
+            </span>
+            {`${campaignCount} open video ${campaignCount === 1 ? 'job' : 'jobs'} from ${brandCount} ${brandCount === 1 ? 'brand' : 'brands'}`}
+          </motion.span>
+        )}
+        <motion.h1 {...rise(0.05)} className="text-balance text-[40px] font-medium leading-[1.05] tracking-tight text-neutral-950 sm:text-[60px]">
           Short videos for small brands. Side income for creators.
         </motion.h1>
         <motion.p {...rise(0.1)} className="mt-5 max-w-xl text-pretty text-[17px] leading-relaxed text-neutral-500">
-          Growing brands post simple video jobs, usually $10–$40 a clip. Creators pick the ones they like, film on their phone and earn on the side.
+          Growing brands post simple video jobs. Creators pick the ones they like, film on their phone and earn on the side.
         </motion.p>
         <motion.form {...rise(0.15)} role="search" onSubmit={(e) => e.preventDefault()} className="relative mt-9 w-full max-w-2xl">
           <Search className="pointer-events-none absolute left-6 top-1/2 z-10 size-5 -translate-y-1/2 text-neutral-400" aria-hidden />
@@ -243,7 +245,7 @@ function FilterBar({ embedded, text, setText, category, onCategory, platform, se
 
 // ---------- Results ----------
 function Results({ query, campaigns, cardTo, gridKey, onClear, embedded }) {
-  const grid = embedded ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+  const grid = embedded ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[1800px]:grid-cols-5' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
   // Masonry: the three card looks have different heights, like the reference bento.
   const columns = embedded ? 'columns-1 sm:columns-2 xl:columns-3 2xl:columns-4' : 'columns-1 sm:columns-2 lg:columns-3 xl:columns-4'
   if (query.isPending) {
@@ -298,7 +300,7 @@ const CREATOR_STEPS = [
 
 function HowItWorks() {
   return (
-    <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-4 pb-6 pt-10 sm:px-6">
+    <section aria-labelledby="how-title" className="mx-auto w-full max-w-[1760px] px-6 pb-6 pt-10 lg:px-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 id="how-title" className="text-xl font-medium tracking-tight text-neutral-950">
           How it works for creators
@@ -332,7 +334,7 @@ function HowItWorks() {
 function BrandStrip({ brands, loading, onPick }) {
   if (!loading && !brands.length) return null
   return (
-    <section aria-labelledby="brands-title" className="mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6">
+    <section aria-labelledby="brands-title" className="mx-auto w-full max-w-[1760px] px-6 pb-14 pt-6 lg:px-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 id="brands-title" className="max-w-2xl text-xl font-medium tracking-tight text-neutral-500">
           <span className="text-neutral-950">Brands hiring now.</span> Small shops and growing labels, paying per short video.
@@ -358,7 +360,6 @@ function BrandStrip({ brands, loading, onPick }) {
                 >
                   <BrandLogo brand={brand} size={36} className="rounded-full" />
                   {brand.name}
-                  {brand.is_verified && <VerifiedBadge size={15} label="Verified brand" />}
                   <span className="text-xs text-neutral-500">{count} open</span>
                 </button>
               </li>

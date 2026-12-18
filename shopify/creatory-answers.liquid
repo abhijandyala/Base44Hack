@@ -1,0 +1,36 @@
+{%- comment -%}
+  Creatory owner answers (Phase 7 card 4). A theme section for Online Store 2.0
+  product pages, for brands who'd rather add a section than paste a Custom Liquid
+  block. Add it under Online Store → Themes → Edit code → Sections → Add a new
+  section, named creatory-answers, then add "Creatory answers" to the product
+  template and paste the widget key from Creatory's Settings → Install.
+  The product id, the selected variant and its SKU are passed automatically.
+{%- endcomment -%}
+{%- if product and section.settings.widget_key != blank -%}
+  {%- assign creatory_variant = product.selected_or_first_available_variant -%}
+  <div class="page-width creatory-answers">
+    <script
+      src="{{ section.settings.script_url | default: 'https://delectable-proof-your-product.base44.app/widget.js' | escape }}"
+      data-creatory-key="{{ section.settings.widget_key | strip | escape }}"
+      data-shopify-product-id="{{ product.id }}"
+      data-variant-id="{{ creatory_variant.id }}"
+      data-sku="{{ creatory_variant.sku | escape }}"
+      data-product-url="{{ shop.url }}{{ product.url }}"
+      async
+    ></script>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Creatory answers",
+  "tag": "section",
+  "class": "section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "text", "id": "widget_key", "label": "Creatory widget key", "info": "From Creatory: Settings → Install." },
+    { "type": "text", "id": "script_url", "label": "Widget address", "info": "Leave as is unless Creatory tells you otherwise.", "default": "https://delectable-proof-your-product.base44.app/widget.js" }
+  ],
+  "presets": [{ "name": "Creatory answers" }]
+}
+{% endschema %}

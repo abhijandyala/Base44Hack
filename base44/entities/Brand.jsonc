@@ -1,0 +1,149 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Brand",
+  "type": "object",
+  "description": "A company on Creatory. Server-only.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name, at most 80 characters",
+      "maxLength": 80
+    },
+    "slug": {
+      "type": "string",
+      "description": "Unique; public URL /b/<slug>"
+    },
+    "website_url": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "apparel",
+        "bags_travel",
+        "footwear",
+        "home_decor",
+        "beauty",
+        "other"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "What the brand makes, shown to creators"
+    },
+    "niches": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Up to 8 short tags, e.g. outdoor, skincare"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "onboarding",
+        "active",
+        "suspended"
+      ],
+      "default": "onboarding"
+    },
+    "widget_key": {
+      "type": "string",
+      "description": "24 random characters; public, identifies the brand to the widget"
+    },
+    "shopify_shop_domain": {
+      "type": "string",
+      "description": "Set when Shopify is connected; the token lives in Railway"
+    },
+    "review_source": {
+      "type": "object",
+      "description": "Review app feeding the question finder (Phase 9). The key itself lives sealed on Railway, never here.",
+      "properties": {
+        "kind": { "type": "string", "enum": ["judgeme"] },
+        "shop_domain": { "type": "string" },
+        "connected_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "description": "Question finder state (Phase 9): the last run, and when the team was last told about new questions (at most once a day).",
+      "properties": {
+        "last_run_id": { "type": "string" },
+        "last_trigger": { "type": "string", "enum": ["manual", "nightly"] },
+        "last_started_at": { "type": "string", "format": "date-time" },
+        "last_delivered_at": { "type": "string", "format": "date-time" },
+        "last_notified_at": { "type": "string", "format": "date-time" },
+        "delivered_runs": { "type": "array", "items": { "type": "string" }, "description": "Last 20 run ids saved, so a repeated delivery changes nothing" }
+      }
+    },
+    "wallet_available_cents": {
+      "type": "integer",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": 0
+    },
+    "wallet_reserved_cents": {
+      "type": "integer",
+      "description": "Mirror of Railway's ledger; written only by rw_money_update",
+      "default": 0
+    },
+    "money_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "money_version": {
+      "type": "integer",
+      "description": "Version of the last rw_money_update applied; a lower one is ignored",
+      "default": 0
+    },
+    "money_approved": {
+      "type": "boolean",
+      "description": "Pilot allowlist (Phase 10): card and bank top-ups only when a founder approved the brand",
+      "default": false
+    },
+    "money_approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "money_approved_by": {
+      "type": "string",
+      "description": "User.id of the founder"
+    },
+    "suspended_reason": {
+      "type": "string",
+      "description": "owner_suspended:<user_id> when suspended because its only owner was"
+    },
+    "status_before_suspension": {
+      "type": "string",
+      "description": "onboarding or active: what to go back to when the owner is unsuspended (admin_set_user_status); empty otherwise"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "name",
+    "slug",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,18 +1,18 @@
 // Brand › Discover: natural-language creator search, filters drawer, tabs, invite (single + bulk).
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { MessageSquare, Search, SearchX, SendHorizontal, SlidersHorizontal, Sprout, Star, TrendingUp, UserRound, Users, X } from 'lucide-react'
+import { MessageCircle, MessageSquare, MoreHorizontal, Search, SearchX, SendHorizontal, SlidersHorizontal, Sprout, UserRound, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/creatory/api'
+import { timeAgo } from '@/lib/creatory/format'
 import { useSession } from '@/lib/creatory/session'
-import { CreatorCard } from '@/components/creatory/cards'
 import { AppPage } from '@/components/creatory/shell'
-import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, stagger } from '@/components/creatory/ui'
+import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, stagger, VideoThumb } from '@/components/creatory/ui'
 import { DiscoverFilters, EMPTY_FILTERS, applyFilters, countApplied } from './talent/DiscoverFilters'
 import { InviteModal } from './talent/InviteModal'
-import { GRID, MenuPanel, TalentCardSkeleton } from './talent/parts'
+import { CreatorStats, GRID, MenuPanel, TalentCardSkeleton } from './talent/parts'
 import { SEARCH_TIPS_KEY, SearchTips, SearchTipsBackdrop } from './talent/SearchTips'
 import { searchCreators } from './talent/search'
 
@@ -20,9 +20,7 @@ const DAY = 86400000
 
 const TABS = [
   { value: 'all', label: 'Creators', icon: Users, test: () => true },
-  { value: 'top', label: 'Top rated', icon: Star, test: (c) => c.rating?.count > 0 && c.rating.score >= 4.7 },
-  { value: 'rising', label: 'Rising', icon: TrendingUp, test: (c) => c.tier === 'rising' },
-  { value: 'new', label: 'New', icon: Sprout, test: (c) => c.tier === 'new' || Date.now() - new Date(c.joined_at).getTime() < 60 * DAY },
+  { value: 'new', label: 'New', icon: Sprout, test: (c) => !!c.joined_at && Date.now() - new Date(c.joined_at).getTime() < 60 * DAY },
 ]
 
 export default function Discover() {
@@ -62,9 +60,7 @@ export default function Discover() {
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.value, matched.filter(t.test).length])), [matched])
   const results = useMemo(() => {
     const t = TABS.find((x) => x.value === tab)
-    const list = matched.filter(t.test)
-    if (tab === 'top') return [...list].sort((a, b) => b.rating.score - a.rating.score || b.rating.count - a.rating.count)
-    return list
+    return matched.filter(t.test)
   }, [matched, tab])
   const byId = useMemo(() => new Map((all ?? []).map((c) => [c.id, c])), [all])
   const applied = countApplied(filters)
@@ -130,7 +126,7 @@ export default function Discover() {
                 runSearch('')
                 inputRef.current?.focus()
               }}
-              className="mr-1 grid size-9 shrink-0 place-items-center rounded-2xl text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
+              className="mr-1 grid size-9 shrink-0 place-items-center rounded-full text-neutral-400 hover:bg-neutral-950/5 hover:text-neutral-700"
             >
               <X className="size-5" strokeWidth={1.7} aria-hidden />
             </button>
@@ -139,7 +135,7 @@ export default function Discover() {
             type="submit"
             aria-label="Search creators"
             title="Search"
-            className="mr-2 grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25"
+            className="mr-2 grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25"
           >
             <SendHorizontal className="size-5" strokeWidth={1.7} aria-hidden />
           </button>
@@ -225,10 +221,8 @@ export default function Discover() {
           <motion.div key={gridKey} className={GRID} variants={stagger.container} initial="hidden" animate="show">
             {results.map((c) => (
               <motion.div key={c.id} variants={stagger.item} className={cn('relative', menuFor === c.id && 'z-20')}>
-                <CreatorCard
+                <CreatorTile
                   creator={c}
-                  to="/creators/$creatorId"
-                  params={{ creatorId: c.id }}
                   selected={selected.includes(c.id)}
                   onSelect={toggleSelect}
                   invited={invited.has(c.id)}
@@ -292,5 +286,51 @@ export default function Discover() {
         }}
       />
     </AppPage>
+  )
+}
+
+// Discover card: 3-up video strip, stats strip (only recorded stats), name, location, activity, actions.
+// Local instead of the shared CreatorCard so no ratings, badges or unrecorded zeros show here.
+const THUMB_VARIANTS = [undefined, 'zoom', 'mirror']
+
+function CreatorTile({ creator, selected, onSelect, invited, onInvite, onMessage }) {
+  const thumbs = [0, 1, 2].map((i) => creator.videos?.[i] ?? { id: `${creator.id}_x${i}` })
+  const approved = creator.stats?.approved ?? 0
+  return (
+    <div className={cn('group relative rounded-card border border-white/80 bg-white/70 p-2 shadow-[0_10px_30px_-12px_rgba(40,30,80,0.12)] backdrop-blur-xl transition hover:bg-white', selected && 'ring-2 ring-neutral-950')}>
+      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-inner">
+        {thumbs.map((v, i) => (
+          <VideoThumb key={v.id} seed={v.id} image={v.thumbnail_url ?? creator.cover_url} variant={THUMB_VARIANTS[i]} aspect="3/4" className="rounded-none" />
+        ))}
+      </div>
+      <input type="checkbox" checked={!!selected} onChange={() => onSelect(creator.id)} aria-label={`Select ${creator.name}`} className="absolute right-4 top-4 size-5 rounded-md border-white accent-neutral-950" />
+      <div className="relative -mt-8 flex items-end gap-2 px-2">
+        <Avatar name={creator.name} color={creator.avatar_color} src={creator.avatar_url} size={48} platforms={creator.platforms.map((p) => p.platform)} className="rounded-full ring-4 ring-white" />
+        <CreatorStats creator={creator} />
+      </div>
+      <div className="px-2 pb-1 pt-3">
+        <Link to="/creators/$creatorId" params={{ creatorId: creator.id }} className="block truncate text-base font-medium text-neutral-950 hover:underline">
+          {creator.name}
+        </Link>
+        <p className="mt-0.5 text-sm text-neutral-500">{[creator.location, creator.age].filter(Boolean).join(' · ')}</p>
+        {(creator.last_active_at || approved > 0) && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+            {creator.last_active_at && (
+              <>
+                <span className="size-1.5 rounded-full bg-green-500" aria-hidden /> Active {timeAgo(creator.last_active_at)}
+              </>
+            )}
+            {creator.last_active_at && approved > 0 && <span aria-hidden>·</span>}
+            {approved > 0 && <span>{approved} approved</span>}
+          </p>
+        )}
+        <div className="mt-3 flex gap-2">
+          <Button className="flex-1" leftIcon={MessageCircle} variant={invited ? 'soft' : 'black'} disabled={invited} onClick={() => onInvite(creator)}>
+            {invited ? 'Invited' : 'Invite'}
+          </Button>
+          <Button variant="outline" aria-label={`More actions for ${creator.name}`} leftIcon={MoreHorizontal} onClick={() => onMessage(creator)} className="px-3" />
+        </div>
+      </div>
+    </div>
   )
 }

@@ -15,7 +15,7 @@ import { Avatar, Button, ErrorState, Pill, SegmentedControl, Skeleton, VideoThum
 import { ActivityHeatmap, CountryBars, FadeIn, halfDelta, IconDot, MetricsChart, MetricTile, MiniEmpty, PANEL, rangeLabel, RowsSkeleton, WidgetCard } from './core/widgets'
 
 const CHART_METRICS = [
-  { key: 'views', label: 'Views', color: '#2563EB' },
+  { key: 'views', label: 'Answer plays', color: '#2563EB' },
   { key: 'engagement', label: 'Engagement', color: '#171717' },
   { key: 'videos', label: 'Videos', color: '#171717', dash: true },
 ]
@@ -23,12 +23,22 @@ const CHART_METRICS = [
 export default function BrandAnalytics() {
   const { user } = useSession()
   const brand_id = user.brand_id
-  const dashboard = useQuery({ queryKey: ['dashboard', { brand_id }], queryFn: () => api.getBrandDashboard({ brand_id }), enabled: !!brand_id })
+  const dashboard = useQuery({ queryKey: ['brand-home', { brand_id }], queryFn: () => api.getBrandHome({ brand_id }), enabled: !!brand_id })
   const subs = useQuery({ queryKey: ['submissions', { brand_id }], queryFn: () => api.listSubmissions({ brand_id }), enabled: !!brand_id })
   const apps = useQuery({ queryKey: ['applications', { brand_id }], queryFn: () => api.listApplications({ brand_id }), enabled: !!brand_id })
   const camps = useQuery({ queryKey: ['campaigns', { brand_id, only_marketplace: false }], queryFn: () => api.listCampaigns({ brand_id, only_marketplace: false }), enabled: !!brand_id })
 
-  const d = dashboard.data
+  // 30 days ending today: answer plays from the brand home (null until an answer goes live,
+  // so the line only appears once there is real data); engagement isn't recorded yet.
+  const d = useMemo(() => {
+    if (!dashboard.data) return null
+    const plays = new Map((dashboard.data.plays_7d ?? []).map((p) => [p.date, p.plays]))
+    const series = Array.from({ length: 30 }, (_, i) => {
+      const date = new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10)
+      return { date, views: plays.get(date) ?? 0, engagement: 0 }
+    })
+    return { series, totals: { views: series.reduce((t, r) => t + r.views, 0), engagement: 0, open_postings: dashboard.data.counts.postings_open } }
+  }, [dashboard.data])
   const submissions = useMemo(() => subs.data?.submissions ?? [], [subs.data])
   const applications = useMemo(() => apps.data?.applications ?? [], [apps.data])
   const campaigns = camps.data?.campaigns ?? []
@@ -41,6 +51,11 @@ export default function BrandAnalytics() {
     return d.series.map((row) => ({ ...row, videos: perDay[row.date] ?? 0 }))
   }, [d, submissions])
 
+  // Views and engagement only appear once the API reports nonzero values (they aren't recorded in v1).
+  const totalViews = d?.totals.views ?? 0
+  const totalEngagement = d?.totals.engagement ?? 0
+  const chartMetrics = useMemo(() => CHART_METRICS.filter((m) => m.key === 'videos' || series.some((r) => r[m.key] > 0)), [series])
+
   const approved = submissions.filter((s) => s.status === 'approved')
   const reviewed = submissions.filter((s) => s.status !== 'in_review')
   const accepted = applications.filter((a) => a.status === 'accepted')
@@ -49,7 +64,8 @@ export default function BrandAnalytics() {
   const loadingKpi = dashboard.isLoading || subs.isLoading || apps.isLoading
 
   const exportCsv = () => {
-    const rows = [['date', 'views', 'engagement', 'videos'], ...series.map((r) => [r.date, r.views, r.engagement, r.videos])]
+    const keys = chartMetrics.map((m) => m.key)
+    const rows = [['date', ...keys], ...series.map((r) => [r.date, ...keys.map((k) => r[k])])]
     const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = Object.assign(document.createElement('a'), { href: url, download: 'creatory-analytics.csv' })
@@ -59,33 +75,33 @@ export default function BrandAnalytics() {
   }
 
   const kpis = [
-    { icon: Eye, label: 'Views', value: formatCompact(d?.totals.views ?? 0), delta: halfDelta(series, 'views') },
-    { icon: TrendingUp, label: 'Engagement', value: formatCompact(d?.totals.engagement ?? 0), delta: halfDelta(series, 'engagement') },
+    totalViews > 0 && { icon: Eye, label: 'Answer plays', value: formatCompact(totalViews), delta: halfDelta(series, 'views') },
+    totalEngagement > 0 && { icon: TrendingUp, label: 'Engagement', value: formatCompact(totalEngagement), delta: halfDelta(series, 'engagement') },
     { icon: Film, label: 'Videos submitted', value: submissions.length },
     { icon: CheckCircle2, label: 'Approved videos', value: approved.length },
     { icon: Users, label: 'Active creators', value: accepted.length },
     { icon: UserPlus, label: 'Applicants waiting', value: pending.length },
-  ]
+  ].filter(Boolean)
 
   const side = [
-    { icon: Eye, label: 'Total views', value: formatCompact(d?.totals.views ?? 0) },
-    { icon: FileVideo, label: 'Avg views/video', value: approved.length ? formatCompact(Math.round((d?.totals.views ?? 0) / approved.length)) : '—' },
+    totalViews > 0 && { icon: Eye, label: 'Answer plays', value: formatCompact(totalViews) },
+    totalViews > 0 && approved.length > 0 && { icon: FileVideo, label: 'Plays per video', value: formatCompact(Math.round(totalViews / approved.length)) },
     { icon: Percent, label: 'Approval rate', value: reviewed.length ? formatPercent((approved.length / reviewed.length) * 100, 0) : '—' },
     { icon: Clock, label: 'Waiting review', value: submissions.length - reviewed.length },
-    { icon: Megaphone, label: 'Active campaigns', value: d?.totals.active_campaigns ?? 0 },
+    { icon: Megaphone, label: 'Open postings', value: d?.totals.open_postings ?? 0 },
     { icon: Users, label: 'Open spots', value: openSpots },
-  ]
+  ].filter(Boolean)
 
   const error = dashboard.error || subs.error || apps.error
 
   return (
     <AppPage title="Analytics" subtitle="Views, videos and creators across your campaigns — no ad spend required.">
-      <div className="mx-auto max-w-[1240px]">
+      <div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" leftIcon={Download} onClick={exportCsv} disabled={!series.length}>
             Export
           </Button>
-          <Link to="/brand/campaigns">
+          <Link to="/brand/postings">
             <Button variant="outline" leftIcon={Megaphone}>
               Campaigns
             </Button>
@@ -108,17 +124,17 @@ export default function BrandAnalytics() {
             />
           </div>
         ) : (
-          <div className="mt-6 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-3">
-              <section className="space-y-3" aria-label="Performance">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0 space-y-4">
+              <section className="space-y-4" aria-label="Performance">
+                <div className={cn('grid gap-4 sm:grid-cols-2', kpis.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
                   {kpis.map((k, i) => (
                     <FadeIn key={k.label} delay={loadingKpi ? 0 : i * 0.04}>
                       <MetricTile {...k} loading={loadingKpi} className="h-full" />
                     </FadeIn>
                   ))}
                 </div>
-                <MetricsChart title="Performance" sub="Last 30 days · all campaigns" data={series} metrics={CHART_METRICS} loading={dashboard.isLoading || subs.isLoading} height={300} />
+                <MetricsChart key={chartMetrics.map((m) => m.key).join()} title="Performance" sub="Last 30 days · all campaigns" data={series} metrics={chartMetrics} loading={dashboard.isLoading || subs.isLoading} height={300} emptyTitle="No videos yet" emptyIcon={Film} />
               </section>
 
               <TopPosts loading={subs.isLoading} approved={approved} />
@@ -126,35 +142,35 @@ export default function BrandAnalytics() {
               <Audience loading={apps.isLoading} applications={applications} />
             </div>
 
-            <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start">
-              <WidgetCard title="Summary" bodyClassName="px-5 pb-3 pt-1">
+            <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+              <WidgetCard title="Summary">
                 <dl className="divide-y divide-neutral-900/5">
                   {side.map((s, i) => (
-                    <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03} className="flex items-center gap-3 py-2.5">
+                    <FadeIn key={s.label} delay={loadingKpi ? 0 : 0.1 + i * 0.03} className="flex items-center gap-3 py-3">
                       <IconDot icon={s.icon} size="sm" />
                       <dt className="min-w-0 flex-1 text-sm text-neutral-600">{s.label}</dt>
-                      {loadingKpi ? <Skeleton className="h-5 w-10 rounded bg-white/80" /> : <dd className="text-lg font-medium tabular-nums text-neutral-950">{s.value}</dd>}
+                      {loadingKpi ? <Skeleton className="h-5 w-10 rounded-md bg-white/80" /> : <dd className="text-lg font-medium tabular-nums text-neutral-950">{s.value}</dd>}
                     </FadeIn>
                   ))}
                 </dl>
               </WidgetCard>
-              <section className={cn(PANEL, 'p-5')}>
-                <h3 className="mb-3 flex items-center gap-1.5 text-lg font-medium tracking-tight">
+              <section className={cn(PANEL, 'p-5 sm:p-6')}>
+                <h3 className="mb-4 flex items-center gap-1.5 text-lg font-medium tracking-tight">
                   Post activity
                   <span title="Videos submitted per day across your campaigns." className="text-neutral-400">
                     <Info className="size-4" aria-label="Videos submitted per day across your campaigns." />
                   </span>
                 </h3>
-                {subs.isLoading ? <Skeleton className="h-28 w-full bg-white/80" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
+                {subs.isLoading ? <Skeleton className="h-28 w-full rounded-inner bg-white/80" /> : <ActivityHeatmap dates={submissions.map((s) => s.created_at)} weeks={18} />}
                 <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-neutral-500">
                   Fewer
                   {['bg-neutral-900/[0.06]', 'bg-blue-200', 'bg-blue-400', 'bg-blue-600'].map((c) => (
-                    <span key={c} className={cn('size-2.5 rounded-[3px]', c)} aria-hidden />
+                    <span key={c} className={cn('size-2.5 rounded-sm', c)} aria-hidden />
                   ))}
                   More
                 </div>
               </section>
-              <section className={cn(PANEL, 'flex items-center gap-3 p-5')}>
+              <section className={cn(PANEL, 'flex items-center gap-3 p-5 sm:p-6')}>
                 <IconDot icon={CheckCircle2} />
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Data is up to date</p>
@@ -176,7 +192,6 @@ function TopPosts({ loading, approved }) {
     <WidgetCard
       title="Top posts"
       sub="Approved videos from your creators"
-      bodyClassName="p-5 pt-3"
       action={
           <SegmentedControl
             size="sm"
@@ -192,17 +207,17 @@ function TopPosts({ loading, approved }) {
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="aspect-[9/16] rounded-2xl bg-white/80" />
+              <Skeleton key={i} className="aspect-[9/16] rounded-inner bg-white/80" />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <MiniEmpty icon={FileVideo} title="No posts yet" description="Videos appear here once you approve your first submission." action={<Link to="/brand/submissions"><Button variant="outline" size="sm">Go to submissions</Button></Link>} />
+          <MiniEmpty icon={FileVideo} title="No posts yet" description="Videos appear here once you approve your first submission." action={<Link to="/brand/postings"><Button variant="outline" size="sm">Go to postings</Button></Link>} />
         ) : (
           <motion.ul layout className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <AnimatePresence>
               {items.map((s) => (
                 <motion.li key={s.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-w-0">
-                  <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-2xl" />
+                  <VideoThumb seed={s.id} src={s.video_url} image={s.creator?.cover_url} title={s.caption} className="rounded-inner" />
                   <p className="mt-1.5 truncate text-xs font-medium text-neutral-800">{s.creator?.name}</p>
                   <p className="truncate text-[11px] text-neutral-500">{s.campaign?.title}</p>
                 </motion.li>
@@ -222,7 +237,7 @@ const COLS = [
 ]
 
 function TopCreators({ loading, applications, submissions }) {
-  const [sort, setSort] = useState({ key: 'views', dir: 'desc' })
+  const [sortState, setSort] = useState(null)
   const rows = useMemo(() => {
     const map = new Map()
     for (const a of applications) {
@@ -233,16 +248,19 @@ function TopCreators({ loading, applications, submissions }) {
     }
     return [...map.values()].map((r) => {
       const mine = submissions.filter((s) => s.creator_id === r.creator.id)
-      return { ...r, views: r.creator.stats.views, engagement: r.creator.stats.engagement_rate, videos: mine.length, approved: mine.filter((s) => s.status === 'approved').length }
+      return { ...r, views: r.creator.stats?.views ?? 0, engagement: r.creator.stats?.engagement_rate ?? 0, videos: mine.length, approved: mine.filter((s) => s.status === 'approved').length }
     })
   }, [applications, submissions])
+  // Views / engagement aren't recorded in v1: the columns only appear when a creator record has them.
+  const cols = COLS.filter((c) => !['views', 'engagement'].includes(c.key) || rows.some((r) => r[c.key] > 0))
+  const sort = sortState && cols.some((c) => c.key === sortState.key) ? sortState : { key: cols[0].key, dir: 'desc' }
   const sorted = [...rows].sort((a, b) => (sort.dir === 'desc' ? b[sort.key] - a[sort.key] : a[sort.key] - b[sort.key]))
-  const toggle = (key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))
+  const toggle = (key) => setSort({ key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' })
 
   return (
-    <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="px-2 pb-3 pt-2">
+    <WidgetCard title="Top creators" sub="Creators working on or applying to your campaigns" bodyClassName="-mx-4">
         {loading ? (
-          <RowsSkeleton rows={4} className="p-3" />
+          <RowsSkeleton rows={4} className="px-4" />
         ) : rows.length === 0 ? (
           <MiniEmpty icon={Users} title="No creators yet" description="Creator performance shows up once creators apply to your campaigns." action={<Link to="/brand/discover"><Button variant="outline" size="sm">Find creators</Button></Link>} />
         ) : (
@@ -252,7 +270,7 @@ function TopCreators({ loading, applications, submissions }) {
                 <tr className="border-b border-neutral-900/5 text-left text-xs text-neutral-500">
                   <th scope="col" className="w-14 px-4 py-3 font-medium">Rank</th>
                   <th scope="col" className="px-4 py-3 font-medium">Creator</th>
-                  {COLS.map((c) => {
+                  {cols.map((c) => {
                     const active = sort.key === c.key
                     const Arrow = active && sort.dir === 'asc' ? ArrowUp : ArrowDown
                     return (
@@ -280,8 +298,8 @@ function TopCreators({ loading, applications, submissions }) {
                         <Pill tone={r.status === 'accepted' ? 'dark' : 'neutral'}>{r.status === 'accepted' ? 'Active' : 'Applied'}</Pill>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">{formatCompact(r.views)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatPercent(r.engagement)}</td>
+                    {cols.some((c) => c.key === 'views') && <td className="px-4 py-3 text-right font-medium tabular-nums">{r.views > 0 ? formatCompact(r.views) : ''}</td>}
+                    {cols.some((c) => c.key === 'engagement') && <td className="px-4 py-3 text-right tabular-nums">{r.engagement > 0 ? formatPercent(r.engagement) : ''}</td>}
                     <td className="px-4 py-3 text-right tabular-nums">{r.videos}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{r.approved}</td>
                   </motion.tr>
@@ -304,7 +322,7 @@ function Audience({ loading, applications }) {
     for (const a of pool) {
       if (seen.has(a.creator_id)) continue
       seen.add(a.creator_id)
-      const followers = a.creator.platforms.reduce((s, p) => s + p.followers, 0) || 1
+      const followers = a.creator.platforms.reduce((s, p) => s + (p.followers ?? 0), 0) || 1
       for (const c of a.creator.audience?.countries ?? []) {
         weights[c.code] = (weights[c.code] ?? 0) + (c.share / 100) * followers
       }
@@ -318,7 +336,7 @@ function Audience({ loading, applications }) {
   }, [applications])
 
   return (
-    <WidgetCard title="Audience by country" sub={rows.length ? `Follower-weighted, based on ${basis}` : 'Where your creators’ viewers are'} bodyClassName="p-5 pt-3">
+    <WidgetCard title="Audience by country" sub={rows.length ? `Based on ${basis}` : 'Where your creators’ viewers are'}>
         {loading ? (
           <RowsSkeleton rows={3} />
         ) : rows.length === 0 ? (

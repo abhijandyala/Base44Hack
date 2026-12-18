@@ -1,0 +1,95 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Notification",
+  "type": "object",
+  "description": "An in-app notification, plus its email status. Server-only.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User.id; empty for shopper emails (question_answered)"
+    },
+    "event": {
+      "type": "string",
+      "enum": [
+        "welcome",
+        "brand_invite",
+        "submission_received",
+        "submission_failed_check",
+        "submission_ready",
+        "changes_requested",
+        "submission_approved",
+        "submission_declined",
+        "submission_not_picked",
+        "picking_reminder",
+        "posting_full",
+        "new_message",
+        "ownership_verified",
+        "ownership_rejected",
+        "payout_setup_needed",
+        "payout_sent",
+        "payout_failed",
+        "wallet_low",
+        "topup_received",
+        "question_answered",
+        "discovery_ready",
+        "posting_match",
+        "money_alert",
+        "submission_reversed",
+        "video_refunded",
+        "ops_alert"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "link": {
+      "type": "string",
+      "description": "In-app path"
+    },
+    "data": {
+      "type": "object",
+      "properties": {},
+      "description": "Ids the UI needs"
+    },
+    "read_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "email": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "queued",
+            "sent",
+            "failed",
+            "suppressed"
+          ]
+        },
+        "resend_id": {
+          "type": "string"
+        }
+      }
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "event",
+    "title"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

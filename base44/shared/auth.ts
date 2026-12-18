@@ -92,3 +92,11 @@ export function requireAdmin(caller) {
   }
   return caller;
 }
+
+// Rows matching { id, ...more } for an id the caller sent. Base44 ids are 24 hex
+// characters and the entity API throws on anything else, so a malformed id finds
+// nothing (not_found) instead of failing the request.
+export async function findById(entity, id, more = {}) {
+  if (typeof id !== "string" || !/^[0-9a-f]{24}$/i.test(id)) return [];
+  return await entity.filter({ id, ...more });
+}

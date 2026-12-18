@@ -25,7 +25,7 @@ export default function AnswerPage({ slug }) {
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Logo />
-          <Link to="/" className="text-sm text-neutral-500 hover:text-neutral-900">Marketplace</Link>
+          <Link to="/marketplace" className="text-sm text-neutral-500 hover:text-neutral-900">Marketplace</Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
@@ -73,8 +73,6 @@ function Lookup({ productKey }) {
         <select aria-label="Your variant" className={inputClass} value={variant} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Which version?</option>
           {options.map((o) => <option key={o.variant_key} value={o.variant_key}>{o.display_name}</option>)}
-          {!options.length && <option value="22l-standard-insert">22L, standard insert</option>}
-          {!options.length && <option value="18l-compact-insert">18L, compact insert</option>}
         </select>
         <input aria-label="Your question" className={inputClass} placeholder="e.g. Will my camera fit with a 24-70 attached?" value={question} onChange={(e) => setQuestion(e.target.value)} />
         <Button leftIcon={Search} loading={look.isPending} disabled={!question.trim()} onClick={() => look.mutate()}>Check</Button>

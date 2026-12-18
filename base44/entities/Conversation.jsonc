@@ -1,0 +1,61 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Conversation",
+  "type": "object",
+  "description": "One thread per brand-creator pair (unique). Server-only.",
+  "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "creator_id": {
+      "type": "string",
+      "description": "CreatorProfile.id"
+    },
+    "posting_id": {
+      "type": "string",
+      "description": "Posting.id, optional"
+    },
+    "last_message_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_preview": {
+      "type": "string",
+      "description": "At most 80 characters",
+      "maxLength": 80
+    },
+    "unread_brand": {
+      "type": "integer",
+      "default": 0
+    },
+    "unread_creator": {
+      "type": "integer",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "blocked"
+      ],
+      "default": "open"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "brand_id",
+    "creator_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

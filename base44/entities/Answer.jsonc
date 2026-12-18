@@ -1,0 +1,145 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "Answer",
+  "type": "object",
+  "description": "An approved video, public on the brand's pages. Server-only.",
+  "properties": {
+    "submission_id": {
+      "type": "string",
+      "description": "Submission.id"
+    },
+    "posting_id": {
+      "type": "string",
+      "description": "Posting.id"
+    },
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "BrandProduct.id"
+    },
+    "question_id": {
+      "type": "string",
+      "description": "BrandQuestion.id"
+    },
+    "creator_id": {
+      "type": "string",
+      "description": "CreatorProfile.id"
+    },
+    "public": {
+      "type": "object",
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "playback_id": {
+          "type": "string"
+        },
+        "thumbnail_url": {
+          "type": "string"
+        },
+        "captions_url": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["mux", "dev"],
+          "description": "dev: the original file, disclosure shown by the player"
+        },
+        "file_url": {
+          "type": "string",
+          "description": "Dev mode only: the original Base44 file"
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string",
+          "description": "no_file or copy_failed; the answer stays processing"
+        }
+      },
+      "description": "Paid by [Brand] burned in (Mux); dev mode plays the original"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "disclosure": {
+      "type": "string",
+      "description": "e.g. Verified owner · Paid by Trailhead Gear"
+    },
+    "creator_card": {
+      "type": "object",
+      "properties": {
+        "first_name": {
+          "type": "string"
+        },
+        "photo_url": {
+          "type": "string"
+        },
+        "fit_line": {
+          "type": "string"
+        }
+      },
+      "description": "Only fields the creator made public"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "processing",
+        "ready",
+        "published",
+        "withdrawn"
+      ],
+      "default": "processing"
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "widget",
+          "answer_page"
+        ]
+      }
+    },
+    "totals": {
+      "type": "object",
+      "properties": {
+        "plays": {
+          "type": "integer"
+        },
+        "watch_ms": {
+          "type": "integer"
+        },
+        "add_to_cart": {
+          "type": "integer"
+        }
+      },
+      "description": "Mirror from Railway roll-ups"
+    },
+    "removed_by_admin": {
+      "type": "boolean",
+      "description": "Taken down by a founder (Phase 10); the brand can't publish it again",
+      "default": false
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "submission_id",
+    "brand_id",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

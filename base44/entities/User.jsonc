@@ -1,0 +1,36 @@
+// The built-in User table, copied from the live app on 2026-12-15 so `entities push`
+// keeps it instead of deleting it. Change it only on purpose.
+// v1 (Phase 2 card 4) adds active_mode and email_prefs; Phase 10 card 6 adds unsubscribe_key.
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": ["admin", "user"]
+    },
+    "active_mode": {
+      "type": "string",
+      "description": "Last side used (UI only); set by functions",
+      "enum": ["brand", "creator"]
+    },
+    "suspended": {
+      "type": "boolean",
+      "description": "Display only: a user can write their own row (auth.updateMe), so the guards read Suspension instead"
+    },
+    "email_prefs": {
+      "type": "object",
+      "description": "Optional emails; transactional emails always send",
+      "properties": {
+        "marketing": { "type": "boolean" },
+        "digests": { "type": "boolean" }
+      }
+    },
+    "unsubscribe_key": {
+      "type": "string",
+      "description": "Random key in digest unsubscribe links (never the user id); set by functions, replaced when digests are turned back on"
+    }
+  },
+  "required": ["role"]
+}

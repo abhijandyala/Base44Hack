@@ -1,5 +1,6 @@
 // Shared rules for question groups and film tasks.
 
+import { isRecordId } from "./access.ts";
 import { ApiError } from "./response.ts";
 
 // Counts always come from the stored, distinct member questions, never from
@@ -38,8 +39,9 @@ export function assertTransition(group, action) {
 
 // A record of the caller's retailer by id, or not_found. Another retailer's id
 // gets the same answer as a missing one.
+// A malformed id can't exist (and the entity API throws on it), so it is not_found too.
 export async function loadOwned(caller, entity, id) {
-  const [record] = await caller.base44.asServiceRole.entities[entity].filter({ id });
+  const [record] = isRecordId(id) ? await caller.base44.asServiceRole.entities[entity].filter({ id }) : [];
   if (record === undefined || !caller.retailer_ids.includes(record.retailer_id)) {
     throw new ApiError("not_found", `That ${entity === "QuestionGroup" ? "group" : entity === "FilmTask" ? "task" : "record"} does not exist.`);
   }

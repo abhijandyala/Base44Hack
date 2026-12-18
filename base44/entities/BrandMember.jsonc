@@ -1,0 +1,60 @@
+// v1 table (docs/build/api-contract.md §1a; naming in docs/build/tables-plan.md).
+{
+  "name": "BrandMember",
+  "type": "object",
+  "description": "A person on a brand's team. Server-only.",
+  "properties": {
+    "brand_id": {
+      "type": "string",
+      "description": "Brand.id"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User.id; empty while invited"
+    },
+    "email": {
+      "type": "string",
+      "description": "Lower-case; unique per brand"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "admin",
+        "member"
+      ],
+      "description": "At least one owner per brand"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "invited",
+        "active",
+        "removed",
+        "suspended"
+      ],
+      "description": "suspended: set by a founder (admin_set_user_status); back to active on unsuspend"
+    },
+    "invite_token_hash": {
+      "type": "string",
+      "description": "SHA-256 of the emailed invite token"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Synthetic demo data",
+      "default": false
+    }
+  },
+  "required": [
+    "brand_id",
+    "email",
+    "role",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
